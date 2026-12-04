@@ -29,8 +29,10 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
     setState({ status: 'checking' });
     (async () => {
       try {
-        const user = await getCurrentUser(controller.signal);
+        // The permission path is protected: the server answers 401 there when nobody is signed in.
+        // That is what decides signed in or out. The name is fetched only once that has succeeded.
         const listAccess = await checkListAccess(Object.values(LIST_ENTITY), controller.signal);
+        const user = await getCurrentUser(controller.signal);
         setState({ status: 'signed-in', user, listAccess });
       } catch (error) {
         if (controller.signal.aborted) return;

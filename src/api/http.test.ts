@@ -20,19 +20,20 @@ describe('talking to the onCourse server', () => {
   });
 
   it('tells apart signed out, unreachable and a page answering instead of the API', async () => {
-    fakeServer({ session: 'expired' });
-    expect(await failureOf(apiRequest('/login'))).toBe('signed-out');
+    fakeServer({ session: 'out' });
+    expect(await failureOf(apiRequest('/access', { method: 'POST', body: {} }))).toBe('signed-out');
     fakeServer({ session: 'down' });
     expect(await failureOf(apiRequest('/login'))).toBe('unavailable');
     fakeServer({ session: 'page' });
     expect(await failureOf(apiRequest('/login'))).toBe('unavailable');
   });
 
-  it('reads an empty current user as signed out, which is how the server answers with no session', async () => {
+  it('does not treat the current-user path as proof of sign-in, because it answers for anyone', async () => {
     fakeServer({ session: 'out' });
-    expect(await failureOf(getCurrentUser())).toBe('signed-out');
-    fakeServer({ session: 'expired' });
-    expect(await failureOf(getCurrentUser())).toBe('signed-out');
+    expect(await getCurrentUser()).toEqual({ firstName: '', lastName: '' });
+    expect(await failureOf(checkAccess(listPathFor('Course'), 'GET'))).toBe('signed-out');
+    fakeServer();
+    expect(await getCurrentUser()).toEqual({ firstName: 'Alex', lastName: 'Nguyen' });
   });
 
   it('asks the server about a path and treats anything but a clear yes as no', async () => {
