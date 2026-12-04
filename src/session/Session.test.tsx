@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -56,5 +56,22 @@ describe('sign-in and permissions', () => {
     renderAt('/area/setup');
     await screen.findByRole('heading', { level: 1, name: 'Setup' });
     expect(screen.getByRole('link', { name: /Preferences/ })).toBeTruthy();
+  });
+});
+
+describe('opening quickly', () => {
+  it('opens after one answer from the server, without waiting for every permission', async () => {
+    fakeServer({ stallAccess: true });
+    renderAt('/');
+    expect(await screen.findByRole('navigation', { name: 'Main' })).toBeTruthy();
+    expect(screen.getByText('Alex Nguyen')).toBeTruthy();
+  });
+
+  it('still hides what the role does not allow once the remaining answers arrive', async () => {
+    fakeServer({ denied: ['AbstractInvoice'] });
+    renderAt('/area/finance');
+    await screen.findByRole('heading', { level: 1, name: 'Finance' });
+    await waitFor(() => expect(screen.queryByText('Invoices')).toBeNull());
+    expect(screen.getAllByText('Payments In').length).toBeGreaterThan(0);
   });
 });

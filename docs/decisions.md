@@ -85,6 +85,19 @@ The tiles show how many lists run here instead, which is true today. The counts 
 `PRODUCT.md` records the product facts the design work drew on. It was written from Peter's decisions and has not
 yet been reviewed by him as a document.
 
+## 12. Opening quickly
+
+Checked live on 5 December: the 34 permission questions asked at every page load took several seconds in total
+when the server was slow to answer (up to a second each), and the client showed nothing until all had answered.
+
+Now one answer decides signed in or out and the client opens. The rest arrive in the background and are kept
+for the browser session, so later page loads start with them. This changes only which menu entries are hidden;
+the server still judges every real request. A person with a restricted role may see an entry for a moment on
+their very first load before it is hidden. If they open it in that moment, the server refuses and the list says so.
+
+The link to a record sits on the first column that tells rows apart, not always the first column. On Invoices
+that is the invoice number, not Type. The rule is `linkColumn` in `src/lists/rules.ts`.
+
 ## Open questions
 
 - Can the deployment route `/next/` to a second service for one instance only?

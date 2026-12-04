@@ -19,6 +19,26 @@ interface SessionValue {
   canOpen: (entry: FunctionEntry) => boolean;
 }
 
+// Which lists the server last said this person may open. Kept for the browser session only, to avoid a blank
+// wait on every page load. It affects what the menu shows, never what the server allows.
+const ACCESS_KEY = 'oncourse-next.listAccess.v1';
+
+const recallAccess = (): Record<string, boolean> => {
+  try {
+    const parsed: unknown = JSON.parse(sessionStorage.getItem(ACCESS_KEY) ?? '{}');
+    if (typeof parsed !== 'object' || parsed === null) return {};
+    return Object.fromEntries(Object.entries(parsed).filter((pair): pair is [string, boolean] => typeof pair[1] === 'boolean'));
+  } catch {
+    return {};
+  }
+};
+const rememberAccess = (access: Readonly<Record<string, boolean>>): void => {
+  try { sessionStorage.setItem(ACCESS_KEY, JSON.stringify(access)); } catch { /* storage may be unavailable; the client works without it */ }
+};
+const forgetAccess = (): void => {
+  try { sessionStorage.removeItem(ACCESS_KEY); } catch { /* as above */ }
+};
+
 const SessionContext = createContext<SessionValue | undefined>(undefined);
 
 export const SessionProvider = ({ children }: { children: ReactNode }) => {
@@ -31,19 +51,30 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
     (async () => {
       try {
         // The permission path is protected: the server answers 401 there when nobody is signed in.
-        // One check decides signed in or out; a brief loss of connection is retried before giving up.
+        // One check decides signed in or out, and the client opens as soon as it answers.
         const entities = Object.values(LIST_ENTITY);
         const first = entities[0] ?? 'CourseClass';
-        const firstAllowed = await withRetry(() => checkAccess(listPathFor(first), 'GET', controller.signal));
-        const [rest, user] = await Promise.all([
-          checkListAccess(entities.slice(1), controller.signal),
+        const [firstAllowed, user] = await Promise.all([
+          withRetry(() => checkAccess(listPathFor(first), 'GET', controller.signal)),
           withRetry(() => getCurrentUser(controller.signal)).catch(() => ({ firstName: '', lastName: '' }))
         ]);
-        const listAccess = { ...rest, [first]: firstAllowed };
+        // Answers remembered from earlier in this browser session fill in until the fresh ones arrive.
+        const remembered = { ...recallAccess(), [first]: firstAllowed };
+        setState({ status: 'signed-in', user, listAccess: remembered });
+
+        // The remaining answers only decide which menu entries to hide, and the server judges every real
+        // request anyway, so they are fetched without holding the screen back.
+        const rest = await checkListAccess(entities.slice(1), controller.signal);
+        if (controller.signal.aborted) return;
+        const listAccess = { ...remembered, ...rest };
+        rememberAccess(listAccess);
         setState({ status: 'signed-in', user, listAccess });
       } catch (error) {
         if (controller.signal.aborted) return;
-        setState({ status: error instanceof ApiError && error.failure === 'signed-out' ? 'signed-out' : 'unavailable' });
+        const signedOut = error instanceof ApiError && error.failure === 'signed-out';
+        if (signedOut) forgetAccess();
+        // Once the client is open, a failed refresh of the remaining answers is not a reason to close it.
+        setState(current => signedOut ? { status: 'signed-out' } : current.status === 'signed-in' ? current : { status: 'unavailable' });
       }
     })();
     return () => controller.abort();

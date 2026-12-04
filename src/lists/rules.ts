@@ -28,6 +28,21 @@ export const shownColumns = (columns: readonly ListColumn[]): ShownColumn[] => {
   return shown;
 };
 
+/**
+ * Which shown column carries the link to the record: the first one that tells rows apart.
+ * A column of dates, amounts or yes/no is skipped, and so is one where most rows say the same thing
+ * (every invoice's Type is "Invoice"). With nothing better, the first column is used.
+ */
+export const linkColumn = (columns: readonly ShownColumn[], rows: readonly { values: readonly (string | null)[] }[]): number => {
+  const identifying = columns.findIndex(column => {
+    if (column.type !== undefined) return false;
+    const values = rows.map(row => row.values[column.valueIndex]).filter((value): value is string => !!value);
+    if (values.length < rows.length) return false;
+    return new Set(values).size > rows.length / 2;
+  });
+  return identifying === -1 ? 0 : identifying;
+};
+
 const dateTime = new Intl.DateTimeFormat('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 const dayOnly = new Intl.DateTimeFormat('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 const timeOnly = new Intl.DateTimeFormat('en-AU', { hour: 'numeric', minute: '2-digit' });
