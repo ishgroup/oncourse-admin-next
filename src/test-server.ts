@@ -22,6 +22,8 @@ interface FakeServer {
 export interface FakeList {
   columns: { title: string; attribute: string; type?: string | null; visible?: boolean; system?: boolean | null }[];
   rows: { id: string; values: (string | null)[] }[];
+  /** Stands in for the server's filtering: a piece of a filter expression, and the ids of the rows it selects. */
+  selects?: Record<string, readonly string[]>;
 }
 
 const json = (body: unknown, status = 200) =>
@@ -52,9 +54,11 @@ export const fakeServer = ({ session = 'in', user, denied = [], records = {}, fa
       const entity = /entity=(\w+)/.exec(body?.path ?? '')?.[1] ?? '';
       return json({ hasAccess: !denied.includes(entity), cause: '' });
     }
-    if (url.startsWith('/a/v1/list?') && method === 'GET') {
-      const query = new URL(url, 'http://localhost').searchParams;
-      const entity = query.get('entity') ?? '';
+    if (url.startsWith('/a/v1/list?') && method === 'POST') {
+      // Asked the way the real client must ask: the record type in the address, everything else in the body.
+      const entity = new URL(url, 'http://localhost').searchParams.get('entity') ?? '';
+      const asked = (body ?? {}) as { search?: string; filter?: string; pageSize?: number; offset?: number };
+      const query = { get: (name: 'search' | 'pageSize' | 'offset') => asked[name] === undefined ? null : String(asked[name]) };
       const list = records[entity];
       if (denied.includes(entity)) return json({ message: 'Forbidden' }, 403);
       if (!list) return json({ message: 'Unknown entity' }, 400);
@@ -62,7 +66,9 @@ export const fakeServer = ({ session = 'in', user, denied = [], records = {}, fa
       // The real server accepts only its own search language; a bare word is refused.
       if (search && !/ ~ "/.test(search)) return json({ message: 'Invalid search expression' }, 400);
       const wanted = search ? (/ ~ "((?:[^"\\]|\\.)*)"/.exec(search)?.[1] ?? '').replace(/\\(.)/g, '$1').toLowerCase() : '';
-      const matching = wanted ? list.rows.filter(row => row.values.some(value => value?.toLowerCase().includes(wanted))) : list.rows;
+      const picked = Object.entries(list.selects ?? {}).filter(([piece]) => asked.filter?.includes(piece)).flatMap(([, ids]) => ids);
+      const pool = asked.filter && list.selects ? list.rows.filter(row => picked.includes(row.id)) : list.rows;
+      const matching = wanted ? pool.filter(row => row.values.some(value => value?.toLowerCase().includes(wanted))) : pool;
       const pageSize = Number(query.get('pageSize') ?? 50);
       const offset = Number(query.get('offset') ?? 0);
       return json({

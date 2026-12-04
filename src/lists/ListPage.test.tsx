@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -53,7 +53,7 @@ describe('a rebuilt list', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(await screen.findByText('Showing 51 to 83 of 83.')).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Next' }) as HTMLButtonElement).disabled).toBe(true);
-    expect(calls.some(call => call.url.includes('offset=50'))).toBe(true);
+    expect(calls.some(call => (call.body as { offset?: number } | undefined)?.offset === 50)).toBe(true);
   });
 
   it('searches in the server\'s own search language and says when nothing matches', async () => {
@@ -62,7 +62,7 @@ describe('a rebuilt list', () => {
     await screen.findByRole('table');
     await userEvent.type(screen.getByRole('searchbox'), 'barista{Enter}');
     expect(await screen.findByText('Showing 1 to 1 of 1 matching “barista”.')).toBeTruthy();
-    const sent = new URL(calls.at(-1)!.url, 'http://localhost').searchParams.get('search');
+    const sent = (calls.at(-1)!.body as { search?: string }).search;
     expect(sent).toBe('course.name ~ "barista" or course.code ~ "barista" or code ~ "barista"');
     await userEvent.clear(screen.getByRole('searchbox'));
     await userEvent.type(screen.getByRole('searchbox'), 'zzz{Enter}');
@@ -90,11 +90,65 @@ describe('a rebuilt list', () => {
   });
 });
 
+describe('filters', () => {
+  const lastFilter = (calls: { body?: unknown }[]) => (calls.at(-1)!.body as { filter?: string }).filter;
+
+  it('starts with the filters the existing screen starts with, so both show the same records', async () => {
+    const calls = fakeServer({ records: { CourseClass: classes(3) } });
+    open('/list/classes');
+    await screen.findByRole('table');
+    expect((screen.getByRole('checkbox', { name: 'Current classes' }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole('checkbox', { name: 'Finished classes' }) as HTMLInputElement).checked).toBe(false);
+    expect(lastFilter(calls)).toContain('startDateTime < tomorrow and endDateTime >= today');
+    expect(lastFilter(calls)).not.toContain('endDateTime before today');
+  });
+
+  it('opens Students as the contact list with the Students filter on, and only those records', async () => {
+    const contacts: FakeList = {
+      columns: [{ title: 'Name', attribute: 'fullName', visible: true }],
+      rows: [{ id: '1', values: ['Sam Lee'] }, { id: '2', values: ['Acme Training'] }, { id: '3', values: ['Kim Tran'] }],
+      selects: { 'isStudent == true': ['1', '3'], 'isCompany == true': ['2'] }
+    };
+    const calls = fakeServer({ records: { Contact: contacts } });
+    open('/list/students');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Students' })).toBeTruthy();
+    expect(await screen.findByText('Showing 1 to 2 of 2.')).toBeTruthy();
+    expect(lastFilter(calls)).toBe('(isStudent == true)');
+    expect(screen.queryByText('Acme Training')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Sam Lee' }).getAttribute('href')).toBe('/contact/1');
+  });
+
+  it('applies a ticked filter, keeps it in the address, and can go back to the usual ones', async () => {
+    const calls = fakeServer({ records: { CourseClass: classes(3) } });
+    open('/list/classes');
+    await screen.findByRole('table');
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Finished classes' }));
+    await waitFor(() => expect(lastFilter(calls)).toContain('endDateTime before today'));
+    await userEvent.click(screen.getByRole('button', { name: 'Back to the usual filters' }));
+    await waitFor(() => expect(lastFilter(calls)).not.toContain('endDateTime before today'));
+    await userEvent.click(screen.getByRole('button', { name: 'Show everything' }));
+    await waitFor(() => expect(lastFilter(calls)).toBeUndefined());
+  });
+
+  it('keeps the filters when searching and paging', async () => {
+    const calls = fakeServer({ records: { CourseClass: classes(83) } });
+    open('/list/classes?f=Cancelled%20classes');
+    await screen.findByRole('table');
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await waitFor(() => expect((calls.at(-1)!.body as { offset?: number }).offset).toBe(50));
+    expect(lastFilter(calls)).toBe('(isCancelled is true)');
+    await userEvent.type(screen.getByRole('searchbox'), 'barista{Enter}');
+    await waitFor(() => expect((calls.at(-1)!.body as { search?: string }).search).toContain('barista'));
+    expect(lastFilter(calls)).toBe('(isCancelled is true)');
+  });
+});
+
 describe('which lists are switched on', () => {
-  it('offers a list only where the existing screen opens unfiltered, so both show the same records', () => {
-    expect(LISTS.length).toBeGreaterThan(25);
-    expect(LISTS.every(list => !list.legacyListPath.includes('?'))).toBe(true);
-    expect(LISTS.map(list => list.key)).not.toContain('students');
+  it('includes the lists that open with a filter, and leaves VET reporting to Compliance', () => {
+    expect(LISTS.length).toBeGreaterThan(40);
+    expect(LISTS.map(list => list.key)).toEqual(expect.arrayContaining(['students', 'tutors', 'companies', 'quotes', 'traineeships']));
+    expect(LISTS.map(list => list.key)).not.toContain('vetReporting');
+    expect(LISTS.find(list => list.key === 'students')?.legacyRecordPath).toBe('/contact/');
   });
   it('never searches a field the server is known to refuse or fail on', () => {
     const fields = LISTS.flatMap(list => list.searchAttributes);
