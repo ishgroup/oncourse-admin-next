@@ -9,6 +9,8 @@ interface Props {
   title: string;
   /** Key of the list being shown, if any, so its tab is marked. */
   currentList?: string;
+  /** For a single record: the list it belongs to, shown as a link in the "you are here" line. */
+  within?: { title: string; to: string };
   action?: ReactNode;
 }
 
@@ -16,7 +18,7 @@ interface Props {
  * The sign at the top of every page inside an area: the area's colour and number, where you are,
  * and the lists in this area that run here, as tabs.
  */
-export const Band = ({ area, title, currentList, action }: Props) => {
+export const Band = ({ area, title, currentList, within, action }: Props) => {
   const { canOpen } = useSession();
   const lists = LISTS.filter(list => FUNCTIONS.some(entry => entry.key === list.key && entry.area === area.key && canOpen(entry)));
   return (
@@ -24,7 +26,10 @@ export const Band = ({ area, title, currentList, action }: Props) => {
       <div className="band-top">
         <span className="band-number" aria-hidden="true">{areaNumber(area.key)}</span>
         <div className="band-title">
-          <p className="location">You are here: {title === area.title ? 'onCourse' : area.title}</p>
+          <p className="location">
+            You are here: {title === area.title ? 'onCourse' : area.title}
+            {within && <> / <Link to={within.to}>{within.title}</Link></>}
+          </p>
           <h1>{title}</h1>
         </div>
         {action}

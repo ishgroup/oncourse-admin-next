@@ -39,11 +39,15 @@ describe('a rebuilt list', () => {
     expect(screen.getByRole('status').textContent).toContain('Showing 1 to 3 of 3.');
   });
 
-  it('opens the existing record screen from a row, and the existing list from the heading', async () => {
-    fakeServer({ records: { CourseClass: classes(2) } });
-    open('/list/classes');
-    expect((await screen.findByRole('link', { name: 'Barista Basics' })).getAttribute('href')).toBe('/class/200');
+  it('opens a record here where its page has been rebuilt, and on the existing screen where it has not', async () => {
+    const contacts: FakeList = { columns: [{ title: 'Name', attribute: 'fullName', visible: true }], rows: [{ id: '7', values: ['Sam Lee'] }, { id: '8', values: ['Kim Tran'] }] };
+    fakeServer({ records: { CourseClass: classes(2), Contact: contacts } });
+    const view = open('/list/classes');
+    expect((await screen.findByRole('link', { name: 'Barista Basics' })).getAttribute('href')).toBe('/list/classes/200');
     expect(screen.getByRole('link', { name: 'Open in existing onCourse' }).getAttribute('href')).toBe('/class');
+    view.unmount();
+    open('/list/contacts');
+    expect((await screen.findByRole('link', { name: 'Sam Lee' })).getAttribute('href')).toBe('/contact/7');
   });
 
   it('moves through pages fifty at a time', async () => {

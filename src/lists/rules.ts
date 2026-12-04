@@ -129,3 +129,13 @@ export const pageSummary = ({ offset, rows, filteredCount }: Pick<ListResponse, 
   hasPrevious: offset > 0,
   hasNext: offset + rows.length < filteredCount
 });
+
+/** A moment as a person reads it: the day, and the time of day. Undefined when the value is not a date. */
+export const whenParts = (value: string | null | undefined): { day: string; time: string } | undefined => {
+  if (!value) return undefined;
+  const at = new Date(value);
+  return Number.isNaN(at.getTime()) ? undefined : { day: dayOnly.format(at), time: timeOnly.format(at) };
+};
+
+export const formatMoney = (amount: number | null | undefined): string =>
+  amount === null || amount === undefined || !Number.isFinite(amount) ? '' : money.format(amount);

@@ -15,6 +15,8 @@ interface FakeServer {
   records?: Record<string, FakeList>;
   /** Number of calls, from the first, that fail to connect before the server starts answering. */
   failFirst?: number;
+  /** Single class records, by id, with the parts the class service serves separately. */
+  classes?: Record<string, { record: object; sessions?: object[]; tutors?: object[]; costs?: object[] }>;
   /** After the first permission answer, the rest never arrive: a server that is slow to answer. */
   stallAccess?: boolean;
 }
@@ -30,7 +32,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 /** Stands in for the onCourse server in tests. Returns the list of calls made. */
-export const fakeServer = ({ session = 'in', user, denied = [], records = {}, failFirst = 0, stallAccess = false }: FakeServer = {}) => {
+export const fakeServer = ({ session = 'in', user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {} }: FakeServer = {}) => {
   let accessAsked = 0;
   // Each test starts as a fresh browser session.
   sessionStorage.clear();
@@ -64,7 +66,7 @@ export const fakeServer = ({ session = 'in', user, denied = [], records = {}, fa
       if (!list) return json({ message: 'Unknown entity' }, 400);
       const search = query.get('search');
       // The real server accepts only its own search language; a bare word is refused.
-      if (search && !/ ~ "/.test(search)) return json({ message: 'Invalid search expression' }, 400);
+      if (search && !/ ~ "| == \d/.test(search)) return json({ message: 'Invalid search expression' }, 400);
       const wanted = search ? (/ ~ "((?:[^"\\]|\\.)*)"/.exec(search)?.[1] ?? '').replace(/\\(.)/g, '$1').toLowerCase() : '';
       const picked = Object.entries(list.selects ?? {}).filter(([piece]) => asked.filter?.includes(piece)).flatMap(([, ids]) => ids);
       const pool = asked.filter && list.selects ? list.rows.filter(row => picked.includes(row.id)) : list.rows;
@@ -75,6 +77,17 @@ export const fakeServer = ({ session = 'in', user, denied = [], records = {}, fa
         entity, search, pageSize, offset, sort: [], columns: list.columns,
         rows: matching.slice(offset, offset + pageSize), filteredCount: matching.length
       });
+    }
+    const classPath = /^\/a\/v1\/list\/entity\/courseClass\/(?:(timetable|tutor|budget)\/)?(\d+)$/.exec(url);
+    if (classPath && method === 'GET') {
+      const found = classes[classPath[2] ?? ''];
+      if (denied.includes('CourseClass')) return json({ message: 'Forbidden' }, 403);
+      // The real server answers 400 for a class that does not exist.
+      if (!found) return json({ message: 'Record with id not found' }, 400);
+      if (classPath[1] === 'timetable') return json(found.sessions ?? []);
+      if (classPath[1] === 'tutor') return json(found.tutors ?? []);
+      if (classPath[1] === 'budget') return json(found.costs ?? []);
+      return json(found.record);
     }
     return json({}, 404);
   }));

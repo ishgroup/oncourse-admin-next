@@ -48,6 +48,9 @@ const SEARCH: Readonly<Record<string, { fields: readonly string[]; hint: string 
   ProductItem: { fields: ['product.name', 'product.sku', 'contact.firstName', 'contact.lastName'], hint: 'item name, SKU or buyer name' }
 };
 
+// Record types whose single record has been rebuilt here. The rest open the existing record screen.
+const RECORDS_HERE = new Set(['CourseClass']);
+
 // A different kind of screen that happens to be built on a contact list; it is rebuilt with Compliance.
 const NOT_A_PLAIN_LIST = new Set(['vetReporting']);
 
@@ -66,6 +69,8 @@ export interface ListDefinition {
   /** The list's built-in filters, in groups, and the ones it starts with. */
   filterGroups: readonly FilterGroup[];
   startingFilters: readonly string[];
+  /** True when one record of this list opens as a page of this client. */
+  recordHere: boolean;
 }
 
 export const LISTS: readonly ListDefinition[] = FUNCTIONS.flatMap(entry => {
@@ -80,7 +85,8 @@ export const LISTS: readonly ListDefinition[] = FUNCTIONS.flatMap(entry => {
     legacyListPath: entry.legacyPath, legacyRecordPath: `${path}/`,
     filterGroups,
     // A function such as Students opens the contact list with its own filters; the rest start as the existing screen does.
-    startingFilters: filtersFromLegacyPath(entry.legacyPath, filterGroups) ?? usualFilters(filterGroups)
+    startingFilters: filtersFromLegacyPath(entry.legacyPath, filterGroups) ?? usualFilters(filterGroups),
+    recordHere: RECORDS_HERE.has(entity)
   }];
 });
 
@@ -88,3 +94,7 @@ export const listByKey = (key: string): ListDefinition | undefined => LISTS.find
 
 /** The rebuilt list, if any, that a function on the menu opens. */
 export const listForFunction = (functionKey: string): ListDefinition | undefined => listByKey(functionKey);
+
+/** Where one record of a list opens: its page here if it has one, otherwise the existing screen. */
+export const recordAddress = (list: ListDefinition, id: string): string =>
+  list.recordHere ? `/list/${list.key}/${encodeURIComponent(id)}` : `${list.legacyRecordPath}${encodeURIComponent(id)}`;
