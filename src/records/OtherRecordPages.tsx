@@ -1,0 +1,197 @@
+import { getContact, getCourse, getEnrolment, getInvoice, type ContactRecord, type CourseRecord, type EnrolmentRecord, type InvoiceRecord } from '../api/records';
+import { formatMoney } from '../lists/rules';
+import { Day, Fact, RecordFrame, RecordLink, RelatedList, Section, Standing, When } from './kit';
+import { addressLine, contactKinds, contactName, courseClassCounts, courseStanding, invoiceStanding, invoiceTitle, lineTotal, totalOwing } from './recordRules';
+
+const CourseBody = ({ value, id }: { value: CourseRecord; id: string }) => {
+  const counts = courseClassCounts(value);
+  return (
+    <>
+      <div className="record-head">
+        <p className="record-code">{value.code}</p>
+        <Standing items={courseStanding(value)} />
+      </div>
+      <div className="record-grid">
+        <Section title="Classes">
+          {counts.length === 0
+            ? <p className="muted">This course has no classes yet.</p>
+            : <dl className="facts">{counts.map(item => <Fact key={item.label} label={item.label}>{item.count}</Fact>)}</dl>}
+        </Section>
+        <Section title="Enrolling">
+          <dl className="facts">
+            <Fact label="How people enrol">{value.enrolmentType}</Fact>
+            <Fact label="Waiting lists">{value.allowWaitingLists ? 'Allowed' : 'Not allowed'}</Fact>
+            <Fact label="On the waiting list">{value.studentWaitingListCount}</Fact>
+          </dl>
+        </Section>
+        <Section title="Qualification">
+          <dl className="facts">
+            <Fact label="National code">{value.qualNationalCode}</Fact>
+            <Fact label="Level">{value.qualLevel}</Fact>
+            <Fact label="Title">{value.qualTitle}</Fact>
+            <Fact label="Reportable hours">{value.reportableHours}</Fact>
+          </dl>
+        </Section>
+      </div>
+      <RelatedList title="Classes of this course" entity="CourseClass" search={`course.id == ${value.id}`} empty="This course has no classes yet." recordKey={id} />
+      {value.modules.length > 0 && (
+        <Section title="Units of competency" count={value.modules.length}>
+          <ul className="plain-list">
+            {value.modules.map(module => <li key={module.id}><span><strong>{module.nationalCode}</strong> <span className="muted">{module.title}</span></span></li>)}
+          </ul>
+        </Section>
+      )}
+    </>
+  );
+};
+
+export const CourseRecordPage = () => (
+  <RecordFrame<CourseRecord> noun="course" load={getCourse} title={record => record.name}>
+    {(value, id) => <CourseBody value={value} id={id} />}
+  </RecordFrame>
+);
+
+const ContactBody = ({ value, id }: { value: ContactRecord; id: string }) => {
+  const owing = totalOwing(value.financialData);
+  const address = addressLine(value);
+  return (
+    <>
+      <div className="record-head">
+        {value.student?.studentNumber != null && <p className="record-code">Student {value.student.studentNumber}</p>}
+        <Standing items={contactKinds(value)} />
+      </div>
+      <div className="record-grid">
+        <Section title="Contact details">
+          <dl className="facts">
+            <Fact label="Email">{value.email && <a href={`mailto:${value.email}`}>{value.email}</a>}</Fact>
+            <Fact label="Mobile">{value.mobilePhone}</Fact>
+            <Fact label="Home phone">{value.homePhone}</Fact>
+            <Fact label="Work phone">{value.workPhone}</Fact>
+          </dl>
+          <dl className="facts facts-one"><Fact label="Address">{address}</Fact></dl>
+        </Section>
+        <Section title="May be contacted by">
+          <dl className="facts">
+            <Fact label="Email">{value.allowEmail ? 'Yes' : 'No'}</Fact>
+            <Fact label="SMS">{value.allowSms ? 'Yes' : 'No'}</Fact>
+            <Fact label="Post">{value.allowPost ? 'Yes' : 'No'}</Fact>
+          </dl>
+        </Section>
+        <Section title="Money">
+          <p className="places-figure"><strong>{formatMoney(Math.abs(owing))}</strong> {owing > 0 ? 'owing' : owing < 0 ? 'in credit' : 'owing'}</p>
+          {owing > 0 && <p className="mark mark-attention">Has an amount outstanding</p>}
+        </Section>
+      </div>
+      {value.student && <RelatedList title="Enrolments" entity="Enrolment" search={`student.contact.id == ${value.id}`} empty="No enrolments." linkAttribute="courseClass.course.name" recordKey={id} />}
+      <RelatedList title="Invoices" entity="AbstractInvoice" search={`contact.id == ${value.id}`} empty="No invoices." linkAttribute="invoiceNumber" recordKey={id} />
+    </>
+  );
+};
+
+export const ContactRecordPage = () => (
+  <RecordFrame<ContactRecord> noun="contact" load={getContact} title={contactName}>
+    {(value, id) => <ContactBody value={value} id={id} />}
+  </RecordFrame>
+);
+
+const EnrolmentBody = ({ value, id }: { value: EnrolmentRecord; id: string }) => (
+  <>
+    <div className="record-head">
+      <Standing items={[{ label: value.displayStatus, tone: /active|success/i.test(value.displayStatus) ? 'success' : /cancel|fail|refund/i.test(value.displayStatus) ? 'attention' : 'neutral' }]} />
+    </div>
+    <div className="record-grid">
+      <Section title="Who and what">
+        <dl className="facts facts-one">
+          <Fact label="Student"><RecordLink entity="Contact" id={value.studentContactId}>{value.studentName}</RecordLink></Fact>
+          <Fact label="Class"><RecordLink entity="CourseClass" id={value.courseClassId}>{value.courseClassName}</RecordLink></Fact>
+        </dl>
+      </Section>
+      <Section title="How it was made">
+        <dl className="facts">
+          <Fact label="Enrolled"><When value={value.createdOn} /></Fact>
+          <Fact label="Source">{value.source}</Fact>
+          <Fact label="Confirmation">{value.confirmationStatus}</Fact>
+          <Fact label="Attendance">{value.attendanceType}</Fact>
+        </dl>
+      </Section>
+      <Section title="Funding">
+        <dl className="facts">
+          <Fact label="Funding source">{value.fundingSource}</Fact>
+          <Fact label="Study reason">{value.studyReason}</Fact>
+          <Fact label="Invoices">{value.invoicesCount}</Fact>
+          <Fact label="Outcomes">{value.outcomesCount}</Fact>
+        </dl>
+      </Section>
+    </div>
+    <RelatedList title="Outcomes" entity="Outcome" search={`enrolment.id == ${value.id}`} empty="No outcomes recorded." recordKey={id} />
+  </>
+);
+
+export const EnrolmentRecordPage = () => (
+  <RecordFrame<EnrolmentRecord> noun="enrolment" load={getEnrolment} title={record => record.studentName}>
+    {(value, id) => <EnrolmentBody value={value} id={id} />}
+  </RecordFrame>
+);
+
+const InvoiceBody = ({ value }: { value: InvoiceRecord }) => (
+  <>
+    <div className="record-head">
+      <p className="record-code">{invoiceTitle(value)}</p>
+      <Standing items={[invoiceStanding(value)]} />
+    </div>
+    <div className="record-grid">
+      <Section title="Amount">
+        <p className="places-figure"><strong>{formatMoney(value.amountOwing)}</strong> owing of {formatMoney(value.total)}</p>
+      </Section>
+      <Section title="Who and when">
+        <dl className="facts">
+          <Fact label="Billed to"><RecordLink entity="Contact" id={value.contactId}>{value.contactName}</RecordLink></Fact>
+          <Fact label="Customer reference">{value.customerReference}</Fact>
+          <Fact label="Date"><Day value={value.invoiceDate} /></Fact>
+          <Fact label="Due"><Day value={value.dateDue} /></Fact>
+          <Fact label="Source">{value.source}</Fact>
+          <Fact label="Created by">{value.createdByUser}</Fact>
+        </dl>
+      </Section>
+    </div>
+    <Section title="Lines" count={value.invoiceLines.length}>
+      {value.invoiceLines.length === 0 ? <p className="muted">This invoice has no lines.</p> : (
+        <div className="roll">
+          <table className="roll-table">
+            <thead><tr><th scope="col">Item</th><th scope="col">For</th><th scope="col" className="figure">Quantity</th><th scope="col" className="figure">Total, with tax</th></tr></thead>
+            <tbody>
+              {value.invoiceLines.map(line => (
+                <tr key={line.id}>
+                  <td>{line.title}{line.description && <span className="detail">{line.description}</span>}</td>
+                  <td className={line.courseName ? undefined : 'quiet'}>
+                    {line.courseName ? <RecordLink entity="CourseClass" id={line.courseClassId}>{line.courseName}</RecordLink> : 'Not for a class'}
+                  </td>
+                  <td className="figure">{line.quantity}</td>
+                  <td className="figure">{formatMoney(lineTotal(line))}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Section>
+    {value.paymentPlans.length > 0 && (
+      <Section title="Payments and due dates" count={value.paymentPlans.length}>
+        <ul className="plain-list">
+          {value.paymentPlans.map((plan, index) => (
+            <li key={plan.id ?? `plan-${index}`}>
+              <span><strong>{plan.type}</strong> <span className="muted"><Day value={plan.date} /></span></span>
+              <span className="figure">{formatMoney(plan.amount)}</span>
+            </li>
+          ))}
+        </ul>
+      </Section>
+    )}
+  </>
+);
+
+export const InvoiceRecordPage = () => (
+  <RecordFrame<InvoiceRecord> noun="invoice" load={getInvoice} title={record => record.contactName ?? invoiceTitle(record)}>
+    {value => <InvoiceBody value={value} />}
+  </RecordFrame>
+);

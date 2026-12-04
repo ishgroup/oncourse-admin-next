@@ -49,7 +49,7 @@ const SEARCH: Readonly<Record<string, { fields: readonly string[]; hint: string 
 };
 
 // Record types whose single record has been rebuilt here. The rest open the existing record screen.
-const RECORDS_HERE = new Set(['CourseClass']);
+const RECORDS_HERE = new Set(['CourseClass', 'Course', 'Contact', 'Enrolment', 'AbstractInvoice']);
 
 // A different kind of screen that happens to be built on a contact list; it is rebuilt with Compliance.
 const NOT_A_PLAIN_LIST = new Set(['vetReporting']);

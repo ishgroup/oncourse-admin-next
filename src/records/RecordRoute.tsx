@@ -1,0 +1,21 @@
+import type { ReactElement } from 'react';
+import { Navigate, useParams } from 'react-router-dom';
+import { listByKey } from '../lists/definitions';
+import { ClassRecordPage } from './ClassRecordPage';
+import { ContactRecordPage, CourseRecordPage, EnrolmentRecordPage, InvoiceRecordPage } from './OtherRecordPages';
+
+/** The page for one record, by record type. Keep in step with RECORDS_HERE in lists/definitions.ts. */
+export const RECORD_PAGES: Readonly<Record<string, () => ReactElement>> = {
+  CourseClass: ClassRecordPage,
+  Course: CourseRecordPage,
+  Contact: ContactRecordPage,
+  Enrolment: EnrolmentRecordPage,
+  AbstractInvoice: InvoiceRecordPage
+};
+
+export const RecordRoute = () => {
+  const { listKey = '', id = '' } = useParams();
+  const Page = RECORD_PAGES[listByKey(listKey)?.entity ?? ''];
+  // A new record, a new page: keyed so nothing from the last record lingers.
+  return Page ? <Page key={`${listKey}/${id}`} /> : <Navigate to="/areas" replace />;
+};

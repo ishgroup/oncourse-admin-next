@@ -40,14 +40,14 @@ describe('a rebuilt list', () => {
   });
 
   it('opens a record here where its page has been rebuilt, and on the existing screen where it has not', async () => {
-    const contacts: FakeList = { columns: [{ title: 'Name', attribute: 'fullName', visible: true }], rows: [{ id: '7', values: ['Sam Lee'] }, { id: '8', values: ['Kim Tran'] }] };
-    fakeServer({ records: { CourseClass: classes(2), Contact: contacts } });
+    const sites: FakeList = { columns: [{ title: 'Name', attribute: 'name', visible: true }], rows: [{ id: '7', values: ['Main Campus'] }, { id: '8', values: ['Workshop Annexe'] }] };
+    fakeServer({ records: { CourseClass: classes(2), Site: sites } });
     const view = open('/list/classes');
     expect((await screen.findByRole('link', { name: 'Barista Basics' })).getAttribute('href')).toBe('/list/classes/200');
     expect(screen.getByRole('link', { name: 'Open in existing onCourse' }).getAttribute('href')).toBe('/class');
     view.unmount();
-    open('/list/contacts');
-    expect((await screen.findByRole('link', { name: 'Sam Lee' })).getAttribute('href')).toBe('/contact/7');
+    open('/list/sites');
+    expect((await screen.findByRole('link', { name: 'Main Campus' })).getAttribute('href')).toBe('/site/7');
   });
 
   it('moves through pages fifty at a time', async () => {
@@ -119,7 +119,7 @@ describe('filters', () => {
     expect(await screen.findByText('Showing 1 to 2 of 2.')).toBeTruthy();
     expect(lastFilter(calls)).toBe('(isStudent == true)');
     expect(screen.queryByText('Acme Training')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Sam Lee' }).getAttribute('href')).toBe('/contact/1');
+    expect(screen.getByRole('link', { name: 'Sam Lee' }).getAttribute('href')).toBe('/list/students/1');
   });
 
   it('applies a ticked filter, keeps it in the address, and can go back to the usual ones', async () => {

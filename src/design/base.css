@@ -139,6 +139,8 @@ a { color: var(--primary-on-tint); }
 .record-section .roll { max-height: 420px; min-height: 0; }
 .count { font-weight: 600; color: var(--quiet); }
 .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; margin: 0; }
+.facts-one { grid-template-columns: minmax(0, 1fr); }
+.record-head .muted a { color: inherit; }
 .fact dt { font-size: 13px; color: var(--muted); }
 .fact dd { margin: 0; font-weight: 500; font-variant-numeric: tabular-nums; }
 .quiet { color: var(--quiet); font-weight: 400; }
