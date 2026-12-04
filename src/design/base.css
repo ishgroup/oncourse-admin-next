@@ -116,6 +116,15 @@ a { color: var(--primary-on-tint); }
 .roll-table .quiet { color: var(--quiet); }
 .roll-table .when, .roll-table .short { white-space: nowrap; }
 .roll-table .detail { display: block; font-size: 13px; color: var(--quiet); }
+.list-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; align-items: start; }
+.list-main { display: grid; gap: 16px; min-width: 0; }
+.filters { display: grid; gap: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 14px 14px 16px; }
+.filters fieldset { border: 0; margin: 0; padding: 0; display: grid; }
+.filters legend { padding: 0 0 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.filter-option { display: flex; align-items: center; gap: 10px; min-height: var(--button-height); padding: 0 6px; margin: 0 -6px; border-radius: var(--radius-control); cursor: pointer; line-height: 1.25; }
+.filter-option:hover { background: var(--ground); }
+.filter-option input { width: 18px; height: 18px; flex: none; margin: 0; accent-color: var(--primary); }
+.filters .link-button { justify-self: start; min-height: 32px; color: var(--primary-on-tint); font-weight: 600; text-align: left; }
 .pager { display: flex; gap: 8px; justify-content: flex-end; }
 
 /* Search across functions */
@@ -140,6 +149,7 @@ a { color: var(--primary-on-tint); }
   .band { padding: 20px 16px 0; }
   .board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .roll { max-height: none; }
+  .list-layout { grid-template-columns: minmax(0, 1fr); }
   h1 { font-size: 34px; }
 }
 @media (prefers-reduced-motion: no-preference) {

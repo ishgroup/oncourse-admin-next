@@ -98,6 +98,30 @@ their very first load before it is hidden. If they open it in that moment, the s
 The link to a record sits on the first column that tells rows apart, not always the first column. On Invoices
 that is the invoice number, not Type. The rule is `linkColumn` in `src/lists/rules.ts`.
 
+## 13. Filters, and a correction to decision 10
+
+Decision 10 said a list here shows the same records as the screen it replaces because only unfiltered screens were
+switched on. That was wrong. Most existing list screens start with filters already ticked (Classes starts with
+current, future, self-paced and hybrid; Invoices with unpaid; Enrolments with current active), so the lists here
+showed more than the existing screens did. On the demo data: Invoices 59 here against 1 there, Payments In 53
+against 6, Enrolments 44 against 24, Classes 83 against 80.
+
+Lists now carry the existing client's built-in filters (`src/lists/filters.data.ts`, copied from release 124.2.2:
+114 filters across 32 record types) and start with the same ones ticked. The expression is built exactly as the
+existing client builds it. All 114 were accepted by the Gippsland server on 5 December 2026.
+
+- Filtered lists are asked for with POST, the only form of the list service that accepts a filter. On the server
+  this is a read with a read-only context and saves nothing (EntityApiImpl.getAll).
+- Functions that open with a filter are now lists too: Students, Tutors and Companies are the contact list with
+  that filter on; likewise Quotes, Traineeships, Traineeship courses, Units of competency, Voucher types and the
+  three sold-item lists. 42 lists in all. VET reporting is a different screen and waits for Compliance.
+- An existing-client address is read as that client reads it. Its Traineeships link asks for "Self paced classes",
+  which does not match the filter named "Self-paced classes" there, so it does not here either.
+- The ticked filters are held in the page address only when they differ from the starting ones.
+
+Not yet built: filters a person has saved for themselves, and tags. The existing client also remembers each
+person's last ticked filters; this client starts from the usual ones each time.
+
 ## Open questions
 
 - Can the deployment route `/next/` to a second service for one instance only?
