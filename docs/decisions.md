@@ -16,6 +16,8 @@ Recorded so the reasoning is not lost. Add to the end; do not rewrite history.
 
 **6. Owner and reviewer.** Peter Maniatis, for now. Before the client is used by any college with live data, a developer reviews the foundation, in particular sign-in and permissions.
 
+**8. Image and registry (demo).** Each merge to `main` builds a small web server image and publishes it to GitHub's container registry under `ishgroup`. The package is public so the cluster can pull it without a stored credential; it holds only the built client, which any browser opening `/next/` receives anyway. This is for the Gippsland demo. Before the client serves a college with live data, the image moves to the ISH registry in AWS, set up by the engineers. Decided by Peter Maniatis, 4 December 2026.
+
 ## Open questions
 
 - Is the sign-in session shared when both clients are on the same address? Expected, since the server holds the session. To be confirmed on the Gippsland demo.
