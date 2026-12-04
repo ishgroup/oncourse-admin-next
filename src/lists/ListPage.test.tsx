@@ -147,6 +147,84 @@ describe('filters', () => {
   });
 });
 
+describe('sorting by a column heading', () => {
+  const people: FakeList = {
+    columns: [
+      { title: 'Name', attribute: 'name', visible: true, sortable: true, width: 240, sortFields: ['lastName', 'firstName'] },
+      { title: 'Suburb', attribute: 'suburb', visible: true, sortable: true },
+      { title: 'Opened', attribute: 'createdOn', type: 'Date', visible: true, sortable: true },
+      { title: 'Notes', attribute: 'notesCount', visible: true }
+    ],
+    rows: [
+      { id: '1', values: ['Morwell Campus', 'Morwell', '2026-03-01', '2'] },
+      { id: '2', values: ['Bairnsdale Campus', 'Bairnsdale', '2027-01-15', '0'] },
+      { id: '3', values: ['Sale Campus', 'Sale', '2025-07-09', '5'] }
+    ]
+  };
+  const names = () => screen.getAllByRole('row').slice(1).map(row => row.querySelector('td')!.textContent);
+  const saved = (calls: { url: string; method: string; body?: unknown }[]) => calls.filter(call => call.method === 'PUT').at(-1);
+
+  it('orders A to Z on the first click and Z to A on the second, and shows which is in force', async () => {
+    fakeServer({ records: { Site: people } });
+    open('/list/sites');
+    await screen.findByRole('table');
+    await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+    await waitFor(() => expect(names()).toEqual(['Bairnsdale Campus', 'Morwell Campus', 'Sale Campus']));
+    expect(screen.getByRole('columnheader', { name: 'Name' }).getAttribute('aria-sort')).toBe('ascending');
+    await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+    await waitFor(() => expect(names()).toEqual(['Sale Campus', 'Morwell Campus', 'Bairnsdale Campus']));
+    expect(screen.getByRole('columnheader', { name: 'Name' }).getAttribute('aria-sort')).toBe('descending');
+  });
+
+  it('puts the newest first when a date heading is first clicked', async () => {
+    fakeServer({ records: { Site: people } });
+    open('/list/sites');
+    await screen.findByRole('table');
+    await userEvent.click(screen.getByRole('button', { name: 'Opened' }));
+    await waitFor(() => expect(names()).toEqual(['Bairnsdale Campus', 'Morwell Campus', 'Sale Campus']));
+    expect(screen.getByRole('columnheader', { name: 'Opened' }).getAttribute('aria-sort')).toBe('descending');
+    expect(screen.getByRole('columnheader', { name: 'Name' }).getAttribute('aria-sort')).toBe('none');
+  });
+
+  it('saves the order to the person\'s own layout, leaving their columns exactly as they were', async () => {
+    const calls = fakeServer({ records: { Site: people } });
+    open('/list/sites');
+    await screen.findByRole('table');
+    await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+    await waitFor(() => expect(saved(calls)).toBeTruthy());
+    expect(saved(calls)!.url).toBe('/a/v1/list/column?tableModelIdentifier=Site');
+    const body = saved(calls)!.body as { sortings: unknown; columns: unknown; layout: unknown };
+    expect(body.sortings).toEqual([{ attribute: 'name', ascending: true, complexAttribute: ['lastName', 'firstName'] }]);
+    expect(body.columns).toEqual(people.columns);
+    expect(body.layout).toBe('Three column');
+  });
+
+  it('offers no sorting on a column the server cannot sort by', async () => {
+    fakeServer({ records: { Site: people } });
+    open('/list/sites');
+    await screen.findByRole('table');
+    expect(screen.queryByRole('button', { name: 'Notes' })).toBeNull();
+  });
+
+  it('goes back to the first page when the order changes', async () => {
+    const calls = fakeServer({ records: { CourseClass: { ...classes(83), columns: classes(1).columns.map(column => ({ ...column, sortable: true })) } } });
+    open('/list/classes?from=50');
+    await screen.findByText('Showing 51 to 83 of 83.');
+    await userEvent.click(screen.getByRole('button', { name: 'Code' }));
+    expect(await screen.findByText('Showing 1 to 50 of 83.')).toBeTruthy();
+    expect((calls.at(-1)!.body as { offset?: number }).offset).toBe(0);
+  });
+
+  it('says so and keeps the old order when the order cannot be saved', async () => {
+    fakeServer({ records: { Site: people }, refuseLayout: true });
+    open('/list/sites');
+    await screen.findByRole('table');
+    await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('The order could not be changed.');
+    expect(names()).toEqual(['Morwell Campus', 'Bairnsdale Campus', 'Sale Campus']);
+  });
+});
+
 describe('which lists are switched on', () => {
   it('includes the lists that open with a filter, and leaves VET reporting to Compliance', () => {
     expect(LISTS.length).toBeGreaterThan(40);

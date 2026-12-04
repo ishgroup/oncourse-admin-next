@@ -180,6 +180,29 @@ Checked on Gippsland on 5 December 2026: the attendance service's shape, on a cl
 The assessment and training plan services answered with empty lists; the demo has no class with either, so those
 two sections follow the published definitions and have not been seen with real records.
 
+## 17. Sorting by a column heading, and the client's first write
+
+Clicking a heading puts the list in that column's order; clicking again reverses it. The first click gives the
+order people expect: A to Z for words, lowest first for numbers, newest first for dates.
+
+The list service takes no sort order with a request. It sorts by the signed-in person's saved layout for that
+record type, which is how the existing client sorts too. So a click here saves the new order to that layout
+(`PUT /a/v1/list/column`) and then asks for the list again from the first page.
+
+- This is the first thing this client writes. It writes the person's own layout preference and nothing else: no
+  college record is touched (UserPreferenceService.setTableModel, release 124.2.2).
+- The layout is saved whole. Everything but the order is sent back exactly as it came, because the server
+  discards a saved layout whose columns do not match its own and falls back to the default columns.
+- The order is shared with the existing client, in both directions, and across lists of the same record type:
+  sorting Students also sorts Contacts, Tutors and Companies.
+- Only columns the server marks sortable get a clickable heading. Where a column is made up of several stored
+  fields (a name, a class code), the server's own list of fields to sort by is sent with it.
+- One ordering at a time. The existing client can stack several; a click here replaces them with one.
+
+Checked on Gippsland on 5 December 2026 by reading only: the list answer carries the saved order, each column's
+sortable flag and its fields to sort by. The save itself was not tried against the real server before the pull
+request, because it changes a person's saved preference; it was built from the server code and its definition.
+
 ## Open questions
 
 - Can the deployment route `/next/` to a second service for one instance only?

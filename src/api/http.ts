@@ -20,10 +20,12 @@ const failureFor = (status: number): ApiFailure => {
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   body?: unknown;
+  /** True for a request that saves something and is answered with no data. */
+  noAnswer?: boolean;
   signal?: AbortSignal;
 }
 
-export const apiRequest = async <T>(path: string, { method = 'GET', body, signal }: RequestOptions = {}): Promise<T> => {
+export const apiRequest = async <T>(path: string, { method = 'GET', body, signal, noAnswer = false }: RequestOptions = {}): Promise<T> => {
   let response: Response;
   try {
     response = await fetch(`${API_ROOT}${path}`, {
@@ -41,6 +43,8 @@ export const apiRequest = async <T>(path: string, { method = 'GET', body, signal
   if (!response.ok) {
     throw new ApiError(failureFor(response.status), response.status, `onCourse answered ${response.status}`);
   }
+
+  if (noAnswer) return undefined as T;
 
   // A page instead of data means something other than the onCourse API answered.
   if (!(response.headers.get('content-type') ?? '').includes('json')) {

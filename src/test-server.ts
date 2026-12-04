@@ -19,12 +19,14 @@ interface FakeServer {
   classes?: Record<string, { record: object; sessions?: object[]; tutors?: object[]; costs?: object[]; attendance?: object[]; assessments?: object[]; plan?: object[] }>;
   /** Other single records, by service name and id: { course: { '9': {...} } }. */
   single?: Record<string, Record<string, object>>;
+  /** True when saving a layout is refused. */
+  refuseLayout?: boolean;
   /** After the first permission answer, the rest never arrive: a server that is slow to answer. */
   stallAccess?: boolean;
 }
 
 export interface FakeList {
-  columns: { title: string; attribute: string; type?: string | null; visible?: boolean; system?: boolean | null }[];
+  columns: { title: string; attribute: string; type?: string | null; visible?: boolean; system?: boolean | null; sortable?: boolean; sortFields?: string[]; width?: number }[];
   rows: { id: string; values: (string | null)[] }[];
   /** Stands in for the server's filtering: a piece of a filter expression, and the ids of the rows it selects. */
   selects?: Record<string, readonly string[]>;
@@ -34,8 +36,10 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 /** Stands in for the onCourse server in tests. Returns the list of calls made. */
-export const fakeServer = ({ session = 'in', user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {} }: FakeServer = {}) => {
+export const fakeServer = ({ session = 'in', user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false }: FakeServer = {}) => {
   let accessAsked = 0;
+  // Each person's saved layout per record type; the list comes back in its order, as on the real server.
+  const layouts: Record<string, { sortings?: { attribute: string; ascending: boolean }[] }> = {};
   // Each test starts as a fresh browser session.
   sessionStorage.clear();
   const calls: { url: string; method: string; body?: unknown }[] = [];
@@ -58,6 +62,11 @@ export const fakeServer = ({ session = 'in', user, denied = [], records = {}, fa
       const entity = /entity=(\w+)/.exec(body?.path ?? '')?.[1] ?? '';
       return json({ hasAccess: !denied.includes(entity), cause: '' });
     }
+    if (url.startsWith('/a/v1/list/column?') && method === 'PUT') {
+      if (refuseLayout) return json({ errorMessage: 'Sorry, you have no permissions to edit this entity.' }, 403);
+      layouts[new URL(url, 'http://localhost').searchParams.get('tableModelIdentifier') ?? ''] = body as { sortings?: { attribute: string; ascending: boolean }[] };
+      return new Response(null, { status: 204 });
+    }
     if (url.startsWith('/a/v1/list?') && method === 'POST') {
       // Asked the way the real client must ask: the record type in the address, everything else in the body.
       const entity = new URL(url, 'http://localhost').searchParams.get('entity') ?? '';
@@ -75,9 +84,16 @@ export const fakeServer = ({ session = 'in', user, denied = [], records = {}, fa
       const matching = wanted ? pool.filter(row => row.values.some(value => value?.toLowerCase().includes(wanted))) : pool;
       const pageSize = Number(query.get('pageSize') ?? 50);
       const offset = Number(query.get('offset') ?? 0);
+      const sort = layouts[entity]?.sortings ?? [];
+      const by = sort[0];
+      const place = by ? list.columns.filter(column => column.visible || column.system).findIndex(column => column.attribute === by.attribute) : -1;
+      const ordered = by && place >= 0
+        ? [...matching].sort((a, b) => (a.values[place] ?? '').localeCompare(b.values[place] ?? '', undefined, { numeric: true }) * (by.ascending ? 1 : -1))
+        : matching;
       return json({
-        entity, search, pageSize, offset, sort: [], columns: list.columns,
-        rows: matching.slice(offset, offset + pageSize), filteredCount: matching.length
+        entity, search, pageSize, offset, sort, columns: list.columns,
+        rows: ordered.slice(offset, offset + pageSize), filteredCount: matching.length,
+        layout: 'Three column', filterColumnWidth: 200, tagsOrder: []
       });
     }
     const classPath = /^\/a\/v1\/list\/entity\/courseClass\/(?:(timetable|tutor|budget|attendance\/student|assessment|trainingPlan)\/)?(\d+)$/.exec(url);
