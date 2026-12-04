@@ -26,14 +26,14 @@ describe('sign-in and permissions', () => {
     expect(screen.queryByRole('navigation')).toBeNull();
   });
 
-  it('says so and offers a retry when onCourse cannot be reached', async () => {
+  it('says so and offers a retry when onCourse cannot be reached, after trying again for a few seconds', async () => {
     fakeServer({ session: 'down' });
     renderAt('/');
-    await screen.findByRole('heading', { name: 'onCourse could not be reached' });
+    await screen.findByRole('heading', { name: 'onCourse could not be reached' }, { timeout: 8000 });
     fakeServer();
     await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('Alex Nguyen')).toBeTruthy();
-  });
+  }, 15000);
 
   it('hides functions the server says the user may not open, everywhere they would appear', async () => {
     fakeServer({ denied: ['AbstractInvoice', 'PaymentIn'] });

@@ -1,0 +1,87 @@
+import type { ColumnType, ListColumn, ListResponse } from '../api/list';
+
+export interface ShownColumn {
+  title: string;
+  attribute: string;
+  type: ColumnType | undefined;
+  /** Position of this column's value within each row. */
+  valueIndex: number;
+}
+
+// Tag and checklist colour columns need their own display; they arrive with the tags work.
+const NOT_YET_SHOWN = new Set(['tagColors', 'checklistsColor']);
+
+/**
+ * Which columns to draw, and where each one's value sits in a row.
+ * A row carries one value for every column that is visible or marked 'system', in column order.
+ */
+export const shownColumns = (columns: readonly ListColumn[]): ShownColumn[] => {
+  const shown: ShownColumn[] = [];
+  let valueIndex = 0;
+  for (const column of columns) {
+    if (!column.visible && !column.system) continue;
+    if (column.visible && !NOT_YET_SHOWN.has(column.attribute)) {
+      shown.push({ title: column.title, attribute: column.attribute, type: column.type ?? undefined, valueIndex });
+    }
+    valueIndex++;
+  }
+  return shown;
+};
+
+const dateTime = new Intl.DateTimeFormat('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+const dateOnly = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
+const money = new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD' });
+
+/** Turns a value from the server into what a person reads. Anything unrecognised is shown as it came. */
+export const formatCell = (value: string | null | undefined, type: ColumnType | undefined): string => {
+  if (value === null || value === undefined || value === '') return '';
+  switch (type) {
+    case 'Boolean':
+      return value === 'true' ? 'Yes' : value === 'false' ? 'No' : value;
+    case 'Money': {
+      const amount = Number(value);
+      return Number.isFinite(amount) ? money.format(amount) : value;
+    }
+    case 'Percent': {
+      const fraction = Number(value);
+      return Number.isFinite(fraction) ? `${fraction}%` : value;
+    }
+    case 'Datetime': {
+      const at = new Date(value);
+      return Number.isNaN(at.getTime()) ? value : dateTime.format(at);
+    }
+    case 'Date': {
+      const on = new Date(value);
+      return Number.isNaN(on.getTime()) ? value : dateOnly.format(on);
+    }
+    default:
+      return value;
+  }
+};
+
+/**
+ * Builds the server's search expression from what a person typed: a match on any of the named fields.
+ * Quotes and backslashes are escaped so typed text can never change the meaning of the expression.
+ */
+export const buildSearch = (typed: string, attributes: readonly string[]): string | undefined => {
+  const text = typed.trim();
+  if (!text || attributes.length === 0) return undefined;
+  const quoted = `"${text.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+  return attributes.map(attribute => `${attribute} ~ ${quoted}`).join(' or ');
+};
+
+export interface PageSummary {
+  from: number;
+  to: number;
+  total: number;
+  hasPrevious: boolean;
+  hasNext: boolean;
+}
+
+export const pageSummary = ({ offset, rows, filteredCount }: Pick<ListResponse, 'offset' | 'rows' | 'filteredCount'>): PageSummary => ({
+  from: rows.length === 0 ? 0 : offset + 1,
+  to: offset + rows.length,
+  total: filteredCount,
+  hasPrevious: offset > 0,
+  hasNext: offset + rows.length < filteredCount
+});

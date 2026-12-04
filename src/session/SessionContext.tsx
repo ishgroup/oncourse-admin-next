@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { checkListAccess } from '../api/access';
+import { checkAccess, checkListAccess, listPathFor } from '../api/access';
+import { withRetry } from '../api/retry';
 import { ApiError } from '../api/http';
 import { getCurrentUser, type CurrentUser } from '../api/session';
 import { LIST_ENTITY } from '../registry/functions.access';
@@ -30,9 +31,15 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
     (async () => {
       try {
         // The permission path is protected: the server answers 401 there when nobody is signed in.
-        // That is what decides signed in or out. The name is fetched only once that has succeeded.
-        const listAccess = await checkListAccess(Object.values(LIST_ENTITY), controller.signal);
-        const user = await getCurrentUser(controller.signal);
+        // One check decides signed in or out; a brief loss of connection is retried before giving up.
+        const entities = Object.values(LIST_ENTITY);
+        const first = entities[0] ?? 'CourseClass';
+        const firstAllowed = await withRetry(() => checkAccess(listPathFor(first), 'GET', controller.signal));
+        const [rest, user] = await Promise.all([
+          checkListAccess(entities.slice(1), controller.signal),
+          withRetry(() => getCurrentUser(controller.signal)).catch(() => ({ firstName: '', lastName: '' }))
+        ]);
+        const listAccess = { ...rest, [first]: firstAllowed };
         setState({ status: 'signed-in', user, listAccess });
       } catch (error) {
         if (controller.signal.aborted) return;
