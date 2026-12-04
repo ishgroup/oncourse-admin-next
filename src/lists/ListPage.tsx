@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../api/http';
 import { getList, type ListResponse } from '../api/list';
 import { areaByKey, FUNCTIONS } from '../registry';
 import { useSession } from '../session/SessionContext';
+import { Band } from '../shell/Band';
 import { listByKey } from './definitions';
 import { buildSearch, cellView, isFigure, pageSummary, shownColumns } from './rules';
 
@@ -66,17 +67,11 @@ export const ListPage = () => {
   const summary = data ? pageSummary(data) : undefined;
 
   return (
-    <div className="page page-wide">
-      <header className="page-header">
-        <div>
-          <p className="location">
-            You are in: {area ? <><Link to={`/area/${area.key}`}>{area.title}</Link> / </> : null}{definition.title}
-          </p>
-          <h1>{definition.title}</h1>
-        </div>
-        <a className="button button-quiet" href={definition.legacyListPath}>Open in existing onCourse</a>
-      </header>
-
+    <>
+      {area
+        ? <Band area={area} title={definition.title} currentList={definition.key} action={<a className="button button-quiet" href={definition.legacyListPath}>Open in existing onCourse</a>} />
+        : <header className="page"><h1>{definition.title}</h1></header>}
+      <div className="list-body">
       <div className="list-bar">
         {definition.searchAttributes.length > 0 && (
           <form className="list-search" role="search" onSubmit={submit}>
@@ -140,6 +135,7 @@ export const ListPage = () => {
           <button type="button" className="button button-quiet" disabled={!summary.hasNext} onClick={() => goTo(offset + PAGE_SIZE)}>Next</button>
         </nav>
       )}
-    </div>
+      </div>
+    </>
   );
 };

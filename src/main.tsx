@@ -1,5 +1,8 @@
-import '@fontsource-variable/source-sans-3';
-import '@fontsource/source-serif-4/600.css';
+import '@fontsource/barlow/400.css';
+import '@fontsource/barlow/500.css';
+import '@fontsource/barlow/600.css';
+import '@fontsource/barlow-semi-condensed/600.css';
+import '@fontsource/barlow-semi-condensed/700.css';
 import './design/tokens.css';
 import './design/base.css';
 import { StrictMode } from 'react';

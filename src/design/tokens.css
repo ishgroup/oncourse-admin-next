@@ -1,32 +1,46 @@
 :root{
+  /* Brand: the ish indigo. It is also the colour of area 1, Programs. */
   --primary: #4050A0;
   --primary-hover: #323F85;
   --primary-on-tint: #2F3C80;
   --primary-tint: #E6E9F5;
-  --ink: #1F2238;
-  --muted: #5C5A52;
-  --ground: #F7F4EE;
-  --sidebar: #EFE9DD;
-  --sidebar-hover: #E4DCCB;
+
+  /* Neutrals */
+  --ink: #14171F;
+  --muted: #4A5160;
+  --quiet: #5A6170;
+  --ground: #F4F5F7;
   --surface: #FFFFFF;
-  --line: #E3DCCF;
-  --line-soft: #EFEAE0;
-  --header-ground: #FAF7F1;
-  --quiet: #736F63;
-  --control-border: #CFC6B5;
-  --neutral-tint: #EDE8DD;
-  --neutral-text: #45433C;
+  --rail-hover: #E9EBF0;
+  --line: #DDE0E6;
+  --line-soft: #E9EBF0;
+  --header-ground: #F4F5F7;
+  --control-border: #C4C9D2;
+  --on-colour: #FFFFFF;
+
+  /* Wayfinding: one colour per area, in the fixed order of areas. White text passes 4.5:1 on each. */
+  --area-programs: #4050A0;
+  --area-enrolments: #0E7A5F;
+  --area-people: #B4470F;
+  --area-delivery: #7A3E9D;
+  --area-finance: #1F6FA8;
+  --area-marketing: #B0336A;
+  --area-compliance: #5C6470;
+  --area-reports: #7A5E00;
+  --area-setup: #2F3A45;
+
+  /* States */
   --attention-text: #8A3C06;
-  --attention-pill: #FDEBD3;
   --attention-banner: #FFF7EC;
   --attention-border: #E9B872;
   --success-text: #1A5B38;
   --success-tint: #DFF1E4;
-  --font-heading: 'Source Serif 4', Georgia, serif;
-  --font-body: 'Source Sans 3', system-ui, sans-serif;
+
+  --font-heading: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif;
+  --font-body: 'Barlow', system-ui, sans-serif;
   --radius-card: 8px;
-  --radius-control: 8px;
+  --radius-control: 6px;
+  --radius-tile: 4px;
   --button-height: 44px;
-  --chip-height: 36px;
   --measure: 68ch;
 }

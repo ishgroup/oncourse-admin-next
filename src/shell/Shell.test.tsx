@@ -48,3 +48,41 @@ describe('shell', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
+
+describe('wayfinding', () => {
+  it('numbers the nine areas in a fixed order, the same everywhere', async () => {
+    renderAt('/');
+    const nav = await screen.findByRole('navigation', { name: 'Main' });
+    const numbers = [...nav.querySelectorAll('a[data-number]')].map(link => link.getAttribute('data-number'));
+    expect(numbers).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9']);
+    const board = screen.getByRole('region', { name: 'Areas' });
+    expect([...board.querySelectorAll('.tile-number')].map(node => node.textContent)).toEqual(numbers);
+  });
+
+  it('says where you are on an area page, in that area\'s colour', async () => {
+    renderAt('/area/finance');
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Finance' });
+    const band = heading.closest('.band');
+    expect(band?.getAttribute('data-area')).toBe('finance');
+    expect(band?.querySelector('.band-number')?.textContent).toBe('5');
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(nav.querySelector('a[aria-current]')?.textContent).toBe('Finance');
+  });
+
+  it('keeps the area marked while you are in one of its lists, with the other lists one step away', async () => {
+    renderAt('/list/invoices');
+    const tabs = await screen.findByRole('navigation', { name: 'In Finance' });
+    expect(tabs.querySelector('a[aria-current="page"]')?.textContent).toBe('Invoices');
+    expect([...tabs.querySelectorAll('a')].map(link => link.textContent)).toContain('Payments In');
+    expect(screen.getByRole('navigation', { name: 'Main' }).querySelector('a[aria-current]')?.textContent).toBe('Finance');
+  });
+
+  it('opens a list in this client from search, not its old screen', async () => {
+    const user = userEvent.setup();
+    renderAt('/');
+    await screen.findByRole('navigation', { name: 'Main' });
+    await user.keyboard('{Control>}k{/Control}');
+    await user.type(screen.getByRole('combobox'), 'waiting lists{Enter}');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Waiting lists' })).toBeTruthy();
+  });
+});

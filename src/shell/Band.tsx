@@ -1,0 +1,40 @@
+import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { LISTS } from '../lists/definitions';
+import { areaNumber, FUNCTIONS, type Area } from '../registry';
+import { useSession } from '../session/SessionContext';
+
+interface Props {
+  area: Area;
+  title: string;
+  /** Key of the list being shown, if any, so its tab is marked. */
+  currentList?: string;
+  action?: ReactNode;
+}
+
+/**
+ * The sign at the top of every page inside an area: the area's colour and number, where you are,
+ * and the lists in this area that run here, as tabs.
+ */
+export const Band = ({ area, title, currentList, action }: Props) => {
+  const { canOpen } = useSession();
+  const lists = LISTS.filter(list => FUNCTIONS.some(entry => entry.key === list.key && entry.area === area.key && canOpen(entry)));
+  return (
+    <header className="band" data-area={area.key}>
+      <div className="band-top">
+        <span className="band-number" aria-hidden="true">{areaNumber(area.key)}</span>
+        <div className="band-title">
+          <p className="location">You are here: {title === area.title ? 'onCourse' : area.title}</p>
+          <h1>{title}</h1>
+        </div>
+        {action}
+      </div>
+      <nav className="band-tabs" aria-label={`In ${area.title}`}>
+        <Link className="band-tab" to={`/area/${area.key}`} aria-current={currentList ? undefined : 'page'}>All of {area.title}</Link>
+        {lists.map(list => (
+          <Link key={list.key} className="band-tab" to={`/list/${list.key}`} aria-current={list.key === currentList ? 'page' : undefined}>{list.title}</Link>
+        ))}
+      </nav>
+    </header>
+  );
+};

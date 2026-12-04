@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { NavLink } from 'react-router-dom';
-import { AREAS } from '../registry';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import { areaNumber, AREAS, FUNCTIONS } from '../registry';
 import { useSession } from '../session/SessionContext';
 import { CommandPalette } from './CommandPalette';
 
@@ -11,6 +11,10 @@ const isEditing = (target: EventTarget | null) =>
 export const Shell = ({ children }: { children: ReactNode }) => {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const { state } = useSession();
+  const { pathname } = useLocation();
+  // The area you are in, whether on its own page or on one of its lists.
+  const [, section, key] = pathname.split('/');
+  const currentArea = section === 'area' ? key : section === 'list' ? FUNCTIONS.find(entry => entry.key === key)?.area : undefined;
   const userName = state.status === 'signed-in' ? `${state.user.firstName} ${state.user.lastName}`.trim() : '';
 
   useEffect(() => {
@@ -30,13 +34,22 @@ export const Shell = ({ children }: { children: ReactNode }) => {
       <nav className="sidebar" aria-label="Main">
         <div className="brand">onCourse</div>
         <button type="button" className="search-button" onClick={() => setPaletteOpen(true)}>
-          <span>Search</span>
+          <span>Find anything</span>
           <span className="kbd">Ctrl K</span>
         </button>
         <NavLink className="nav-link" to="/" end>Today</NavLink>
         <hr className="nav-rule" />
         {AREAS.map(area => (
-          <NavLink key={area.key} className="nav-link" to={`/area/${area.key}`}>{area.title}</NavLink>
+          <Link
+            key={area.key}
+            className="nav-link"
+            to={`/area/${area.key}`}
+            data-area={area.key}
+            data-number={areaNumber(area.key)}
+            aria-current={currentArea === area.key ? (section === 'area' ? 'page' : 'true') : undefined}
+          >
+            {area.title}
+          </Link>
         ))}
         <hr className="nav-rule" />
         <NavLink className="nav-link" to="/areas">All areas</NavLink>
