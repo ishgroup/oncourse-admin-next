@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSearch, formatCell, pageSummary, shownColumns } from './rules';
+import { buildSearch, cellView, formatCell, isFigure, pageSummary, shownColumns } from './rules';
 
 describe('which columns a list shows', () => {
   const columns = [
@@ -37,6 +37,33 @@ describe('how a value is written', () => {
   it('shows a value it does not recognise as it came, never an invented one', () => {
     expect(formatCell('soon', 'Datetime')).toBe('soon');
     expect(formatCell('n/a', 'Money')).toBe('n/a');
+  });
+});
+
+describe('how a value is laid out for scanning', () => {
+  it('puts the time on a second line under the date', () => {
+    const view = cellView('2027-10-17T23:00:00.000Z', 'Datetime');
+    expect(view.text).toMatch(/Oct 2027/);
+    expect(view.text).not.toMatch(/:/);
+    expect(view.detail).toMatch(/\d:\d\d/);
+  });
+  it('marks values that say "nothing here" as quiet', () => {
+    expect(cellView('false', 'Boolean').quiet).toBe(true);
+    expect(cellView('0.00', 'Money').quiet).toBe(true);
+    expect(cellView('not set', undefined).quiet).toBe(true);
+    expect(cellView(null, undefined).quiet).toBe(true);
+  });
+  it('leaves real values at full strength', () => {
+    expect(cellView('true', 'Boolean').quiet).toBe(false);
+    expect(cellView('120.00', 'Money').quiet).toBe(false);
+    expect(cellView('Barista Basics', undefined)).toEqual({ text: 'Barista Basics', quiet: false });
+  });
+  it('lines up amounts and counts on the right, but not codes', () => {
+    expect(isFigure({ attribute: 'feeIncGst', type: 'Money' })).toBe(true);
+    expect(isFigure({ attribute: 'validEnrolmentCount', type: undefined })).toBe(true);
+    expect(isFigure({ attribute: 'placesLeft', type: undefined })).toBe(true);
+    expect(isFigure({ attribute: 'postcode', type: undefined })).toBe(false);
+    expect(isFigure({ attribute: 'uniqueCode', type: undefined })).toBe(false);
   });
 });
 

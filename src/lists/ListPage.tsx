@@ -5,7 +5,7 @@ import { getList, type ListResponse } from '../api/list';
 import { areaByKey, FUNCTIONS } from '../registry';
 import { useSession } from '../session/SessionContext';
 import { listByKey } from './definitions';
-import { buildSearch, formatCell, pageSummary, shownColumns } from './rules';
+import { buildSearch, cellView, isFigure, pageSummary, shownColumns } from './rules';
 
 const PAGE_SIZE = 50;
 
@@ -73,27 +73,31 @@ export const ListPage = () => {
             You are in: {area ? <><Link to={`/area/${area.key}`}>{area.title}</Link> / </> : null}{definition.title}
           </p>
           <h1>{definition.title}</h1>
-          <p className="muted" role="status">
-            {load.status === 'loading' && 'Loading…'}
-            {summary && (summary.total === 0
-              ? (typed ? `Nothing matches “${typed}”.` : 'There are no records yet.')
-              : `Showing ${summary.from} to ${summary.to} of ${summary.total}${typed ? ` matching “${typed}”` : ''}.`)}
-          </p>
         </div>
         <a className="button button-quiet" href={definition.legacyListPath}>Open in existing onCourse</a>
       </header>
 
-      <form className="list-search" role="search" onSubmit={submit}>
-        <input
-          type="search"
-          aria-label={definition.searchHint}
-          placeholder={definition.searchHint}
-          value={draft}
-          onChange={event => setDraft(event.target.value)}
-        />
-        <button type="submit" className="button">Search</button>
-        {typed && <button type="button" className="button button-quiet" onClick={() => setParams({})}>Clear</button>}
-      </form>
+      <div className="list-bar">
+        {definition.searchAttributes.length > 0 && (
+          <form className="list-search" role="search" onSubmit={submit}>
+            <input
+              type="search"
+              aria-label={definition.searchHint}
+              placeholder={definition.searchHint}
+              value={draft}
+              onChange={event => setDraft(event.target.value)}
+            />
+            <button type="submit" className="button">Search</button>
+            {typed && <button type="button" className="button button-quiet" onClick={() => setParams({})}>Clear</button>}
+          </form>
+        )}
+        <p className="list-status" role="status">
+          {load.status === 'loading' && 'Loading…'}
+          {summary && (summary.total === 0
+            ? (typed ? `Nothing matches “${typed}”.` : 'There are no records yet.')
+            : `Showing ${summary.from} to ${summary.to} of ${summary.total}${typed ? ` matching “${typed}”` : ''}.`)}
+        </p>
+      </div>
 
       {load.status === 'error' && (
         <div className="banner" role="alert">
@@ -103,21 +107,23 @@ export const ListPage = () => {
       )}
 
       {data && data.rows.length > 0 && (
-        <div className="card table-card">
-          <table className="list-table">
+        <div className="roll">
+          <table className="roll-table">
             <thead>
-              <tr>{columns.map(column => <th key={column.attribute} scope="col">{column.title}</th>)}</tr>
+              <tr>{columns.map(column => <th key={column.attribute} scope="col" className={isFigure(column) ? 'figure' : undefined}>{column.title}</th>)}</tr>
             </thead>
             <tbody>
               {data.rows.map(row => (
                 <tr key={row.id}>
                   {columns.map((column, index) => {
-                    const text = formatCell(row.values[column.valueIndex], column.type);
+                    const view = cellView(row.values[column.valueIndex], column.type);
+                    const classes = [isFigure(column) ? 'figure' : '', view.quiet ? 'quiet' : '', view.detail ? 'when' : '', index > 0 && view.text.length <= 24 ? 'short' : ''].filter(Boolean).join(' ');
                     return (
-                      <td key={column.attribute}>
+                      <td key={column.attribute} className={classes || undefined}>
                         {index === 0
-                          ? <a href={`${definition.legacyRecordPath}${encodeURIComponent(row.id)}`}>{text || 'Open'}</a>
-                          : text}
+                          ? <a href={`${definition.legacyRecordPath}${encodeURIComponent(row.id)}`}>{view.text || 'Open'}</a>
+                          : view.text}
+                        {view.detail && <span className="detail">{view.detail}</span>}
                       </td>
                     );
                   })}

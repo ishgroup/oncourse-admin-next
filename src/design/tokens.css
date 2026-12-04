@@ -10,6 +10,9 @@
   --sidebar-hover: #E4DCCB;
   --surface: #FFFFFF;
   --line: #E3DCCF;
+  --line-soft: #EFEAE0;
+  --header-ground: #FAF7F1;
+  --quiet: #736F63;
   --control-border: #CFC6B5;
   --neutral-tint: #EDE8DD;
   --neutral-text: #45433C;
@@ -25,4 +28,5 @@
   --radius-control: 8px;
   --button-height: 44px;
   --chip-height: 36px;
+  --measure: 68ch;
 }
