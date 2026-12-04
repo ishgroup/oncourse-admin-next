@@ -11,7 +11,7 @@ const isEditing = (target: EventTarget | null) =>
 export const Shell = ({ children }: { children: ReactNode }) => {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const { state } = useSession();
-  const userName = state.status === 'signed-in' ? `${state.user.firstName} ${state.user.lastName}`.trim() || state.user.login : '';
+  const userName = state.status === 'signed-in' ? `${state.user.firstName} ${state.user.lastName}`.trim() : '';
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {

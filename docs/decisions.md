@@ -16,16 +16,15 @@ Recorded so the reasoning is not lost. Add to the end; do not rewrite history.
 
 **6. Owner and reviewer.** Peter Maniatis, for now. Before the client is used by any college with live data, a developer reviews the foundation, in particular sign-in and permissions.
 
-**7. Sign-in and permissions.** The client shows nothing until the server confirms who is signed in (`GET /a/v1/login`). A signed-out person is sent to the existing onCourse sign-in page; this client does not handle passwords. A function is hidden when the server says the user may not list the record type behind it (`POST /a/v1/access`). Functions with no record type behind them, such as Preferences, are always listed. The server remains the judge on every request.
+**7. Sign-in and permissions.** The client shows nothing until a protected server path confirms there is a session (`POST /a/v1/access`); the person's name comes from `GET /a/v1/login`. A signed-out person is sent to the existing onCourse sign-in page; this client does not handle passwords. A function is hidden when the server says the user may not list the record type behind it (`POST /a/v1/access`). Functions with no record type behind them, such as Preferences, are always listed. The server remains the judge on every request.
 
 **8. Image and registry (demo).** Each merge to `main` builds a small web server image and publishes it to GitHub's container registry under `ishgroup`. The package is public so the cluster can pull it without a stored credential; it holds only the built client, which any browser opening `/next/` receives anyway. This is for the Gippsland demo. Before the client serves a college with live data, the image moves to the ISH registry in AWS, set up by the engineers. Decided by Peter Maniatis, 4 December 2026.
 
 ## Open questions
 
-- Is the sign-in session shared when both clients are on the same address? Expected, since the server holds the session. To be confirmed on the Gippsland demo.
 - Can the deployment route `/next/` to a second service for one instance only?
 - Can the outcome of a cancel, transfer or refund be previewed without committing it?
-- Answered on Gippsland, 4 December: with no session the server answers 200 on `GET /a/v1/login` with every field empty, not 401. The client treats an empty user as signed out. Routing `/next` beside the existing client works as designed.
+- Answered on Gippsland, 4 December. `GET /a/v1/login` answers 200 for anyone and carries only first and last name; it is exempt from the server's sign-in check (any path containing `login` is). Sign-in is therefore decided by the protected permission path, which answers 401 with no session. The session is shared between the existing client and `/next/` on the same address. Routing `/next` beside the existing client works as designed.
 - After signing in on the existing page, the person lands in the existing client and must return to `/next/` themselves. A return address needs the existing sign-in page to support one.
 - Permissions for functions with no record type behind them (preferences, automation, security) are not yet checked.
 - Licence for this repository. The existing repository is AGPL-3.0; its client files carry an all-rights-reserved header.

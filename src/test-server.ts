@@ -2,11 +2,13 @@ import { vi } from 'vitest';
 
 interface FakeServer {
   /**
-   * 'in' answers as a signed-in user. 'out' answers the way release 124.2.2 does with no session:
-   * 200 with every user field empty. 'expired' answers 401. 'down' fails the connection. 'page' answers with a web page.
+   * How the stand-in behaves, matching release 124.2.2 as observed on the Gippsland demo:
+   * 'in'   signed in. The current-user path gives first and last name only; the permission path answers.
+   * 'out'  nobody signed in. The current-user path still answers 200, with empty names; the permission path answers 401.
+   * 'down' the connection fails. 'page' a web page answers in place of the API.
    */
-  session?: 'in' | 'out' | 'expired' | 'down' | 'page';
-  user?: { id: number; firstName: string; lastName: string; login: string };
+  session?: 'in' | 'out' | 'down' | 'page';
+  user?: { firstName: string; lastName: string };
   /** Record types the user may not list. */
   denied?: readonly string[];
 }
@@ -24,15 +26,11 @@ export const fakeServer = ({ session = 'in', user, denied = [] }: FakeServer = {
     calls.push({ url, method, body });
     if (session === 'down') throw new TypeError('Failed to fetch');
     if (session === 'page') return new Response('<html></html>', { status: 200, headers: { 'content-type': 'text/html' } });
-    if (session === 'expired') return json({}, 401);
-    if (session === 'out') {
-      return url === '/a/v1/login' && method === 'GET'
-        ? json({ id: null, firstName: null, lastName: null, login: null })
-        : json({}, 401);
-    }
     if (url === '/a/v1/login' && method === 'GET') {
-      return json(user ?? { id: 7, firstName: 'Alex', lastName: 'Nguyen', login: 'alex' });
+      const name = session === 'in' ? user ?? { firstName: 'Alex', lastName: 'Nguyen' } : { firstName: null, lastName: null };
+      return json({ id: null, login: null, email: null, ...name });
     }
+    if (session === 'out') return json({ message: 'Unauthorized', status: '401' }, 401);
     if (url === '/a/v1/access' && method === 'POST') {
       const entity = /entity=(\w+)/.exec(body?.path ?? '')?.[1] ?? '';
       return json({ hasAccess: !denied.includes(entity), cause: '' });
