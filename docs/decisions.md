@@ -122,6 +122,28 @@ existing client builds it. All 114 were accepted by the Gippsland server on 5 De
 Not yet built: filters a person has saved for themselves, and tags. The existing client also remembers each
 person's last ticked filters; this client starts from the usual ones each time.
 
+## 14. The class record, read only
+
+The first single-record page: `/list/classes/<id>` (and the same under Traineeships), reached from the class list.
+It reads the existing class service and its parts (timetable, tutors, budget), each on its own so a slow or refused
+part never hides the rest. The class's enrolments come from the enrolment list, so they show the columns each
+person already chose. Nothing is written: "Edit in existing onCourse" opens the existing class screen.
+
+The rules are in `src/records/classRules.ts`: where a class stands (cancelled outranks everything), how full it is,
+and the one note worth making about that (below the minimum to run, full, or over the maximum).
+
+Checked on Gippsland (release 124.2.2):
+
+- A class that does not exist answers 400 from the class and tutor services, and an empty list from the timetable.
+- The budget service fails with a server error (a null pointer) when asked about a class that does not exist.
+  The page therefore asks for the parts only after the class itself has loaded. Worth raising with the developers.
+- Coded values arrive already worded for people ("With Sessions", "Per enrolment") and are shown as they come.
+
+Not yet on the page: attendance, assessments, the training plan, documents, notes, tags, discounts and payment
+plans, VET fields, and the cost totals the existing budget tab works out. Times are in the viewer's time zone.
+
+Other record types still open the existing record screen (`recordHere` in `src/lists/definitions.ts`).
+
 ## Open questions
 
 - Can the deployment route `/next/` to a second service for one instance only?

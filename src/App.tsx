@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { AllAreasPage } from './pages/AllAreasPage';
 import { ListPage } from './lists/ListPage';
 import { AreaPage } from './pages/AreaPage';
+import { ClassRecordPage } from './records/ClassRecordPage';
 import { TodayPage } from './pages/TodayPage';
 import { SessionProvider } from './session/SessionContext';
 import { SessionGate } from './session/SessionGate';
@@ -16,6 +17,7 @@ export const App = () => (
           <Route path="/areas" element={<AllAreasPage />} />
           <Route path="/area/:areaKey" element={<AreaPage />} />
           <Route path="/list/:listKey" element={<ListPage />} />
+          <Route path="/list/:listKey/:id" element={<ClassRecordPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Shell>
