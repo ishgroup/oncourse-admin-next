@@ -164,6 +164,22 @@ record's parts drawn only once the record has loaded.
 Not yet on these pages: a tutor's classes, a company's people, a contact's notes, documents, messages and
 relations; an enrolment's assessments and VET fields; taking or allocating a payment on an invoice.
 
+## 16. Class record: attendance, assessments, training plan
+
+Attendance is summarised per student from the class's attendance service and its timetable.
+
+- Only sessions already held are counted. A session still to come is neither absent nor unmarked.
+- A part attendance counts as attending.
+- The rate is of marked sessions only. Unmarked rolls lower nobody's rate; they are counted separately, as work to do.
+- A student with nothing marked has no rate, not 0%.
+
+This is a working figure for staff. It is not a compliance figure: funding and visa reporting each define
+attendance their own way, and that has not been looked at.
+
+Checked on Gippsland on 5 December 2026: the attendance service's shape, on a class with 18 marks, all "Unmarked".
+The assessment and training plan services answered with empty lists; the demo has no class with either, so those
+two sections follow the published definitions and have not been seen with real records.
+
 ## Open questions
 
 - Can the deployment route `/next/` to a second service for one instance only?
