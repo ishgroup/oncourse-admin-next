@@ -60,6 +60,31 @@ the server sends with each class, is still to be applied.
 
 Screenshots in `docs/screens/` are drawn from invented records, never from a college.
 
+## 11. Design direction: wayfinding
+
+Peter chose this on 4 December from four directions compared side by side (wayfinding, term planner, class roll,
+course guide). It replaces the warmer serif look described in decision 10; the list behaviour there still holds.
+
+The idea is campus signage. The nine areas are numbered 1 to 9 in a fixed order and each has one colour. The number
+and colour appear the same way everywhere: in the rail, on the Today board, and in the band at the top of every page
+inside an area, which also says "You are here" and carries that area's lists as tabs. The ish indigo is the brand
+colour and the colour of area 1, Programs.
+
+Rules that follow:
+
+- Area colours and numbers come only from `src/design/tokens.css` and the order of `AREAS` in the registry. Do not
+  reorder areas casually: people will learn the numbers.
+- Area colour marks place only. It is never used for status. Status keeps its own colours (attention, success).
+- White text must pass 4.5:1 on every area colour.
+- The numbers are decoration for sighted users; the area name is always the label.
+- Type is Barlow, with Barlow Semi Condensed for headings and numerals. Both are bundled.
+
+Not carried over from the comparison canvas: the "needs you" counts on the Today tiles. Those were illustrative.
+The tiles show how many lists run here instead, which is true today. The counts arrive with the decision queue.
+
+`PRODUCT.md` records the product facts the design work drew on. It was written from Peter's decisions and has not
+yet been reviewed by him as a document.
+
 ## Open questions
 
 - Can the deployment route `/next/` to a second service for one instance only?

@@ -1,4 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { listForFunction } from '../lists/definitions';
 import { areaByKey, isExternal, searchFunctions } from '../registry';
 import { useSession } from '../session/SessionContext';
 
@@ -7,7 +9,7 @@ interface Props {
   onClose: () => void;
 }
 
-/** Keyboard search across every function. Record search is added with the list engine. */
+/** Keyboard search across every function. A function with a list here opens that list; the rest open their existing screen. */
 export const CommandPalette = ({ open, onClose }: Props) => {
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
@@ -15,6 +17,7 @@ export const CommandPalette = ({ open, onClose }: Props) => {
   const returnFocusTo = useRef<Element | null>(null);
   const listId = useId();
   const { canOpen } = useSession();
+  const navigate = useNavigate();
   const results = searchFunctions(query).filter(canOpen).slice(0, 12);
 
   useEffect(() => {
@@ -33,7 +36,9 @@ export const CommandPalette = ({ open, onClose }: Props) => {
   const go = (index: number) => {
     const entry = results[index];
     if (!entry) return;
-    if (isExternal(entry.legacyPath)) window.open(entry.legacyPath, '_blank', 'noopener,noreferrer');
+    const list = listForFunction(entry.key);
+    if (list) navigate(`/list/${list.key}`);
+    else if (isExternal(entry.legacyPath)) window.open(entry.legacyPath, '_blank', 'noopener,noreferrer');
     else window.location.assign(entry.legacyPath);
     onClose();
   };

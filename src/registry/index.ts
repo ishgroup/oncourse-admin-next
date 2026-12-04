@@ -16,6 +16,9 @@ export const AREAS: readonly Area[] = [
   { key: 'setup', title: 'Setup', summary: 'Preferences, security and automation', slice: 8 }
 ];
 
+/** The area's number, as on a campus sign: its place in the fixed order of areas, from 1. */
+export const areaNumber = (key: string): number => AREAS.findIndex(area => area.key === key) + 1;
+
 export const areaByKey = (key: string): Area | undefined => AREAS.find(area => area.key === key);
 
 export const functionsIn = (group: GroupKey): FunctionEntry[] => FUNCTIONS.filter(entry => entry.area === group);
