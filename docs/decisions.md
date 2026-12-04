@@ -144,6 +144,26 @@ plans, VET fields, and the cost totals the existing budget tab works out. Times 
 
 Other record types still open the existing record screen (`recordHere` in `src/lists/definitions.ts`).
 
+## 15. Record pages for courses, contacts, enrolments and invoices; a shared frame
+
+Four more read-only record pages, and the class page moved onto the same frame (`src/records/kit.tsx`):
+the area band with the way back to the list, "Edit in existing onCourse", loading and failure states, and the
+record's parts drawn only once the record has loaded.
+
+- Records link to each other inside this client: an enrolment to its student and class, an invoice to its contact
+  and to the class on each line, a class to its course, a course to its classes, a contact to its enrolments and
+  invoices. A link is plain text when the person may not open that kind of list.
+- Related records come from that type's own list with a search on a numeric id (`courseClass.id == 29`), so they
+  show the columns the person already chose. All five such searches were accepted by Gippsland on 5 December 2026.
+- **Privacy.** The contact service also returns a tax file number and equity details (disability, indigenous
+  status, language and the like). This client does not read or show them. A test fails if they ever appear.
+  Showing any of them needs a deliberate decision about who may see them.
+- Students, Tutors and Companies open the same contact page. Which pages exist is one table
+  (`RECORD_PAGES` in `src/records/RecordRoute.tsx`), checked by a test against the lists that claim a page.
+
+Not yet on these pages: a tutor's classes, a company's people, a contact's notes, documents, messages and
+relations; an enrolment's assessments and VET fields; taking or allocating a payment on an invoice.
+
 ## Open questions
 
 - Can the deployment route `/next/` to a second service for one instance only?

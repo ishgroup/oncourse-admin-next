@@ -17,6 +17,8 @@ interface FakeServer {
   failFirst?: number;
   /** Single class records, by id, with the parts the class service serves separately. */
   classes?: Record<string, { record: object; sessions?: object[]; tutors?: object[]; costs?: object[] }>;
+  /** Other single records, by service name and id: { course: { '9': {...} } }. */
+  single?: Record<string, Record<string, object>>;
   /** After the first permission answer, the rest never arrive: a server that is slow to answer. */
   stallAccess?: boolean;
 }
@@ -32,7 +34,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 /** Stands in for the onCourse server in tests. Returns the list of calls made. */
-export const fakeServer = ({ session = 'in', user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {} }: FakeServer = {}) => {
+export const fakeServer = ({ session = 'in', user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {} }: FakeServer = {}) => {
   let accessAsked = 0;
   // Each test starts as a fresh browser session.
   sessionStorage.clear();
@@ -88,6 +90,11 @@ export const fakeServer = ({ session = 'in', user, denied = [], records = {}, fa
       if (classPath[1] === 'tutor') return json(found.tutors ?? []);
       if (classPath[1] === 'budget') return json(found.costs ?? []);
       return json(found.record);
+    }
+    const onePath = /^\/a\/v1\/list\/entity\/(course|contact|enrolment|invoice)\/(\d+)$/.exec(url);
+    if (onePath && method === 'GET') {
+      const found = single[onePath[1] ?? '']?.[onePath[2] ?? ''];
+      return found ? json(found) : json({ errorMessage: 'Record with id does not exist.' }, 400);
     }
     return json({}, 404);
   }));
