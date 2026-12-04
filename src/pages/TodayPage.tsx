@@ -1,7 +1,10 @@
 import { Link } from 'react-router-dom';
 import { AREAS, functionsIn } from '../registry';
+import { useSession } from '../session/SessionContext';
 
-export const TodayPage = () => (
+export const TodayPage = () => {
+  const { canOpen } = useSession();
+  return (
   <div className="page">
     <header>
       <p className="location">You are in: Today</p>
@@ -16,9 +19,10 @@ export const TodayPage = () => (
         <Link key={area.key} to={`/area/${area.key}`} className="card" style={{ textDecoration: 'none', color: 'inherit' }}>
           <h2>{area.title}</h2>
           <p className="muted">{area.summary}</p>
-          <p className="muted" style={{ marginTop: 8 }}>{functionsIn(area.key).length} functions</p>
+          <p className="muted" style={{ marginTop: 8 }}>{functionsIn(area.key).filter(canOpen).length} functions</p>
         </Link>
       ))}
     </section>
   </div>
 );
+};

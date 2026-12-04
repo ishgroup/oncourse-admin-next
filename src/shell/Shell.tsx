@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { AREAS } from '../registry';
+import { useSession } from '../session/SessionContext';
 import { CommandPalette } from './CommandPalette';
 
 const isEditing = (target: EventTarget | null) =>
@@ -9,6 +10,8 @@ const isEditing = (target: EventTarget | null) =>
 
 export const Shell = ({ children }: { children: ReactNode }) => {
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const { state } = useSession();
+  const userName = state.status === 'signed-in' ? `${state.user.firstName} ${state.user.lastName}`.trim() || state.user.login : '';
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -38,6 +41,7 @@ export const Shell = ({ children }: { children: ReactNode }) => {
         <hr className="nav-rule" />
         <NavLink className="nav-link" to="/areas">All areas</NavLink>
         <a className="nav-link" href="/">Existing onCourse</a>
+        {userName && <p className="signed-in-as">Signed in as <strong>{userName}</strong></p>}
       </nav>
       <main className="main">{children}</main>
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />

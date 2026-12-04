@@ -4,13 +4,15 @@ A new admin client for onCourse, built beside the existing one.
 
 It uses the same onCourse server, the same API and the same data as the existing client. It does not change the server, the database or the API definitions. Anything not yet rebuilt here opens the existing onCourse screen, so nothing is lost while the new client grows.
 
-Status: **foundation, part 1.** Navigation, the function map and keyboard search over functions. No server calls yet and nothing deployed.
+Status: **foundation, part 2.** Navigation, the function map, keyboard search, sign-in check and permission filtering. Not yet deployed, so the server calls are tested against a stand-in only.
 
 ## What is here
 
 | Path | Purpose |
 |---|---|
 | `src/registry/` | The single list of every onCourse function: its name, its area and where it opens. Navigation, All areas and search all read from it. |
+| `src/api/` | The only place that talks to the onCourse server. |
+| `src/session/` | Who is signed in and what they may open. |
 | `src/shell/` | The frame around every page: side navigation and keyboard search (Ctrl K). |
 | `src/pages/` | Today, All areas and one page per area. |
 | `src/design/` | Design tokens (colours, type, sizes) and base styles. |
