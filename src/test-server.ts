@@ -1,8 +1,11 @@
 import { vi } from 'vitest';
 
 interface FakeServer {
-  /** 'in' answers as a signed-in user; 'out' answers 401; 'down' fails the connection; 'page' answers with a web page. */
-  session?: 'in' | 'out' | 'down' | 'page';
+  /**
+   * 'in' answers as a signed-in user. 'out' answers the way release 124.2.2 does with no session:
+   * 200 with every user field empty. 'expired' answers 401. 'down' fails the connection. 'page' answers with a web page.
+   */
+  session?: 'in' | 'out' | 'expired' | 'down' | 'page';
   user?: { id: number; firstName: string; lastName: string; login: string };
   /** Record types the user may not list. */
   denied?: readonly string[];
@@ -21,7 +24,12 @@ export const fakeServer = ({ session = 'in', user, denied = [] }: FakeServer = {
     calls.push({ url, method, body });
     if (session === 'down') throw new TypeError('Failed to fetch');
     if (session === 'page') return new Response('<html></html>', { status: 200, headers: { 'content-type': 'text/html' } });
-    if (session === 'out') return json({}, 401);
+    if (session === 'expired') return json({}, 401);
+    if (session === 'out') {
+      return url === '/a/v1/login' && method === 'GET'
+        ? json({ id: null, firstName: null, lastName: null, login: null })
+        : json({}, 401);
+    }
     if (url === '/a/v1/login' && method === 'GET') {
       return json(user ?? { id: 7, firstName: 'Alex', lastName: 'Nguyen', login: 'alex' });
     }
