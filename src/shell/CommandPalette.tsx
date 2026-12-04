@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { areaByKey, isExternal, searchFunctions } from '../registry';
+import { useSession } from '../session/SessionContext';
 
 interface Props {
   open: boolean;
@@ -13,7 +14,8 @@ export const CommandPalette = ({ open, onClose }: Props) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const returnFocusTo = useRef<Element | null>(null);
   const listId = useId();
-  const results = searchFunctions(query).slice(0, 12);
+  const { canOpen } = useSession();
+  const results = searchFunctions(query).filter(canOpen).slice(0, 12);
 
   useEffect(() => {
     if (!open) return;

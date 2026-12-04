@@ -16,10 +16,14 @@ Recorded so the reasoning is not lost. Add to the end; do not rewrite history.
 
 **6. Owner and reviewer.** Peter Maniatis, for now. Before the client is used by any college with live data, a developer reviews the foundation, in particular sign-in and permissions.
 
+**7. Sign-in and permissions.** The client shows nothing until the server confirms who is signed in (`GET /a/v1/login`). A signed-out person is sent to the existing onCourse sign-in page; this client does not handle passwords. A function is hidden when the server says the user may not list the record type behind it (`POST /a/v1/access`). Functions with no record type behind them, such as Preferences, are always listed. The server remains the judge on every request.
+
 ## Open questions
 
 - Is the sign-in session shared when both clients are on the same address? Expected, since the server holds the session. To be confirmed on the Gippsland demo.
 - Can the deployment route `/next/` to a second service for one instance only?
 - Can the outcome of a cancel, transfer or refund be previewed without committing it?
-- Menu entries are not yet hidden for users who lack permission. The server still refuses what a user may not do. To be added with the first server call.
+- Does the server answer 401 on `GET /a/v1/login` when there is no session? Assumed from the existing client's behaviour. To be confirmed on the Gippsland demo.
+- After signing in on the existing page, the person lands in the existing client and must return to `/next/` themselves. A return address needs the existing sign-in page to support one.
+- Permissions for functions with no record type behind them (preferences, automation, security) are not yet checked.
 - Licence for this repository. The existing repository is AGPL-3.0; its client files carry an all-rights-reserved header.
