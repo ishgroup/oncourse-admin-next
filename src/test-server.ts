@@ -15,6 +15,8 @@ interface FakeServer {
   records?: Record<string, FakeList>;
   /** Number of calls, from the first, that fail to connect before the server starts answering. */
   failFirst?: number;
+  /** After the first permission answer, the rest never arrive: a server that is slow to answer. */
+  stallAccess?: boolean;
 }
 
 export interface FakeList {
@@ -26,7 +28,10 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 /** Stands in for the onCourse server in tests. Returns the list of calls made. */
-export const fakeServer = ({ session = 'in', user, denied = [], records = {}, failFirst = 0 }: FakeServer = {}) => {
+export const fakeServer = ({ session = 'in', user, denied = [], records = {}, failFirst = 0, stallAccess = false }: FakeServer = {}) => {
+  let accessAsked = 0;
+  // Each test starts as a fresh browser session.
+  sessionStorage.clear();
   const calls: { url: string; method: string; body?: unknown }[] = [];
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
@@ -42,6 +47,8 @@ export const fakeServer = ({ session = 'in', user, denied = [], records = {}, fa
     }
     if (session === 'out') return json({ message: 'Unauthorized', status: '401' }, 401);
     if (url === '/a/v1/access' && method === 'POST') {
+      accessAsked++;
+      if (stallAccess && accessAsked > 1) return new Promise<Response>(() => { /* never answers */ });
       const entity = /entity=(\w+)/.exec(body?.path ?? '')?.[1] ?? '';
       return json({ hasAccess: !denied.includes(entity), cause: '' });
     }

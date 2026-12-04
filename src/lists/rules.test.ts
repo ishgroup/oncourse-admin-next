@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSearch, cellView, formatCell, isFigure, pageSummary, shownColumns } from './rules';
+import { buildSearch, cellView, formatCell, isFigure, linkColumn, pageSummary, shownColumns } from './rules';
 
 describe('which columns a list shows', () => {
   const columns = [
@@ -91,5 +91,23 @@ describe('where you are in a list', () => {
   });
   it('handles an empty list', () => {
     expect(pageSummary({ offset: 0, rows: [], filteredCount: 0 })).toMatchObject({ from: 0, to: 0, hasNext: false });
+  });
+});
+
+describe('which column carries the link to the record', () => {
+  const column = (attribute: string, valueIndex: number, type?: 'Date' | 'Money') => ({ title: attribute, attribute, type, valueIndex });
+  it('skips a column where every row says the same thing', () => {
+    const columns = [column('type', 0), column('invoiceNumber', 1), column('source', 2)];
+    const rows = [{ values: ['Invoice', '9', 'office'] }, { values: ['Invoice', '21', 'web'] }, { values: ['Invoice', '75', 'web'] }];
+    expect(linkColumn(columns, rows)).toBe(1);
+  });
+  it('skips dates and amounts, and columns with gaps', () => {
+    const columns = [column('createdOn', 0, 'Date'), column('quoteNumber', 1), column('name', 2)];
+    const rows = [{ values: ['2026-11-11', null, 'Sam Lee'] }, { values: ['2026-11-12', null, 'Kim Tran'] }];
+    expect(linkColumn(columns, rows)).toBe(2);
+  });
+  it('uses the first column when it already tells rows apart, or when nothing does', () => {
+    expect(linkColumn([column('name', 0), column('code', 1)], [{ values: ['A', '1'] }, { values: ['B', '2'] }])).toBe(0);
+    expect(linkColumn([column('type', 0)], [{ values: ['x'] }, { values: ['x'] }, { values: ['x'] }])).toBe(0);
   });
 });

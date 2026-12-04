@@ -109,9 +109,9 @@ a { color: var(--primary-on-tint); }
 .roll-table td { padding: 11px 16px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
 .roll-table tbody tr:last-child td { border-bottom: 0; }
 .roll-table tbody tr:hover td { background: var(--ground); }
-.roll-table td:first-child { min-width: 220px; max-width: 420px; }
-.roll-table td:first-child a { font-weight: 600; text-decoration: none; }
-.roll-table td:first-child a:hover { text-decoration: underline; }
+.roll-table td.link { min-width: 160px; max-width: 420px; }
+.roll-table td.link a { font-weight: 600; text-decoration: none; }
+.roll-table td.link a:hover { text-decoration: underline; }
 .roll-table .figure { text-align: right; }
 .roll-table .quiet { color: var(--quiet); }
 .roll-table .when, .roll-table .short { white-space: nowrap; }

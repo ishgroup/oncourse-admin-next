@@ -6,7 +6,7 @@ import { areaByKey, FUNCTIONS } from '../registry';
 import { useSession } from '../session/SessionContext';
 import { Band } from '../shell/Band';
 import { listByKey } from './definitions';
-import { buildSearch, cellView, isFigure, pageSummary, shownColumns } from './rules';
+import { buildSearch, cellView, isFigure, linkColumn, pageSummary, shownColumns } from './rules';
 
 const PAGE_SIZE = 50;
 
@@ -65,6 +65,7 @@ export const ListPage = () => {
   const data = load.status === 'ready' ? load.data : undefined;
   const columns = data ? shownColumns(data.columns) : [];
   const summary = data ? pageSummary(data) : undefined;
+  const linked = data ? linkColumn(columns, data.rows) : 0;
 
   return (
     <>
@@ -112,10 +113,10 @@ export const ListPage = () => {
                 <tr key={row.id}>
                   {columns.map((column, index) => {
                     const view = cellView(row.values[column.valueIndex], column.type);
-                    const classes = [isFigure(column) ? 'figure' : '', view.quiet ? 'quiet' : '', view.detail ? 'when' : '', index > 0 && view.text.length <= 24 ? 'short' : ''].filter(Boolean).join(' ');
+                    const classes = [isFigure(column) ? 'figure' : '', view.quiet ? 'quiet' : '', view.detail ? 'when' : '', index !== linked && view.text.length <= 24 ? 'short' : '', index === linked ? 'link' : ''].filter(Boolean).join(' ');
                     return (
                       <td key={column.attribute} className={classes || undefined}>
-                        {index === 0
+                        {index === linked
                           ? <a href={`${definition.legacyRecordPath}${encodeURIComponent(row.id)}`}>{view.text || 'Open'}</a>
                           : view.text}
                         {view.detail && <span className="detail">{view.detail}</span>}
