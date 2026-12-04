@@ -18,6 +18,8 @@ Recorded so the reasoning is not lost. Add to the end; do not rewrite history.
 
 **7. Sign-in and permissions.** The client shows nothing until the server confirms who is signed in (`GET /a/v1/login`). A signed-out person is sent to the existing onCourse sign-in page; this client does not handle passwords. A function is hidden when the server says the user may not list the record type behind it (`POST /a/v1/access`). Functions with no record type behind them, such as Preferences, are always listed. The server remains the judge on every request.
 
+**8. Image and registry (demo).** Each merge to `main` builds a small web server image and publishes it to GitHub's container registry under `ishgroup`. The package is public so the cluster can pull it without a stored credential; it holds only the built client, which any browser opening `/next/` receives anyway. This is for the Gippsland demo. Before the client serves a college with live data, the image moves to the ISH registry in AWS, set up by the engineers. Decided by Peter Maniatis, 4 December 2026.
+
 ## Open questions
 
 - Is the sign-in session shared when both clients are on the same address? Expected, since the server holds the session. To be confirmed on the Gippsland demo.
