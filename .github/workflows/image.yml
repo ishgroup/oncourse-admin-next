@@ -29,7 +29,8 @@ jobs:
       - name: Check the image answers as the deployment expects
         run: |
           set -euo pipefail
-          docker run -d --name candidate -p 8080:8080 admin-next:candidate
+          # Run under the same restrictions as the deployment: read-only files, no extra privileges, only /tmp writable.
+          docker run -d --name candidate -p 8080:8080 --read-only --tmpfs /tmp --cap-drop=ALL --security-opt no-new-privileges admin-next:candidate
           for attempt in 1 2 3 4 5 6 7 8 9 10; do
             curl -fsS http://localhost:8080/healthz >/dev/null 2>&1 && break
             sleep 1
@@ -49,6 +50,7 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/a/v1/login)" = "404"
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/next)" = "301"
           curl -fsSI http://localhost:8080/next/ | grep -qi '^content-security-policy:'
+          docker logs candidate 2>&1 | tail -n 15
           docker rm -f candidate >/dev/null
       - name: Publish
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
