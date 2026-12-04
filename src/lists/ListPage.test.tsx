@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { fakeServer, type FakeList } from '../test-server';
+import { LISTS } from './definitions';
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -86,6 +87,26 @@ describe('a rebuilt list', () => {
     fakeServer();
     open('/list/nothing');
     expect(await screen.findByRole('heading', { name: 'All areas' })).toBeTruthy();
+  });
+});
+
+describe('which lists are switched on', () => {
+  it('offers a list only where the existing screen opens unfiltered, so both show the same records', () => {
+    expect(LISTS.length).toBeGreaterThan(25);
+    expect(LISTS.every(list => !list.legacyListPath.includes('?'))).toBe(true);
+    expect(LISTS.map(list => list.key)).not.toContain('students');
+  });
+  it('never searches a field the server is known to refuse or fail on', () => {
+    const fields = LISTS.flatMap(list => list.searchAttributes);
+    expect(fields).not.toContain('uniqueCode');
+    expect(fields).not.toContain('invoiceNumber');
+    expect(fields.some(field => field.endsWith('fullName'))).toBe(false);
+  });
+  it('shows no search box on a list with nothing searchable yet', async () => {
+    fakeServer({ records: { AssessmentSubmission: { columns: [{ title: 'Student', attribute: 'studentName', visible: true }], rows: [{ id: '1', values: ['Sam Lee'] }] } } });
+    open('/list/assessmentSubmissions');
+    await screen.findByRole('table');
+    expect(screen.queryByRole('searchbox')).toBeNull();
   });
 });
 

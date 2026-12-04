@@ -42,6 +42,24 @@ Reads that get no answer at all (a dropped connection, as happens briefly during
 three times over about four seconds. An answer from the server is never retried. A permission check that
 fails is treated as not known, so the function stays visible and the server decides on the real request.
 
+## 10. Which lists are switched on, and how lists look
+
+A list is switched on here only where the existing screen opens unfiltered, so the new list and the screen it
+replaces always show the same records. That gives 31 lists. Functions that open with a filter (Students, Tutors,
+Companies, Quotes, Traineeships, Units of competency, the sold-item lists) wait for filters.
+
+Search fields were each accepted by release 124.2.2 on Gippsland. Two server behaviours to remember: a shown
+column is not always searchable, and a text search on a number field (`invoiceNumber`) makes the server fail
+with a 500 rather than refuse. Invoices are therefore searched by contact name and description, not number.
+
+Style follows the brief Peter set for the design work: the ish indigo as the one brand colour, on a lighter,
+warmer institutional ground. Lists are set like a class roll: ruled rows, the heading row stays in view, dates
+on one line with the time beneath, amounts and counts aligned right, and values that mean "nothing here"
+(no, $0.00, not set) printed quieter. Dates use the viewer's time zone for now; the college's own zone, which
+the server sends with each class, is still to be applied.
+
+Screenshots in `docs/screens/` are drawn from invented records, never from a college.
+
 ## Open questions
 
 - Can the deployment route `/next/` to a second service for one instance only?

@@ -29,6 +29,8 @@ export const shownColumns = (columns: readonly ListColumn[]): ShownColumn[] => {
 };
 
 const dateTime = new Intl.DateTimeFormat('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+const dayOnly = new Intl.DateTimeFormat('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+const timeOnly = new Intl.DateTimeFormat('en-AU', { hour: 'numeric', minute: '2-digit' });
 const dateOnly = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
 const money = new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD' });
 
@@ -58,6 +60,33 @@ export const formatCell = (value: string | null | undefined, type: ColumnType | 
       return value;
   }
 };
+
+export interface CellView {
+  /** The value as a person reads it. */
+  text: string;
+  /** A second, lesser line: the time under a date. */
+  detail?: string;
+  /** True for values that say "nothing here" (no, zero dollars, not set), so the eye can pass over them. */
+  quiet: boolean;
+}
+
+/** How one value is laid out in a list: the same words as formatCell, split for scanning down a column. */
+export const cellView = (value: string | null | undefined, type: ColumnType | undefined): CellView => {
+  const text = formatCell(value, type);
+  if (text === '') return { text, quiet: true };
+  if (type === 'Datetime') {
+    const at = new Date(value ?? '');
+    if (!Number.isNaN(at.getTime())) return { text: dayOnly.format(at), detail: timeOnly.format(at), quiet: false };
+  }
+  const quiet = (type === 'Boolean' && value === 'false')
+    || ((type === 'Money' || type === 'Percent') && Number(value) === 0)
+    || text.trim().toLowerCase() === 'not set';
+  return { text, quiet };
+};
+
+/** Columns holding amounts and counts line up on the right, so figures can be compared down the column. */
+export const isFigure = ({ attribute, type }: Pick<ShownColumn, 'attribute' | 'type'>): boolean =>
+  type === 'Money' || type === 'Percent' || /(Count|Left|Capacity|Hours|Used|_sold|Score)$/.test(attribute);
 
 /**
  * Builds the server's search expression from what a person typed: a match on any of the named fields.
