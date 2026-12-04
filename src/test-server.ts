@@ -16,7 +16,7 @@ interface FakeServer {
   /** Number of calls, from the first, that fail to connect before the server starts answering. */
   failFirst?: number;
   /** Single class records, by id, with the parts the class service serves separately. */
-  classes?: Record<string, { record: object; sessions?: object[]; tutors?: object[]; costs?: object[] }>;
+  classes?: Record<string, { record: object; sessions?: object[]; tutors?: object[]; costs?: object[]; attendance?: object[]; assessments?: object[]; plan?: object[] }>;
   /** Other single records, by service name and id: { course: { '9': {...} } }. */
   single?: Record<string, Record<string, object>>;
   /** After the first permission answer, the rest never arrive: a server that is slow to answer. */
@@ -80,7 +80,7 @@ export const fakeServer = ({ session = 'in', user, denied = [], records = {}, fa
         rows: matching.slice(offset, offset + pageSize), filteredCount: matching.length
       });
     }
-    const classPath = /^\/a\/v1\/list\/entity\/courseClass\/(?:(timetable|tutor|budget)\/)?(\d+)$/.exec(url);
+    const classPath = /^\/a\/v1\/list\/entity\/courseClass\/(?:(timetable|tutor|budget|attendance\/student|assessment|trainingPlan)\/)?(\d+)$/.exec(url);
     if (classPath && method === 'GET') {
       const found = classes[classPath[2] ?? ''];
       if (denied.includes('CourseClass')) return json({ message: 'Forbidden' }, 403);
@@ -89,6 +89,9 @@ export const fakeServer = ({ session = 'in', user, denied = [], records = {}, fa
       if (classPath[1] === 'timetable') return json(found.sessions ?? []);
       if (classPath[1] === 'tutor') return json(found.tutors ?? []);
       if (classPath[1] === 'budget') return json(found.costs ?? []);
+      if (classPath[1] === 'attendance/student') return json(found.attendance ?? []);
+      if (classPath[1] === 'assessment') return json(found.assessments ?? []);
+      if (classPath[1] === 'trainingPlan') return json(found.plan ?? []);
       return json(found.record);
     }
     const onePath = /^\/a\/v1\/list\/entity\/(course|contact|enrolment|invoice)\/(\d+)$/.exec(url);
