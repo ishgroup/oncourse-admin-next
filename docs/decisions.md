@@ -20,6 +20,28 @@ Recorded so the reasoning is not lost. Add to the end; do not rewrite history.
 
 **8. Image and registry (demo).** Each merge to `main` builds a small web server image and publishes it to GitHub's container registry under `ishgroup`. The package is public so the cluster can pull it without a stored credential; it holds only the built client, which any browser opening `/next/` receives anyway. This is for the Gippsland demo. Before the client serves a college with live data, the image moves to the ISH registry in AWS, set up by the engineers. Decided by Peter Maniatis, 4 December 2026.
 
+## 9. One list screen, driven by the server's own list service
+
+Every list in the client is drawn by one screen (`src/lists/ListPage.tsx`) from the existing list service
+(`GET /a/v1/list`), which already returns the columns each user has chosen and the records they may see.
+A record type is added as an entry in `src/lists/definitions.ts`, not as new screen code.
+
+Verified against release 124.2.2 on the Gippsland demo before building:
+
+- A row carries one value for every column that is visible or marked system, in column order.
+- Search is the server's own expression language only; plain words are refused. The client builds the
+  expression from typed text and escapes quotes and backslashes (`buildSearch`, tested).
+- Not every shown column can be searched. `uniqueCode` on classes is refused; `code` and `course.code` work.
+- Sort order is not a request parameter. It belongs to the user's saved table layout, which this client does not
+  change yet, so lists appear in the order last chosen in the existing client.
+
+First increment: Classes, Courses, Contacts. Read only. Rows open the existing record screen. Not yet built:
+filters, tags and checklist colours, sorting, column choice, bulk actions, the record pane.
+
+Reads that get no answer at all (a dropped connection, as happens briefly during a deployment) are retried
+three times over about four seconds. An answer from the server is never retried. A permission check that
+fails is treated as not known, so the function stays visible and the server decides on the real request.
+
 ## Open questions
 
 - Can the deployment route `/next/` to a second service for one instance only?

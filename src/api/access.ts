@@ -1,4 +1,5 @@
-import { API_ROOT, apiRequest } from './http';
+import { API_ROOT, ApiError, apiRequest } from './http';
+import { withRetry } from './retry';
 
 interface PermissionResponse {
   hasAccess?: unknown;
@@ -13,7 +14,11 @@ export const checkAccess = async (path: string, method: 'GET' | 'POST' | 'PUT' |
   return response.hasAccess === true;
 };
 
-/** Runs checks a few at a time so signing in does not send dozens of requests at once. */
+/**
+ * Asks about each record type once, a few at a time. A check that gets no clear answer is left out of the
+ * result, which callers treat as "not known" and therefore shown; the server still judges every real request.
+ * Being signed out is the one failure passed on, since nothing else can proceed.
+ */
 export const checkListAccess = async (entities: readonly string[], signal?: AbortSignal, concurrency = 6): Promise<Record<string, boolean>> => {
   const unique = [...new Set(entities)];
   const result: Record<string, boolean> = {};
@@ -22,7 +27,12 @@ export const checkListAccess = async (entities: readonly string[], signal?: Abor
     while (next < unique.length) {
       const entity = unique[next++];
       if (entity === undefined) return;
-      result[entity] = await checkAccess(listPathFor(entity), 'GET', signal);
+      try {
+        result[entity] = await withRetry(() => checkAccess(listPathFor(entity), 'GET', signal));
+      } catch (error) {
+        if (error instanceof ApiError && error.failure === 'signed-out') throw error;
+        if (signal?.aborted) throw error;
+      }
     }
   };
   await Promise.all(Array.from({ length: Math.min(concurrency, unique.length) }, worker));

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
+import { LISTS, listForFunction } from '../lists/definitions';
 import { AREAS, FUNCTIONS } from '../registry';
 import { fakeServer } from '../test-server';
 
@@ -20,12 +21,14 @@ describe('shell', () => {
     expect(AREAS).toHaveLength(9);
   });
 
-  it('lists every function on All areas, each opening its existing screen', async () => {
+  it('lists every function on All areas: rebuilt lists open here, the rest open their existing screen', async () => {
     renderAt('/areas');
     const main = await screen.findByRole('main');
     const links = [...main.querySelectorAll<HTMLAnchorElement>('a.function-link')];
     expect(links).toHaveLength(FUNCTIONS.length);
-    expect(links.map(link => link.getAttribute('href')).sort()).toEqual(FUNCTIONS.map(entry => entry.legacyPath).sort());
+    const expected = FUNCTIONS.map(entry => listForFunction(entry.key) ? `/list/${entry.key}` : entry.legacyPath);
+    expect(links.map(link => link.getAttribute('href')).sort()).toEqual(expected.sort());
+    expect(LISTS.every(list => FUNCTIONS.some(entry => entry.key === list.key))).toBe(true);
   });
 
   it('sends an unknown area to All areas', async () => {

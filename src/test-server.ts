@@ -11,19 +11,29 @@ interface FakeServer {
   user?: { firstName: string; lastName: string };
   /** Record types the user may not list. */
   denied?: readonly string[];
+  /** Records held, by record type. Each is served through the list path in the real server's shape. */
+  records?: Record<string, FakeList>;
+  /** Number of calls, from the first, that fail to connect before the server starts answering. */
+  failFirst?: number;
+}
+
+export interface FakeList {
+  columns: { title: string; attribute: string; type?: string | null; visible?: boolean; system?: boolean | null }[];
+  rows: { id: string; values: (string | null)[] }[];
 }
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 /** Stands in for the onCourse server in tests. Returns the list of calls made. */
-export const fakeServer = ({ session = 'in', user, denied = [] }: FakeServer = {}) => {
+export const fakeServer = ({ session = 'in', user, denied = [], records = {}, failFirst = 0 }: FakeServer = {}) => {
   const calls: { url: string; method: string; body?: unknown }[] = [];
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     const method = init?.method ?? 'GET';
     const body = typeof init?.body === 'string' ? JSON.parse(init.body) as { path?: string } : undefined;
     calls.push({ url, method, body });
+    if (calls.length <= failFirst) throw new TypeError('Failed to fetch');
     if (session === 'down') throw new TypeError('Failed to fetch');
     if (session === 'page') return new Response('<html></html>', { status: 200, headers: { 'content-type': 'text/html' } });
     if (url === '/a/v1/login' && method === 'GET') {
@@ -34,6 +44,24 @@ export const fakeServer = ({ session = 'in', user, denied = [] }: FakeServer = {
     if (url === '/a/v1/access' && method === 'POST') {
       const entity = /entity=(\w+)/.exec(body?.path ?? '')?.[1] ?? '';
       return json({ hasAccess: !denied.includes(entity), cause: '' });
+    }
+    if (url.startsWith('/a/v1/list?') && method === 'GET') {
+      const query = new URL(url, 'http://localhost').searchParams;
+      const entity = query.get('entity') ?? '';
+      const list = records[entity];
+      if (denied.includes(entity)) return json({ message: 'Forbidden' }, 403);
+      if (!list) return json({ message: 'Unknown entity' }, 400);
+      const search = query.get('search');
+      // The real server accepts only its own search language; a bare word is refused.
+      if (search && !/ ~ "/.test(search)) return json({ message: 'Invalid search expression' }, 400);
+      const wanted = search ? (/ ~ "((?:[^"\\]|\\.)*)"/.exec(search)?.[1] ?? '').replace(/\\(.)/g, '$1').toLowerCase() : '';
+      const matching = wanted ? list.rows.filter(row => row.values.some(value => value?.toLowerCase().includes(wanted))) : list.rows;
+      const pageSize = Number(query.get('pageSize') ?? 50);
+      const offset = Number(query.get('offset') ?? 0);
+      return json({
+        entity, search, pageSize, offset, sort: [], columns: list.columns,
+        rows: matching.slice(offset, offset + pageSize), filteredCount: matching.length
+      });
     }
     return json({}, 404);
   }));
