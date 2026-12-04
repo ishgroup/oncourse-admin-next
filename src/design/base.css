@@ -46,3 +46,9 @@ a { color: var(--primary); }
   .sidebar { border-right: 0; border-bottom: 1px solid var(--line); }
   .main { padding: 20px 16px 40px; }
 }
+
+.signed-in-as { margin-top: auto; padding: 12px 10px 4px; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.gate { min-height: 100%; display: grid; place-items: center; padding: 24px; }
+.gate-card { width: min(440px, 100%); display: grid; gap: 12px; padding: 24px; }
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: var(--button-height); padding: 0 16px; border: 0; border-radius: var(--radius-control); background: var(--primary); color: var(--surface); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; width: fit-content; }
+.button:hover { background: var(--primary-hover); }
