@@ -25,7 +25,7 @@ Recorded so the reasoning is not lost. Add to the end; do not rewrite history.
 - Is the sign-in session shared when both clients are on the same address? Expected, since the server holds the session. To be confirmed on the Gippsland demo.
 - Can the deployment route `/next/` to a second service for one instance only?
 - Can the outcome of a cancel, transfer or refund be previewed without committing it?
-- Does the server answer 401 on `GET /a/v1/login` when there is no session? Assumed from the existing client's behaviour. To be confirmed on the Gippsland demo.
+- Answered on Gippsland, 4 December: with no session the server answers 200 on `GET /a/v1/login` with every field empty, not 401. The client treats an empty user as signed out. Routing `/next` beside the existing client works as designed.
 - After signing in on the existing page, the person lands in the existing client and must return to `/next/` themselves. A return address needs the existing sign-in page to support one.
 - Permissions for functions with no record type behind them (preferences, automation, security) are not yet checked.
 - Licence for this repository. The existing repository is AGPL-3.0; its client files carry an all-rights-reserved header.
