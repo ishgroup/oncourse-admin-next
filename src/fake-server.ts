@@ -1,0 +1,123 @@
+export interface FakeServer {
+  /**
+   * How the stand-in behaves, matching release 124.2.2 as observed on the Gippsland demo:
+   * 'in'   signed in. The current-user path gives first and last name only; the permission path answers.
+   * 'out'  nobody signed in. The current-user path still answers 200, with empty names; the permission path answers 401.
+   * 'down' the connection fails. 'page' a web page answers in place of the API.
+   */
+  session?: 'in' | 'out' | 'down' | 'page';
+  user?: { firstName: string; lastName: string };
+  /** Record types the user may not list. */
+  denied?: readonly string[];
+  /** Records held, by record type. Each is served through the list path in the real server's shape. */
+  records?: Record<string, FakeList>;
+  /** Number of calls, from the first, that fail to connect before the server starts answering. */
+  failFirst?: number;
+  /** Single class records, by id, with the parts the class service serves separately. */
+  classes?: Record<string, { record: object; sessions?: object[]; tutors?: object[]; costs?: object[]; attendance?: object[]; assessments?: object[]; plan?: object[] }>;
+  /** Other single records, by service name and id: { course: { '9': {...} } }. */
+  single?: Record<string, Record<string, object>>;
+  /** True when saving a layout is refused. */
+  refuseLayout?: boolean;
+  /** After the first permission answer, the rest never arrive: a server that is slow to answer. */
+  stallAccess?: boolean;
+}
+
+export interface FakeList {
+  columns: { title: string; attribute: string; type?: string | null; visible?: boolean; system?: boolean | null; sortable?: boolean; sortFields?: string[]; width?: number }[];
+  /** `refs` says what a row belongs to, by search field: { 'courseClass.id': '200' }. A search on one of them narrows to it. */
+  rows: { id: string; values: (string | null)[]; refs?: Record<string, string> }[];
+  /** Stands in for the server's filtering: a piece of a filter expression, and the ids of the rows it selects. */
+  selects?: Record<string, readonly string[]>;
+}
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+/**
+ * Stands in for the onCourse server: in tests, and in the clickable preview. Returns the function to answer
+ * requests with, and the list of calls made.
+ */
+export const fakeAnswers = ({ session = 'in', user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false }: FakeServer = {}) => {
+  let accessAsked = 0;
+  // Each person's saved layout per record type; the list comes back in its order, as on the real server.
+  const layouts: Record<string, { sortings?: { attribute: string; ascending: boolean }[] }> = {};
+  const calls: { url: string; method: string; body?: unknown }[] = [];
+  const answer = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const url = String(input);
+    const method = init?.method ?? 'GET';
+    const body = typeof init?.body === 'string' ? JSON.parse(init.body) as { path?: string } : undefined;
+    calls.push({ url, method, body });
+    if (calls.length <= failFirst) throw new TypeError('Failed to fetch');
+    if (session === 'down') throw new TypeError('Failed to fetch');
+    if (session === 'page') return new Response('<html></html>', { status: 200, headers: { 'content-type': 'text/html' } });
+    if (url === '/a/v1/login' && method === 'GET') {
+      const name = session === 'in' ? user ?? { firstName: 'Alex', lastName: 'Nguyen' } : { firstName: null, lastName: null };
+      return json({ id: null, login: null, email: null, ...name });
+    }
+    if (session === 'out') return json({ message: 'Unauthorized', status: '401' }, 401);
+    if (url === '/a/v1/access' && method === 'POST') {
+      accessAsked++;
+      if (stallAccess && accessAsked > 1) return new Promise<Response>(() => { /* never answers */ });
+      const entity = /entity=(\w+)/.exec(body?.path ?? '')?.[1] ?? '';
+      return json({ hasAccess: !denied.includes(entity), cause: '' });
+    }
+    if (url.startsWith('/a/v1/list/column?') && method === 'PUT') {
+      if (refuseLayout) return json({ errorMessage: 'Sorry, you have no permissions to edit this entity.' }, 403);
+      layouts[new URL(url, 'http://localhost').searchParams.get('tableModelIdentifier') ?? ''] = body as { sortings?: { attribute: string; ascending: boolean }[] };
+      return new Response(null, { status: 204 });
+    }
+    if (url.startsWith('/a/v1/list?') && method === 'POST') {
+      // Asked the way the real client must ask: the record type in the address, everything else in the body.
+      const entity = new URL(url, 'http://localhost').searchParams.get('entity') ?? '';
+      const asked = (body ?? {}) as { search?: string; filter?: string; pageSize?: number; offset?: number };
+      const query = { get: (name: 'search' | 'pageSize' | 'offset') => asked[name] === undefined ? null : String(asked[name]) };
+      const list = records[entity];
+      if (denied.includes(entity)) return json({ message: 'Forbidden' }, 403);
+      if (!list) return json({ message: 'Unknown entity' }, 400);
+      const search = query.get('search');
+      // The real server accepts only its own search language; a bare word is refused.
+      if (search && !/ ~ "| == \d/.test(search)) return json({ message: 'Invalid search expression' }, 400);
+      const wanted = search ? (/ ~ "((?:[^"\\]|\\.)*)"/.exec(search)?.[1] ?? '').replace(/\\(.)/g, '$1').toLowerCase() : '';
+      const picked = Object.entries(list.selects ?? {}).filter(([piece]) => asked.filter?.includes(piece)).flatMap(([, ids]) => ids);
+      const pool = asked.filter && list.selects ? list.rows.filter(row => picked.includes(row.id)) : list.rows;
+      const belongs = /^([\w.]+) == (\d+)$/.exec(search ?? '');
+      const owned = belongs && pool.some(row => row.refs) ? pool.filter(row => row.refs?.[belongs[1] ?? ''] === belongs[2]) : pool;
+      const matching = wanted ? owned.filter(row => row.values.some(value => value?.toLowerCase().includes(wanted))) : owned;
+      const pageSize = Number(query.get('pageSize') ?? 50);
+      const offset = Number(query.get('offset') ?? 0);
+      const sort = layouts[entity]?.sortings ?? [];
+      const by = sort[0];
+      const place = by ? list.columns.filter(column => column.visible || column.system).findIndex(column => column.attribute === by.attribute) : -1;
+      const ordered = by && place >= 0
+        ? [...matching].sort((a, b) => (a.values[place] ?? '').localeCompare(b.values[place] ?? '', undefined, { numeric: true }) * (by.ascending ? 1 : -1))
+        : matching;
+      return json({
+        entity, search, pageSize, offset, sort, columns: list.columns,
+        rows: ordered.slice(offset, offset + pageSize), filteredCount: matching.length,
+        layout: 'Three column', filterColumnWidth: 200, tagsOrder: []
+      });
+    }
+    const classPath = /^\/a\/v1\/list\/entity\/courseClass\/(?:(timetable|tutor|budget|attendance\/student|assessment|trainingPlan)\/)?(\d+)$/.exec(url);
+    if (classPath && method === 'GET') {
+      const found = classes[classPath[2] ?? ''];
+      if (denied.includes('CourseClass')) return json({ message: 'Forbidden' }, 403);
+      // The real server answers 400 for a class that does not exist.
+      if (!found) return json({ message: 'Record with id not found' }, 400);
+      if (classPath[1] === 'timetable') return json(found.sessions ?? []);
+      if (classPath[1] === 'tutor') return json(found.tutors ?? []);
+      if (classPath[1] === 'budget') return json(found.costs ?? []);
+      if (classPath[1] === 'attendance/student') return json(found.attendance ?? []);
+      if (classPath[1] === 'assessment') return json(found.assessments ?? []);
+      if (classPath[1] === 'trainingPlan') return json(found.plan ?? []);
+      return json(found.record);
+    }
+    const onePath = /^\/a\/v1\/list\/entity\/(course|contact|enrolment|invoice|application|waitingList|paymentIn|site|room|qualification|module|message|outcome|paymentOut|banking|account|accountTransaction|corporatepass|voucherProduct|sales)\/(\d+)$/.exec(url);
+    if (onePath && method === 'GET') {
+      const found = single[onePath[1] ?? '']?.[onePath[2] ?? ''];
+      return found ? json(found) : json({ errorMessage: 'Record with id does not exist.' }, 400);
+    }
+    return json({}, 404);
+  };
+  return { answer, calls };
+};

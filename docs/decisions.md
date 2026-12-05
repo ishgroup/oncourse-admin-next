@@ -226,6 +226,36 @@ their fields, and the three searches the related lists use (`room.site.id`, `roo
 lists). The demo has no applications, so the application page is built from the service definition and has not
 been seen against a real record.
 
+## 19. Eleven more records, and a clickable preview
+
+Decided 5 December 2026.
+
+Twenty-one record types now open in this client. The eleven added here are read-only: qualifications, units,
+messages, outcomes, payments out, banking deposits, accounts, transactions, corporate passes, voucher types and
+sales.
+
+- An outcome with status "Not set" reads "Not marked yet". It is not shown as a failure. An outcome with no unit
+  is titled "Outcome for the whole class".
+- A payment out lists the credit notes it paid as positive amounts; the service sends them negative.
+- A banking deposit shows its total and how much has been checked against the bank.
+- Two more values the services send are deliberately not read or shown: a corporate pass's password and a
+  voucher's code. Each works like money. The page says so and points to the existing screen. Tests enforce both.
+- A message shows its plain text. The service also sends an HTML version, which is not rendered.
+
+The clickable preview (`npm run preview:build`) is the real client answered in the browser by the stand-in
+server the tests use, with an invented college. It exists so a change can be looked at and clicked through
+without a deployment. It proves layout and flow, not server behaviour.
+
+Checked on Gippsland on 5 December 2026 by reading only: all eleven services and their fields, and the five
+searches the related lists use.
+
+Not yet rebuilt, because the demo has no records of these kinds to check against: faculties, documents,
+assessment tasks and submissions, certificates, student feedback, prior learning, tutor pay, discounts, leads,
+products and memberships.
+
+Also fixed: the web server redirected `/next` to an address carrying its own internal port, which cannot be
+reached from outside. Redirects are now relative.
+
 ## Open questions
 
 - Can the deployment route `/next/` to a second service for one instance only?

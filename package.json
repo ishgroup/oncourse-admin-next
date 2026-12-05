@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "build": "tsc --noEmit && vite build",
+    "preview:build": "tsc --noEmit && vite build -c vite.preview.config.ts",
     "check": "npm run typecheck && npm run test && vite build"
   },
   "dependencies": {
