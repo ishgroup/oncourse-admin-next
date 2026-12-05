@@ -221,6 +221,46 @@ describe('changing an outcome\'s result', () => {
   });
 });
 
+describe('revoking a certificate', () => {
+  const sent = (calls: { url: string; method: string; body?: unknown }[]) => calls.filter(call => call.method === 'POST' && call.url.endsWith('/certificate/revoke'));
+  const begin = async (readOnly: string[] = []) => {
+    const calls = fakeServer({ readOnly, single: { certificate: { '9': { ...single.certificate['9'] } }, outcome }, records: { Outcome: outcomes, Certificate: certificates } });
+    open('/list/certificates/9');
+    await userEvent.click(await screen.findByRole('button', { name: 'Revoke this certificate' }));
+    return calls;
+  };
+
+  it('says it cannot be undone and will not go ahead without a reason', async () => {
+    const calls = await begin();
+    expect(screen.getByText(/Revoking cannot be undone from here/)).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Revoke certificate' }) as HTMLButtonElement).disabled).toBe(true);
+    await userEvent.type(screen.getByLabelText('Reason for revoking'), '   ');
+    expect((screen.getByRole('button', { name: 'Revoke certificate' }) as HTMLButtonElement).disabled).toBe(true);
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(sent(calls)).toHaveLength(0);
+  });
+
+  it('revokes this certificate only, with the reason, then shows it as the server now holds it', async () => {
+    const calls = await begin();
+    await userEvent.type(screen.getByLabelText('Reason for revoking'), 'Issued in error');
+    await userEvent.click(screen.getByRole('button', { name: 'Revoke certificate' }));
+    expect((await screen.findByRole('status')).textContent).toBe('Certificate revoked.');
+    expect(sent(calls).map(call => call.body)).toEqual([{ ids: [9], revokeReason: 'Issued in error' }]);
+    expect(screen.getByRole('list', { name: 'Status' }).textContent).toBe('Revoked');
+    expect(await text('Staff notes')).toContain('Issued in error');
+    // Once revoked there is nothing left to revoke.
+    expect(screen.queryByRole('button', { name: 'Revoke this certificate' })).toBeNull();
+  });
+
+  it('says so, and leaves the certificate as it was, when the role is not allowed to', async () => {
+    await begin(['Certificate']);
+    await userEvent.type(screen.getByLabelText('Reason for revoking'), 'Issued in error');
+    await userEvent.click(screen.getByRole('button', { name: 'Revoke certificate' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Your role does not allow revoking a certificate. Nothing was changed.');
+    expect(screen.getByRole('list', { name: 'Status' }).textContent).toBe('Awarded, not printed yet');
+  });
+});
+
 describe('the rules behind them', () => {
   it('describe a discount amount by its type', () => {
     expect(discountAmount({ discountType: 'Percent', discountPercent: 0.125, discountValue: null })).toBe('12.5% off');

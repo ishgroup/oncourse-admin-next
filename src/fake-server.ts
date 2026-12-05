@@ -120,6 +120,20 @@ export const fakeAnswers = ({ session = 'in', user, denied = [], records = {}, f
       const found = single[onePath[1] ?? '']?.[onePath[2] ?? ''];
       return found ? json(found) : json({ errorMessage: 'Record with id does not exist.' }, 400);
     }
+    // Revoking certificates, as the real service does it: a reason is required, and once is all.
+    if (url === '/a/v1/list/entity/certificate/revoke' && method === 'POST') {
+      const sent = (body ?? {}) as { ids?: number[]; revokeReason?: string };
+      if (readOnly.includes('Certificate')) return json({ errorMessage: 'Sorry, you have no permissions to revoke certificate. Please contact your administrator' }, 403);
+      for (const id of sent.ids ?? []) {
+        const held = single.certificate?.[String(id)] as { revokedOn?: string | null; privateNotes?: string | null } | undefined;
+        if (!held) return json({ errorMessage: 'Record with id does not exist.' }, 400);
+        if (held.revokedOn) return json({ id: String(id), propertyName: 'reason', errorMessage: `Certificate with id = ${id} was revoked before.` }, 400);
+        if (!sent.revokeReason?.trim()) return json({ id: String(id), propertyName: 'reason', errorMessage: 'Reason for revoking is required.' }, 400);
+        held.revokedOn = '2026-12-05';
+        held.privateNotes = `-- REVOKED ON 2026-12-05 BY alex@example.test --\n${sent.revokeReason.trim()}\n\n${held.privateNotes ?? ''}`;
+      }
+      return new Response(null, { status: 204 });
+    }
     // Saving an outcome: the whole record comes back, as the real service requires. An unknown result is refused.
     if (onePath && onePath[1] === 'outcome' && method === 'PUT') {
       const held = single.outcome?.[onePath[2] ?? ''];

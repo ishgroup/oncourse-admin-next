@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   getArticleProduct, getAssessment, getCertificate, getDiscount, getFaculty, getLead, getMembershipProduct, getPayslip, getPriorLearning, getSubmission,
   type AssessmentRecord, type CertificateRecord, type DiscountRecord, type FacultyRecord, type LeadRecord, type PayslipRecord, type PriorLearningRecord,
@@ -5,6 +6,7 @@ import {
 } from '../api/records';
 import { formatMoney } from '../lists/rules';
 import { Day, Fact, RecordFrame, RecordLink, RelatedList, Section, Standing, When } from './kit';
+import { CertificateRevoke } from './CertificateRevoke';
 import { CertificatePeek, OutcomePeek } from './Peeks';
 import { certificateStanding, certificateTitle, discountAmount, discountWindow, membershipLength, outcomeStanding, payslipTotal, productStanding, safeWebAddress, submissionStanding } from './recordRules';
 
@@ -231,44 +233,53 @@ export const PriorLearningRecordPage = () => (
   </RecordFrame>
 );
 
+const CertificateBody = ({ loaded }: { loaded: CertificateRecord }) => {
+  // The certificate as it stands now: what was loaded, or what the server holds after a change made here.
+  const [value, setValue] = useState(loaded);
+  const [justRevoked, setJustRevoked] = useState(false);
+  return (
+    <>
+      {justRevoked && <p className="saved-note" role="status">Certificate revoked.</p>}
+      <div className="record-head">
+        <p className="record-code">{certificateTitle(value)}</p>
+        <Standing items={[certificateStanding(value)]} />
+      </div>
+      <div className="record-grid">
+        <Section title="Who and what">
+          <dl className="facts">
+            <Fact label="Student"><RecordLink entity="Contact" id={value.studentContactId}>{value.studentName}</RecordLink></Fact>
+            <Fact label="Qualification"><RecordLink entity="Qualification" id={value.qualificationId}>{[value.nationalCode, value.title].filter(Boolean).join(' ')}</RecordLink></Fact>
+            <Fact label="Certificate number">{value.number}</Fact>
+            <Fact label="Suburb printed on it">{value.studentSuburb}</Fact>
+          </dl>
+        </Section>
+        <Section title="Dates">
+          <dl className="facts">
+            <Fact label="Awarded"><Day value={value.awardedOn} /></Fact>
+            <Fact label="Issued"><Day value={value.issuedOn} /></Fact>
+            <Fact label="Printed"><Day value={value.printedOn} /></Fact>
+            <Fact label="Expires"><Day value={value.expiryDate} /></Fact>
+            {value.revokedOn && <Fact label="Revoked"><Day value={value.revokedOn} /></Fact>}
+          </dl>
+        </Section>
+      </div>
+      <RelatedList title="Units on this certificate" entity="Outcome" search={`certificateOutcomes.certificate.id == ${value.id}`} empty="No unit is listed on this certificate." recordKey={`certificate/${value.id}`} known={[value.studentName]} peek={id => <OutcomePeek id={id} />} />
+      <Section title="Checking it is genuine">
+        {safeWebAddress(value.portalLink)
+          ? <p>Anyone given this address can confirm the certificate: <a href={safeWebAddress(value.portalLink)} rel="noreferrer" target="_blank">Open the verification page</a></p>
+          : <p className="muted">This certificate has no verification page yet. One is made when it is printed.</p>}
+      </Section>
+      <RelatedList title="Other certificates for this student" entity="Certificate" search={`student.contact.id == ${value.studentContactId ?? 0} and id != ${value.id}`} empty="No other certificates." recordKey={`certificate-student/${value.id}`} known={[value.studentName]} peek={id => <CertificatePeek id={id} />} />
+      {value.publicNotes && <Section title="Printed on the certificate"><p className="note">{value.publicNotes}</p></Section>}
+      {value.privateNotes && <Section title="Staff notes"><p className="note">{value.privateNotes}</p></Section>}
+      <CertificateRevoke value={value} onRevoked={now => { setValue(now); setJustRevoked(true); }} />
+    </>
+  );
+};
+
 export const CertificateRecordPage = () => (
   <RecordFrame<CertificateRecord> noun="certificate" load={getCertificate} title={record => record.studentName ?? 'Certificate'}>
-    {value => (
-      <>
-        <div className="record-head">
-          <p className="record-code">{certificateTitle(value)}</p>
-          <Standing items={[certificateStanding(value)]} />
-        </div>
-        <div className="record-grid">
-          <Section title="Who and what">
-            <dl className="facts">
-              <Fact label="Student"><RecordLink entity="Contact" id={value.studentContactId}>{value.studentName}</RecordLink></Fact>
-              <Fact label="Qualification"><RecordLink entity="Qualification" id={value.qualificationId}>{[value.nationalCode, value.title].filter(Boolean).join(' ')}</RecordLink></Fact>
-              <Fact label="Certificate number">{value.number}</Fact>
-              <Fact label="Suburb printed on it">{value.studentSuburb}</Fact>
-            </dl>
-          </Section>
-          <Section title="Dates">
-            <dl className="facts">
-              <Fact label="Awarded"><Day value={value.awardedOn} /></Fact>
-              <Fact label="Issued"><Day value={value.issuedOn} /></Fact>
-              <Fact label="Printed"><Day value={value.printedOn} /></Fact>
-              <Fact label="Expires"><Day value={value.expiryDate} /></Fact>
-              {value.revokedOn && <Fact label="Revoked"><Day value={value.revokedOn} /></Fact>}
-            </dl>
-          </Section>
-        </div>
-        <RelatedList title="Units on this certificate" entity="Outcome" search={`certificateOutcomes.certificate.id == ${value.id}`} empty="No unit is listed on this certificate." recordKey={`certificate/${value.id}`} known={[value.studentName]} peek={id => <OutcomePeek id={id} />} />
-        <Section title="Checking it is genuine">
-          {safeWebAddress(value.portalLink)
-            ? <p>Anyone given this address can confirm the certificate: <a href={safeWebAddress(value.portalLink)} rel="noreferrer" target="_blank">Open the verification page</a></p>
-            : <p className="muted">This certificate has no verification page yet. One is made when it is printed.</p>}
-        </Section>
-        <RelatedList title="Other certificates for this student" entity="Certificate" search={`student.contact.id == ${value.studentContactId ?? 0} and id != ${value.id}`} empty="No other certificates." recordKey={`certificate-student/${value.id}`} known={[value.studentName]} peek={id => <CertificatePeek id={id} />} />
-        {value.publicNotes && <Section title="Printed on the certificate"><p className="note">{value.publicNotes}</p></Section>}
-        {value.privateNotes && <Section title="Staff notes"><p className="note">{value.privateNotes}</p></Section>}
-      </>
-    )}
+    {value => <CertificateBody loaded={value} />}
   </RecordFrame>
 );
 
