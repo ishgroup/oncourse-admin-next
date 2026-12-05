@@ -246,3 +246,13 @@ export const ATTACHED_TO: Readonly<Record<string, string>> = {
   Contact: 'Contact', Course: 'Course', CourseClass: 'CourseClass', Enrolment: 'Enrolment', Invoice: 'AbstractInvoice', Site: 'Site', Room: 'Room',
   Application: 'Application', Certificate: 'Certificate', Assessment: 'Assessment', PriorLearning: 'PriorLearning', Lead: 'Lead'
 };
+
+/** What an audit entry records, in a word a person would use. */
+export const auditAction = (action: string | null): string => {
+  const known: Record<string, string> = { CREATE: 'Created', UPDATE: 'Changed', DELETE: 'Deleted', SCRIPT_EXECUTED: 'Script run', SCRIPT_FAILED: 'Script failed', COLLISION: 'Two changes at once', VALIDATION_FAILED: 'Change refused' };
+  return action ? known[action] ?? action.charAt(0) + action.slice(1).toLowerCase().replace(/_/g, ' ') : 'Not recorded';
+};
+
+/** A record type as the server names it, in words: "AssessmentSubmission" reads "Assessment submission". */
+export const entityInWords = (identifier: string | null): string =>
+  identifier ? identifier.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^(.)(.*)$/, (_, first: string, rest: string) => first + rest.toLowerCase()) : 'Record';

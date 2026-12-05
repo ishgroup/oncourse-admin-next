@@ -39,7 +39,7 @@ describe('a rebuilt list', () => {
     expect(screen.getByRole('status').textContent).toContain('Showing 1 to 3 of 3.');
   });
 
-  it('opens a record here where its page has been rebuilt, and on the existing screen where it has not', async () => {
+  it('opens every list\'s records here, with the existing list one link away', async () => {
     const audit: FakeList = { columns: [{ title: 'Who', attribute: 'systemUser.fullName', visible: true }], rows: [{ id: '7', values: ['Sam Lee'] }, { id: '8', values: ['Kim Tran'] }] };
     fakeServer({ records: { CourseClass: classes(2), Audit: audit } });
     const view = open('/list/classes');
@@ -47,7 +47,9 @@ describe('a rebuilt list', () => {
     expect(screen.getByRole('link', { name: 'Open in existing onCourse' }).getAttribute('href')).toBe('/class');
     view.unmount();
     open('/list/auditLogging');
-    expect((await screen.findByRole('link', { name: 'Sam Lee' })).getAttribute('href')).toBe('/audit/7');
+    expect((await screen.findByRole('link', { name: 'Sam Lee' })).getAttribute('href')).toBe('/list/auditLogging/7');
+    // Every list now has a page for its records.
+    expect(LISTS.filter(list => !list.recordHere).map(list => list.key)).toEqual([]);
   });
 
   it('moves through pages fifty at a time', async () => {
@@ -265,5 +267,18 @@ describe('a list inside a record', () => {
     const rows = [{ id: '1', values: ['Sam Lee', 'BAR-3', 'Active'] }, { id: '2', values: ['Kim Tran', 'BAR-3', 'Active'] }];
     render(<MemoryRouter><RollTable columns={columns} rows={rows} recordHref={id => `/x/${id}`} alreadySaid={['BAR-3']} /></MemoryRouter>);
     expect(screen.getAllByRole('columnheader').map(cell => cell.textContent)).toEqual(['Student', 'Status']);
+  });
+});
+
+describe('filters on a narrow screen', () => {
+  it('fold behind a button that says how many are on', async () => {
+    fakeServer({ records: { CourseClass: { columns: [{ title: 'Course', attribute: 'course.name', visible: true }], rows: [{ id: '200', values: ['Barista Basics'] }] } } });
+    render(<MemoryRouter initialEntries={['/list/classes']}><App /></MemoryRouter>);
+    const toggle = await screen.findByRole('button', { name: /^Filters/ });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.textContent).toMatch(/\(\d+ on\)/);
+    await userEvent.click(toggle);
+    expect(screen.getByRole('button', { name: 'Hide filters' }).getAttribute('aria-expanded')).toBe('true');
+    expect(document.getElementById('list-filters')?.getAttribute('data-open')).toBe('true');
   });
 });

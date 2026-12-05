@@ -33,6 +33,7 @@ export const ListPage = () => {
   const typed = params.get('q') ?? '';
   const offset = Math.max(0, Number(params.get('from') ?? 0) || 0);
   const [draft, setDraft] = useState(typed);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [sorting, setSorting] = useState<'idle' | 'saving' | 'failed'>('idle');
@@ -99,6 +100,7 @@ export const ListPage = () => {
     }
   };
 
+  // On a phone the filters fold away so the records come first. On a wide screen they are always shown.
   const data = load.status === 'ready' ? load.data : undefined;
   const summary = data ? pageSummary(data) : undefined;
 
@@ -133,6 +135,10 @@ export const ListPage = () => {
       <div className={groups.length > 0 ? 'list-layout' : undefined}>
         {groups.length > 0 && (
           <aside className="filters" aria-label="Filters">
+            <button type="button" className="filters-toggle" aria-expanded={filtersOpen} aria-controls="list-filters" onClick={() => setFiltersOpen(open => !open)}>
+              {filtersOpen ? 'Hide filters' : `Filters${active.length > 0 ? ` (${active.length} on)` : ''}`}
+            </button>
+            <div className="filters-body" id="list-filters" data-open={filtersOpen}>
             {groups.map(group => (
               <fieldset key={group.title}>
                 <legend>{group.title}</legend>
@@ -146,6 +152,7 @@ export const ListPage = () => {
             ))}
             {filtersChanged && <button type="button" className="link-button" onClick={() => setParams(address({ filters: starting }))}>Back to the usual filters</button>}
             {active.length > 0 && <button type="button" className="link-button" onClick={() => setParams(address({ filters: [] }))}>Show everything</button>}
+            </div>
           </aside>
         )}
         <div className="list-main">
