@@ -1,0 +1,28 @@
+# Sample records on the Gippsland demo
+
+Added on 5 December 2026 through the server's own API, signed in as Peter Maniatis, at his request. They exist so
+the demo has something to show for every record type. They are demo data only; nothing here was written to any
+other instance.
+
+| Record type | Ids | What was added |
+|---|---|---|
+| Faculties | 1 to 3 | Three faculties |
+| Discounts | 1 to 3 | Early bird (10%), Concession ($20 off), Staff and family (25%, promotional code) |
+| Products | 5, 6 | Two products (SKUs WBBAR, KITFA) |
+| Memberships | 7, 8 | Two memberships (SKUs MEMALUM, MEMFRIEND) |
+| Assessment tasks | 1 to 3 | PRAC01, TEST01, LOG01 |
+| Class assessments | 1, 2 | Two tasks attached to class 79 (0417CSI-MET1) |
+| Assessment submissions | 1 to 11 | Eight for the practical (five marked), three for the written test |
+| Leads | 1 to 3 | For contacts 81, 83 and 84 |
+| Prior learning | 1, 2 | For contacts 81 and 82; these created outcomes 41 to 43 |
+| Certificates | 1, 2 | Two statements of attainment |
+| Tutor pay | 1, 2 | For tutors 2 and 3 |
+
+Known differences from what was asked for:
+
+- Lead notes did not save.
+- Tutor pay record 2 was sent as "Completed" with a quantity; the server saved it as "New" with a quantity of 1.
+- A submissions update sent without the assessment id is answered with a server error (500) rather than a
+  validation message. Nothing is saved when that happens.
+
+Not added: student feedback and documents.

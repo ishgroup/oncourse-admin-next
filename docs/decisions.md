@@ -249,12 +249,31 @@ without a deployment. It proves layout and flow, not server behaviour.
 Checked on Gippsland on 5 December 2026 by reading only: all eleven services and their fields, and the five
 searches the related lists use.
 
-Not yet rebuilt, because the demo has no records of these kinds to check against: faculties, documents,
-assessment tasks and submissions, certificates, student feedback, prior learning, tutor pay, discounts, leads,
-products and memberships.
+Not rebuilt at that point, because the demo had no records of these kinds to check against: faculties,
+documents, assessment tasks and submissions, certificates, student feedback, prior learning, tutor pay,
+discounts, leads, products and memberships. Decision 20 covers ten of them.
 
 Also fixed: the web server redirected `/next` to an address carrying its own internal port, which cannot be
 reached from outside. Redirects are now relative.
+
+## 20. The last ten record types the demo can show
+
+Ten more records are read-only pages here: faculties, discounts, products, memberships, assessment tasks,
+assessment submissions, leads, prior learning, certificates and tutor pay. That makes thirty-one. Two remain on
+the existing screen: documents and student feedback.
+
+- A discount is described in words: what it takes off ("10% off", "$20.00 off", "Fee set to $99.00"), when it
+  applies ("Until 14 days before the class starts") and who can use it. The service sends a percentage as a
+  fraction and a window as either a date or a count of days from the start of each class.
+- Products and memberships share one page. A membership also says how long it lasts.
+- A submission is "Marked", "Submitted, waiting to be marked" or "Not submitted".
+- A certificate that is not a full qualification is titled "Statement of attainment towards ...". Revoked
+  outranks printed, which outranks awarded. The service sends the student's date of birth with a certificate;
+  this client does not read or show it. A test enforces that.
+- Tutor pay shows a total worked out from its lines, to the cent.
+
+Sample records were added to the Gippsland demo on 5 December 2026 so these pages could be checked against real
+answers. They are listed in `docs/demo-sample-records.md`.
 
 ## Open questions
 

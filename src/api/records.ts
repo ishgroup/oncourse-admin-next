@@ -322,6 +322,131 @@ export interface SaleRecord {
   payments: { id: number; createdOn: string | null; source: string | null; invoiceNo: number | null; amount: number | null }[];
 }
 
+export interface FacultyRecord {
+  id: number;
+  name: string | null;
+  code: string | null;
+  webDescription: string | null;
+  shortWebDescription: string | null;
+  isShownOnWeb: boolean;
+  relatedCourses: { id: number; name: string | null; code: string | null }[];
+}
+
+export interface DiscountRecord {
+  id: number;
+  name: string | null;
+  discountType: string | null;
+  discountValue: number | null;
+  discountPercent: number | null;
+  availableFor: string | null;
+  code: string | null;
+  validFrom: string | null;
+  validFromOffset: number | null;
+  validTo: string | null;
+  validToOffset: number | null;
+  hideOnWeb: boolean;
+  description: string | null;
+  addByDefault: boolean;
+  minEnrolments: number | null;
+  discountConcessionTypes: { id: number; name: string | null }[];
+  discountMemberships: { productId: number; productName: string | null }[];
+  discountCourseClasses: { id: number; name: string | null; code: string | null }[];
+}
+
+export interface ProductRecord {
+  id: number;
+  name: string | null;
+  code: string | null;
+  description: string | null;
+  feeExTax: number | null;
+  totalFee: number | null;
+  status: string | null;
+  expiryType?: string | null;
+  expiryDays?: number | null;
+}
+
+export interface AssessmentRecord {
+  id: number;
+  code: string | null;
+  name: string | null;
+  active: boolean;
+  description: string | null;
+}
+
+export interface SubmissionRecord {
+  id: number;
+  submittedOn: string | null;
+  markedOn: string | null;
+  tutorName: string | null;
+  enrolmentId: number | null;
+  studentId: number | null;
+  studentName: string | null;
+  classId: number | null;
+  courseClassName: string | null;
+  assessmentId: number | null;
+  assessment: string | null;
+  grade: number | null;
+}
+
+export interface LeadRecord {
+  id: number;
+  studentNotes: string | null;
+  studentCount: number | null;
+  contactId: number | null;
+  contactName: string | null;
+  estimatedValue: number | null;
+  nextActionOn: string | null;
+  status: string | null;
+  assignTo: string | null;
+  relatedSellables: { id: number; name: string | null; code: string | null; type: string | null }[];
+}
+
+export interface PriorLearningRecord {
+  id: number;
+  title: string | null;
+  externalReference: string | null;
+  qualificationId: number | null;
+  qualificationNationalCode: string | null;
+  qualificationLevel: string | null;
+  qualificationName: string | null;
+  notes: string | null;
+  contactId: number | null;
+  contactName: string | null;
+  outcomes: { id: number; moduleCode: string | null; moduleName: string | null; status: string | null }[];
+}
+
+// The service also returns the student's date of birth on a certificate. This client does not read or show it.
+export interface CertificateRecord {
+  id: number;
+  studentContactId: number | null;
+  studentName: string | null;
+  qualificationId: number | null;
+  nationalCode: string | null;
+  title: string | null;
+  level: string | null;
+  isQualification: boolean;
+  awardedOn: string | null;
+  issuedOn: string | null;
+  printedOn: string | null;
+  revokedOn: string | null;
+  expiryDate: string | null;
+  number: number | null;
+  publicNotes: string | null;
+  privateNotes: string | null;
+  outcomes: { id: number; issueDate: string | null; code: string | null; name: string | null; status: string | null }[];
+}
+
+export interface PayslipRecord {
+  id: number;
+  status: string | null;
+  payType: string | null;
+  tutorId: number | null;
+  tutorFullName: string | null;
+  publicNotes: string | null;
+  privateNotes: string | null;
+  paylines: { id: number; dateFor: string | null; description: string | null; className: string | null; quantity: number | null; value: number | null }[];
+}
+
 const one = <T>(entity: string) => (id: string, signal?: AbortSignal) =>
   withRetry(() => apiRequest<T>(`/list/entity/${entity}/${encodeURIComponent(id)}`, { signal }));
 
@@ -345,3 +470,13 @@ export const getAccountTransaction = one<AccountTransactionRecord>('accountTrans
 export const getCorporatePass = one<CorporatePassRecord>('corporatepass');
 export const getVoucherProduct = one<VoucherProductRecord>('voucherProduct');
 export const getSale = one<SaleRecord>('sales');
+export const getFaculty = one<FacultyRecord>('faculty');
+export const getDiscount = one<DiscountRecord>('discount');
+export const getArticleProduct = one<ProductRecord>('articleProduct');
+export const getMembershipProduct = one<ProductRecord>('membershipProduct');
+export const getAssessment = one<AssessmentRecord>('assessment');
+export const getSubmission = one<SubmissionRecord>('assessmentSubmission');
+export const getLead = one<LeadRecord>('lead');
+export const getPriorLearning = one<PriorLearningRecord>('priorLearning');
+export const getCertificate = one<CertificateRecord>('certificate');
+export const getPayslip = one<PayslipRecord>('payslip');

@@ -4,6 +4,7 @@ import { listByKey } from '../lists/definitions';
 import { ClassRecordPage } from './ClassRecordPage';
 import { ApplicationRecordPage, PaymentInRecordPage, RoomRecordPage, SiteRecordPage, WaitingListRecordPage } from './MoreRecordPages';
 import { AccountRecordPage, AccountTransactionRecordPage, BankingRecordPage, CorporatePassRecordPage, MessageRecordPage, ModuleRecordPage, OutcomeRecordPage, PaymentOutRecordPage, QualificationRecordPage, SaleRecordPage, VoucherProductRecordPage } from './TrainingFinancePages';
+import { ArticleProductRecordPage, AssessmentRecordPage, CertificateRecordPage, DiscountRecordPage, FacultyRecordPage, LeadRecordPage, MembershipProductRecordPage, PayslipRecordPage, PriorLearningRecordPage, SubmissionRecordPage } from './LastTenPages';
 import { ContactRecordPage, CourseRecordPage, EnrolmentRecordPage, InvoiceRecordPage } from './OtherRecordPages';
 
 /** The page for one record, by record type. Keep in step with RECORDS_HERE in lists/definitions.ts. */
@@ -28,7 +29,17 @@ export const RECORD_PAGES: Readonly<Record<string, () => ReactElement>> = {
   AccountTransaction: AccountTransactionRecordPage,
   CorporatePass: CorporatePassRecordPage,
   VoucherProduct: VoucherProductRecordPage,
-  ProductItem: SaleRecordPage
+  ProductItem: SaleRecordPage,
+  Faculty: FacultyRecordPage,
+  Discount: DiscountRecordPage,
+  ArticleProduct: ArticleProductRecordPage,
+  MembershipProduct: MembershipProductRecordPage,
+  Assessment: AssessmentRecordPage,
+  AssessmentSubmission: SubmissionRecordPage,
+  Lead: LeadRecordPage,
+  PriorLearning: PriorLearningRecordPage,
+  Certificate: CertificateRecordPage,
+  Payslip: PayslipRecordPage
 };
 
 export const RecordRoute = () => {

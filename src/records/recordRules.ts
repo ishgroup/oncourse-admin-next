@@ -1,4 +1,4 @@
-import type { ApplicationRecord, BankingRecord, ContactMoney, ContactRecord, CourseRecord, InvoiceLine, InvoiceRecord, OutcomeRecord, PaymentInRecord, SiteRecord } from '../api/records';
+import type { ApplicationRecord, BankingRecord, CertificateRecord, DiscountRecord, PayslipRecord, ProductRecord, SubmissionRecord, ContactMoney, ContactRecord, CourseRecord, InvoiceLine, InvoiceRecord, OutcomeRecord, PaymentInRecord, SiteRecord } from '../api/records';
 import type { Standing } from './classRules';
 
 /** A contact's name as written on a record: a company by its name, a person by first then last name. */
@@ -118,3 +118,67 @@ export const accountKind = (type: string | null): string => {
   const text = (type ?? '').trim();
   return text ? text.charAt(0).toUpperCase() + text.slice(1).toLowerCase() : 'Account';
 };
+
+/** What a discount takes off, in words: "10% off", "$20.00 off", or a set fee. */
+export const discountAmount = ({ discountType, discountPercent, discountValue }: Pick<DiscountRecord, 'discountType' | 'discountPercent' | 'discountValue'>): string => {
+  const dollars = new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD' }).format(discountValue ?? 0);
+  if (discountType === 'Percent') return `${Math.round((discountPercent ?? 0) * 1000) / 10}% off`;
+  if (discountType === 'Fee override') return `Fee set to ${dollars}`;
+  return `${dollars} off`;
+};
+
+const offsetWords = (days: number, edge: 'from' | 'until'): string => {
+  const count = Math.abs(days);
+  const span = `${count} ${count === 1 ? 'day' : 'days'}`;
+  if (days === 0) return `${edge} the day the class starts`;
+  return `${edge} ${span} ${days < 0 ? 'before' : 'after'} the class starts`;
+};
+
+/** When a discount applies. A date is fixed; an offset counts days from the start of each class. */
+export const discountWindow = (discount: Pick<DiscountRecord, 'validFrom' | 'validFromOffset' | 'validTo' | 'validToOffset'>): string => {
+  const from = discount.validFrom ? `from ${discount.validFrom}` : discount.validFromOffset !== null ? offsetWords(discount.validFromOffset, 'from') : null;
+  const until = discount.validTo ? `until ${discount.validTo}` : discount.validToOffset !== null ? offsetWords(discount.validToOffset, 'until') : null;
+  const text = [from, until].filter(Boolean).join(', ');
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : 'Always';
+};
+
+/** Whether a product can be bought, and where. */
+export const productStanding = ({ status }: Pick<ProductRecord, 'status'>): Standing => {
+  if (/online/i.test(status ?? '')) return { label: 'Sold in the office and online', tone: 'success' };
+  if (/office/i.test(status ?? '')) return { label: 'Sold in the office only', tone: 'neutral' };
+  return { label: status ?? 'Not for sale', tone: 'neutral' };
+};
+
+/** How long a membership lasts. */
+export const membershipLength = ({ expiryType, expiryDays }: Pick<ProductRecord, 'expiryType' | 'expiryDays'>): string | null => {
+  if (!expiryType) return null;
+  if (expiryType === 'Days') return expiryDays ? `${expiryDays} days from purchase` : null;
+  if (/never/i.test(expiryType)) return 'For life';
+  return `Until the next ${expiryType}`;
+};
+
+/** Where a submission stands: marked, or waiting for a tutor. */
+export const submissionStanding = ({ markedOn, submittedOn }: Pick<SubmissionRecord, 'markedOn' | 'submittedOn'>): Standing => {
+  if (markedOn) return { label: 'Marked', tone: 'success' };
+  if (submittedOn) return { label: 'Submitted, waiting to be marked', tone: 'attention' };
+  return { label: 'Not submitted', tone: 'neutral' };
+};
+
+/** Where a certificate stands. Revoked outranks everything; printed outranks awarded. */
+export const certificateStanding = ({ revokedOn, printedOn, issuedOn }: Pick<CertificateRecord, 'revokedOn' | 'printedOn' | 'issuedOn'>): Standing => {
+  if (revokedOn) return { label: 'Revoked', tone: 'attention' };
+  if (printedOn) return { label: 'Printed', tone: 'success' };
+  if (issuedOn) return { label: 'Issued', tone: 'success' };
+  return { label: 'Awarded, not printed yet', tone: 'neutral' };
+};
+
+/** A certificate's kind and what it is in: "Statement of attainment towards CHC33021 Certificate III in Individual Support". */
+export const certificateTitle = (certificate: Pick<CertificateRecord, 'isQualification' | 'nationalCode' | 'level' | 'title'>): string => {
+  const what = [certificate.nationalCode, certificate.level, certificate.title].filter(Boolean).join(' ');
+  if (certificate.isQualification) return what || 'Qualification';
+  return what ? `Statement of attainment towards ${what}` : 'Statement of attainment';
+};
+
+/** A payslip's total across its lines, to the cent. */
+export const payslipTotal = ({ paylines }: Pick<PayslipRecord, 'paylines'>): number =>
+  Math.round(paylines.reduce((sum, line) => sum + (line.quantity ?? 1) * (line.value ?? 0), 0) * 100) / 100;
