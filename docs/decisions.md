@@ -403,7 +403,7 @@ What still opens the existing screen, and why it is not a quick job:
 | Deposit banking, Process payment plans, Finalise period | Finance operations that change the books. |
 | Export AVETMISS 8 | A reporting run with its own validation. |
 | Security, Preferences | Users, roles, sign-in rules and college-wide settings. |
-| Automation, Scripts, Message templates, Integrations, export, import and report templates | The automation area. Integrations hold credentials. |
+| Automation | The hub screen: running a script and editing scripts and templates. Its catalogues are here (decision 30). |
 | Change my password, Website setup, Documentation, Release notes, Send support request | Stay where they are: sign-in is the server's, and the rest are other websites. |
 
 ## 28. The timetable, and four more reference screens
@@ -435,6 +435,23 @@ Not done: the existing timetable's calendar view, its filters, and dragging a se
 These two pages are built from the server's own definitions. The demo has no feedback and no documents, and
 neither can be added from the admin side without a student filling in a form or a file being uploaded, so they
 have not been checked against a live record.
+
+## 30. Automation, read only
+
+Scripts, message templates, export templates, import templates, PDF reports, report backgrounds and integrations
+are reference screens here. That makes twenty-one, and sixty-seven of seventy-nine functions in this client.
+
+- The five catalogues are asked for exactly as the existing client asks: a plain list of what is installed or
+  available, leaving out what the college has hidden. Each row says its status and whether it is supplied with
+  onCourse or is the college's own.
+- A script's code and a template's wording are not shown. They are edited in the existing screen.
+- Integrations hold the keys and passwords of other systems. The service sends those settings with each
+  integration; this client keeps the name and the kind and drops the rest before anything is drawn. A test
+  enforces that nothing else reaches the page.
+- The Automation hub itself still opens the existing screen. Running a script, and editing anything, stay there.
+
+Read on Gippsland on 5 December 2026: all five catalogues, the report backgrounds, and the integrations service
+(the demo has none connected).
 
 ## Open questions
 
