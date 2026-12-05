@@ -173,6 +173,54 @@ describe('the next layer of outcomes and certificates', () => {
   });
 });
 
+describe('changing an outcome\'s result', () => {
+  const sent = (calls: { url: string; method: string; body?: unknown }[]) => calls.filter(call => call.method === 'PUT' && call.url.endsWith('/list/entity/outcome/41'));
+  const begin = async (readOnly: string[] = []) => {
+    const calls = fakeServer({ readOnly, single: { ...single, outcome: { '41': { ...outcome['41'], somethingThisClientDoesNotRead: 'kept' } } }, records: { Outcome: outcomes, Certificate: certificates } });
+    open('/list/outcomes/41');
+    await userEvent.click(await screen.findByRole('button', { name: 'Change the result' }));
+    return calls;
+  };
+
+  it('sends nothing until Save result is pressed, and nothing at all when cancelled', async () => {
+    const calls = await begin();
+    await userEvent.selectOptions(screen.getByLabelText('New result'), 'Competency achieved/pass (20)');
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(sent(calls)).toHaveLength(0);
+    expect(screen.getByRole('list', { name: 'Status' }).textContent).toContain('Credit transfer');
+  });
+
+  it('cannot save a result that is the same as the one it has', async () => {
+    await begin();
+    expect((screen.getByRole('button', { name: 'Save result' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('saves only the result, sending back every other field exactly as the server gave it', async () => {
+    const calls = await begin();
+    await userEvent.selectOptions(screen.getByLabelText('New result'), 'Competency achieved/pass (20)');
+    await userEvent.click(screen.getByRole('button', { name: 'Save result' }));
+    expect((await screen.findByRole('status')).textContent).toBe('Result saved.');
+    const [put] = sent(calls);
+    expect(put?.body).toEqual({ ...outcome['41'], somethingThisClientDoesNotRead: 'kept', status: 'Competency achieved/pass (20)' });
+    expect(screen.getByRole('list', { name: 'Status' }).textContent).toContain('Competency achieved/pass (20)');
+    expect(screen.queryByLabelText('New result')).toBeNull();
+  });
+
+  it('warns that a printed certificate does not change', async () => {
+    await begin();
+    expect(screen.getByText(/does not change a certificate that has already been printed/)).toBeTruthy();
+  });
+
+  it('says so, and changes nothing on screen, when the role is not allowed to', async () => {
+    const calls = await begin(['Outcome']);
+    await userEvent.selectOptions(screen.getByLabelText('New result'), 'Withdrawn (40)');
+    await userEvent.click(screen.getByRole('button', { name: 'Save result' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Your role does not allow changing an outcome. Nothing was changed.');
+    expect(screen.getByRole('list', { name: 'Status' }).textContent).toContain('Credit transfer');
+    expect(sent(calls)).toHaveLength(1);
+  });
+});
+
 describe('the rules behind them', () => {
   it('describe a discount amount by its type', () => {
     expect(discountAmount({ discountType: 'Percent', discountPercent: 0.125, discountValue: null })).toBe('12.5% off');

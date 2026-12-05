@@ -343,6 +343,27 @@ number and the tabs at once, and nothing said how you got there.
 
 The searches these lists use were sent to Gippsland on 5 December 2026, read only, and accepted.
 
+## 25. The first change to a training record: an outcome's result
+
+Peter approved this on 5 December 2026: read-only depth first, then actions, one at a time, against the demo.
+
+- On an outcome, "Change the result" opens a small form: the new result, Save result, Cancel. Nothing is sent
+  until Save result is pressed. The same result cannot be saved again.
+- The service takes a whole outcome, not a single field. So the outcome is read afresh at the moment of saving
+  and sent back exactly as it came, with only the result changed. Fields this client does not read go back
+  untouched, and nothing held on screen from an earlier read can overwrite a newer value. A test enforces both.
+- The results offered are the server's own list, in its words.
+- An outcome on a certificate carries a warning: changing the result does not change a certificate already
+  printed. The server itself allows the change.
+- A refusal is said in plain words with the server's reason, and the screen keeps the old result. The server
+  decides who may change an outcome; the client does not guess.
+
+Checked on Gippsland on 5 December 2026 against sample outcome 42: the result was changed and changed back, and
+the only other field that differed afterwards was the time it was last modified. A result the server does not
+know was refused with a reason and changed nothing.
+
+Not yet built: creating, issuing and revoking a certificate. Each is its own step.
+
 ## Open questions
 
 - Can the deployment route `/next/` to a second service for one instance only?

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   getAccount, getAccountTransaction, getBanking, getCorporatePass, getMessage, getModule, getOutcome, getPaymentOut, getQualification, getSale, getVoucherProduct,
   type AccountRecord, type AccountTransactionRecord, type BankingRecord, type CorporatePassRecord, type MessageRecord, type ModuleRecord, type OutcomeRecord,
@@ -5,6 +6,7 @@ import {
 } from '../api/records';
 import { formatMoney } from '../lists/rules';
 import { Day, Fact, RecordFrame, RecordLink, RelatedList, Section, Standing, When } from './kit';
+import { OutcomeResult } from './OutcomeResult';
 import { CertificatePeek, OutcomePeek } from './Peeks';
 import { accountKind, assessmentProgress, bankingTotals, dateSource, fundingIdentifiers, outcomeStanding, outcomeTitle, paymentStanding } from './recordRules';
 
@@ -85,6 +87,8 @@ export const MessageRecordPage = () => (
 );
 
 const OutcomeBody = ({ value }: { value: OutcomeRecord }) => {
+  // The result as it stands now: what was loaded, or what was just saved from this page.
+  const [result, setResult] = useState(value.status);
   const progress = value.progression;
   const held = progress ? progress.attended + progress.absent + progress.notMarked : 0;
   const assessment = assessmentProgress(progress);
@@ -93,7 +97,7 @@ const OutcomeBody = ({ value }: { value: OutcomeRecord }) => {
     <>
       <div className="record-head">
         <p className="record-code">{outcomeTitle(value)}</p>
-        <Standing items={[outcomeStanding(value), ...(value.isPriorLearning ? [{ label: 'Prior learning', tone: 'neutral' as const }] : []), ...(value.hasCertificate ? [{ label: 'On a certificate', tone: 'success' as const }] : []), ...(value.printed ? [{ label: 'Printed', tone: 'success' as const }] : [])]} />
+        <Standing items={[outcomeStanding({ status: result }), ...(value.isPriorLearning ? [{ label: 'Prior learning', tone: 'neutral' as const }] : []), ...(value.hasCertificate ? [{ label: 'On a certificate', tone: 'success' as const }] : []), ...(value.printed ? [{ label: 'Printed', tone: 'success' as const }] : [])]} />
       </div>
       <div className="record-grid">
         <Section title="Who and what">
@@ -113,6 +117,8 @@ const OutcomeBody = ({ value }: { value: OutcomeRecord }) => {
           </dl>
         </Section>
       </div>
+
+      <OutcomeResult value={value} result={result} onSaved={setResult} />
 
       <Section title="Dates">
         <div className="roll">

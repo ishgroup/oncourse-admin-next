@@ -6,7 +6,8 @@ export const SIGNED_OUT_EVENT = 'oncourse:signed-out';
 export type ApiFailure = 'signed-out' | 'forbidden' | 'unavailable' | 'rejected';
 
 export class ApiError extends Error {
-  constructor(readonly failure: ApiFailure, readonly status: number | undefined, message: string) {
+  /** `detail` is the server's own sentence about why it refused, when it gave one. */
+  constructor(readonly failure: ApiFailure, readonly status: number | undefined, message: string, readonly detail?: string) {
     super(message);
     this.name = 'ApiError';
   }
@@ -45,7 +46,9 @@ export const apiRequest = async <T>(path: string, { method = 'GET', body, signal
   if (!response.ok) {
     // Any 401 means the session is over, whichever screen asked. The session listens for this.
     if (response.status === 401) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
-    throw new ApiError(failureFor(response.status), response.status, `onCourse answered ${response.status}`);
+    const refusal: unknown = await response.json().catch(() => null);
+    const detail = refusal && typeof refusal === 'object' && 'errorMessage' in refusal && typeof refusal.errorMessage === 'string' ? refusal.errorMessage : undefined;
+    throw new ApiError(failureFor(response.status), response.status, `onCourse answered ${response.status}`, detail);
   }
 
   if (noAnswer) return undefined as T;

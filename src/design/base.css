@@ -189,6 +189,13 @@ a { color: var(--primary-on-tint); }
 .plain-list a { font-weight: 600; text-decoration: none; }
 .plain-list a:hover { text-decoration: underline; }
 .nowrap { white-space: nowrap; }
+/* A change that is saved to onCourse: plainly a form, with its consequence said beside the button. */
+.result-form { display: grid; gap: 12px; max-width: 560px; padding: 16px; border: 1px solid var(--control-border); border-radius: var(--radius-control); background: var(--ground); }
+.result-form label { font-weight: 600; }
+.result-form select { min-height: var(--button-height); padding: 0 10px; border: 1px solid var(--control-border); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); font: inherit; max-width: 100%; }
+.form-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.saved-note { color: var(--success-text); font-weight: 600; }
+.button:disabled { opacity: .55; cursor: not-allowed; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* A related record read in place: it sits under its row, inset, so it is plainly part of this page. */
 .roll-table td .link-button { color: var(--primary-on-tint); font-weight: 600; white-space: nowrap; }
