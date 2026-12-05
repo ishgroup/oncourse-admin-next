@@ -193,3 +193,4 @@ a { color: var(--primary-on-tint); }
 @media (prefers-reduced-motion: no-preference) {
   .tile, .nav-link, .band-tab, .button { transition: background-color .15s, filter .15s; }
 }
+.preview-note { margin: 0; padding: 6px 16px; background: #1f2440; color: #fff; font-size: 13px; text-align: center; }

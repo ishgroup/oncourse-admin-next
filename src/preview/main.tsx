@@ -1,0 +1,44 @@
+import '@fontsource/barlow/400.css';
+import '@fontsource/barlow/500.css';
+import '@fontsource/barlow/600.css';
+import '@fontsource/barlow-semi-condensed/600.css';
+import '@fontsource/barlow-semi-condensed/700.css';
+import '../design/tokens.css';
+import '../design/base.css';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { MemoryRouter } from 'react-router-dom';
+import { App } from '../App';
+import { fakeAnswers } from '../fake-server';
+import { PREVIEW_SERVER } from './data';
+
+// The clickable preview: the real client, answered by invented data in the browser. Nothing leaves the page.
+const { answer } = fakeAnswers(PREVIEW_SERVER);
+const real = window.fetch.bind(window);
+window.fetch = (input, init) => String(input instanceof Request ? input.url : input).startsWith('/a/v1') ? answer(input, init) : real(input, init);
+
+// Links to the existing onCourse screens lead nowhere in the preview, so they say so and stay put.
+const note = 'Preview on invented data. Nothing here is a real person, class or payment, and nothing is saved.';
+document.addEventListener('click', event => {
+  const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+  if (!link || event.defaultPrevented) return;
+  const href = link.getAttribute('href') ?? '';
+  if (!href.startsWith('/')) return;
+  event.preventDefault();
+  const bar = document.querySelector('.preview-note');
+  if (!bar) return;
+  bar.textContent = 'That link opens the existing onCourse screen, which is not part of this preview.';
+  window.setTimeout(() => { bar.textContent = note; }, 4000);
+});
+
+const root = document.getElementById('root');
+if (!root) throw new Error('Missing root element');
+
+createRoot(root).render(
+  <StrictMode>
+    <p className="preview-note" role="status">{note}</p>
+    <MemoryRouter>
+      <App />
+    </MemoryRouter>
+  </StrictMode>
+);
