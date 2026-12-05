@@ -1,5 +1,6 @@
 import { getApplication, getPaymentIn, getRoom, getSite, getWaitingList, type ApplicationRecord, type PaymentInRecord, type RoomRecord, type SiteRecord, type WaitingListRecord } from '../api/records';
 import { formatMoney } from '../lists/rules';
+import { ClassPeek } from './ClassPeek';
 import { Day, Fact, RecordFrame, RecordLink, RelatedList, Section, Standing, When } from './kit';
 import { addressLine, applicationStanding, paymentSplit, paymentStanding, siteKinds, siteSeats } from './recordRules';
 
@@ -170,7 +171,7 @@ const SiteBody = ({ value }: { value: SiteRecord }) => {
       {value.drivingDirections && <Section title="Driving"><p className="note">{value.drivingDirections}</p></Section>}
       {value.publicTransportDirections && <Section title="Public transport"><p className="note">{value.publicTransportDirections}</p></Section>}
       {value.specialInstructions && <Section title="Special instructions"><p className="note">{value.specialInstructions}</p></Section>}
-      <RelatedList title="Classes held here" entity="CourseClass" search={`room.site.id == ${value.id}`} empty="No classes are held at this site." recordKey={`site/${value.id}`} />
+      <RelatedList title="Classes held here" entity="CourseClass" search={`room.site.id == ${value.id}`} empty="No classes are held at this site." recordKey={`site/${value.id}`} peek={id => <ClassPeek id={id} />} />
     </>
   );
 };
@@ -195,7 +196,7 @@ const RoomBody = ({ value }: { value: RoomRecord }) => (
     </div>
     {value.directions && <Section title="Finding the room"><p className="note">{value.directions}</p></Section>}
     {value.facilities && <Section title="Facilities"><p className="note">{value.facilities}</p></Section>}
-    <RelatedList title="Classes held here" entity="CourseClass" search={`room.id == ${value.id}`} empty="No classes are held in this room." recordKey={`room/${value.id}`} />
+    <RelatedList title="Classes held here" entity="CourseClass" search={`room.id == ${value.id}`} empty="No classes are held in this room." recordKey={`room/${value.id}`} peek={id => <ClassPeek id={id} />} />
   </>
 );
 

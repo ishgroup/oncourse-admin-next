@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
@@ -105,5 +106,46 @@ describe('rules for the new record types', () => {
   it('describe a site and count its seats', () => {
     expect(siteKinds({ isVirtual: true, isAdministrationCentre: false, isShownOnWeb: false }).map(kind => kind.label)).toEqual(['Online', 'Not on the website']);
     expect(siteSeats({ rooms: [{ ...room }, { ...room, seatedCapacity: null }] })).toBe(16);
+  });
+});
+
+describe('staying oriented', () => {
+  const classes: FakeList = { columns: [{ title: 'Course', attribute: 'course.name', visible: true }, { title: 'Code', attribute: 'uniqueCode', visible: true }], rows: [{ id: '200', values: ['Barista Basics', 'BAR-3'] }] };
+  const room = { '4': { id: 4, name: 'Kitchen 2', seatedCapacity: 12, siteId: 1, siteName: 'Main campus', kioskUrl: null, directions: null, facilities: null, notes: null } };
+  const klass = { record: { id: 200, code: '3', courseId: 9, courseCode: 'BAR', courseName: 'Barista Basics', startDateTime: '2027-02-08T07:00:00.000Z', endDateTime: '2027-02-22T10:00:00.000Z', type: 'With Sessions', deliveryMode: 'Classroom', fundingSource: null, isActive: true, isCancelled: false, isShownOnWeb: true, minimumPlaces: 6, maximumPlaces: 12, successAndQueuedEnrolmentsCount: 2, canceledEnrolmentsCount: 0, failedEnrolmentsCount: 0, feeExcludeGST: 120 } };
+  const start = () => {
+    fakeServer({ single: { room }, records: { CourseClass: classes, Enrolment: { columns: [], rows: [] } }, classes: { '200': klass } });
+    return render(<MemoryRouter initialEntries={['/list/rooms/4']}><App /></MemoryRouter>);
+  };
+
+  it('unfolds a class under its row in a room, without leaving the room', async () => {
+    start();
+    const held = within(await screen.findByRole('region', { name: 'Classes held here' }));
+    const button = await held.findByRole('button', { name: 'Show details' });
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    await userEvent.click(button);
+    const peek = within(await held.findByRole('group', { name: 'Barista Basics BAR-3' }));
+    expect(peek.getByText('4 more needed to reach the minimum of 6')).toBeTruthy();
+    expect(peek.getByRole('link', { name: 'Open the full class in Programs' }).getAttribute('href')).toBe('/list/classes/200');
+    expect(screen.getByRole('heading', { level: 1, name: 'Kitchen 2' })).toBeTruthy();
+    await userEvent.click(held.getByRole('button', { name: 'Hide details' }));
+    expect(held.queryByRole('group', { name: 'Barista Basics BAR-3' })).toBeNull();
+  });
+
+  it('says where you came from after following a link into another area, with the way back', async () => {
+    start();
+    const held = within(await screen.findByRole('region', { name: 'Classes held here' }));
+    await userEvent.click(await held.findByRole('link', { name: 'Barista Basics' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Barista Basics' })).toBeTruthy();
+    expect(screen.getByText(/You came here from/).textContent).toContain('Kitchen 2');
+    await userEvent.click(screen.getByRole('link', { name: 'Go back' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Kitchen 2' })).toBeTruthy();
+  });
+
+  it('says nothing about where you came from when a record is opened from its own list', async () => {
+    fakeServer({ records: { CourseClass: classes, Enrolment: { columns: [], rows: [] } }, classes: { '200': klass } });
+    render(<MemoryRouter initialEntries={['/list/classes/200']}><App /></MemoryRouter>);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Barista Basics' })).toBeTruthy();
+    expect(screen.queryByText(/You came here from/)).toBeNull();
   });
 });

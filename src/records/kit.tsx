@@ -8,6 +8,7 @@ import { whenParts } from '../lists/rules';
 import { areaByKey, FUNCTIONS } from '../registry';
 import { useSession } from '../session/SessionContext';
 import { Band } from '../shell/Band';
+import { OriginContext, useLinkState } from '../shell/origin';
 
 /** A part of a record that loads on its own, so one slow or refused part never hides the rest. */
 export type Part<T> = { status: 'loading' } | { status: 'ready'; value: T } | { status: 'failed' };
@@ -65,16 +66,17 @@ export const useListFor = (entity: string): ListDefinition | undefined => {
 /** A link to another record, on its page here if it has one. Plain text when this person cannot open that list. */
 export const RecordLink = ({ entity, id, children }: { entity: string; id: number | null | undefined; children: ReactNode }) => {
   const list = useListFor(entity);
+  const state = useLinkState();
   if (!list || id === null || id === undefined) return <>{children}</>;
   const to = recordAddress(list, String(id));
-  return list.recordHere ? <Link to={to}>{children}</Link> : <a href={to}>{children}</a>;
+  return list.recordHere ? <Link to={to} state={state}>{children}</Link> : <a href={to}>{children}</a>;
 };
 
 /**
  * Records of one type that belong to the record on screen, drawn from that type's own list so they show the
  * columns this person already chose. `search` is in the server's search language and must use a numeric id only.
  */
-export const RelatedList = ({ title, entity, search, empty, linkAttribute, recordKey, known = [] }: { title: string; entity: string; search: string; empty: string; linkAttribute?: string; recordKey: string; /** What the page already says about every row, such as the student's name on a student's page. A column that only repeats one of these is left out. */ known?: readonly (string | null | undefined)[] }) => {
+export const RelatedList = ({ title, entity, search, empty, linkAttribute, recordKey, known = [], peek }: { title: string; entity: string; search: string; empty: string; linkAttribute?: string; recordKey: string; /** What unfolds under a row, so a related record can be read without leaving this page. */ peek?: (id: string) => ReactNode; /** What the page already says about every row, such as the student's name on a student's page. A column that only repeats one of these is left out. */ known?: readonly (string | null | undefined)[] }) => {
   const list = useListFor(entity);
   const part = usePart<ListResponse>(signal => getList({ entity, search, pageSize: 50, offset: 0 }, signal), `${entity}:${recordKey}`);
   if (!list) return null;
@@ -82,7 +84,7 @@ export const RelatedList = ({ title, entity, search, empty, linkAttribute, recor
   return (
     <Section title={title} count={part.status === 'ready' ? part.value.filteredCount : undefined}>
       {part.status === 'ready' && part.value.rows.length > 0
-        ? <RollTable columns={part.value.columns} rows={part.value.rows} alreadySaid={said} recordHref={row => recordAddress(list, row)} inApp={list.recordHere} linkAttribute={linkAttribute} />
+        ? <RollTable columns={part.value.columns} rows={part.value.rows} alreadySaid={said} peek={peek} recordHref={row => recordAddress(list, row)} inApp={list.recordHere} linkAttribute={linkAttribute} />
         : <PartNote part={part.status === 'ready' ? { status: 'ready', value: part.value.rows } : part} empty={empty} />}
       {part.status === 'ready' && part.value.filteredCount > part.value.rows.length && (
         <p className="muted">Showing the first {part.value.rows.length} of {part.value.filteredCount}.</p>
@@ -152,7 +154,11 @@ export const RecordFrame = <T,>({ noun, load, title, children }: FrameProps<T>) 
               : <button type="button" className="link-button" onClick={() => setAttempt(count => count + 1)}>Try again</button>}
           </div>
         )}
-        {record.status === 'ready' && children(record.value, id)}
+        {record.status === 'ready' && (
+          <OriginContext.Provider value={{ title: title(record.value), to: `/list/${list.key}/${id}` }}>
+            {children(record.value, id)}
+          </OriginContext.Provider>
+        )}
       </div>
     </>
   );

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { LISTS } from '../lists/definitions';
 import { areaNumber, FUNCTIONS, type Area } from '../registry';
 import { useSession } from '../session/SessionContext';
+import { useCameFrom } from './origin';
 
 interface Props {
   area: Area;
@@ -20,6 +21,7 @@ interface Props {
  */
 export const Band = ({ area, title, currentList, within, action }: Props) => {
   const { canOpen } = useSession();
+  const cameFrom = useCameFrom();
   const lists = LISTS.filter(list => FUNCTIONS.some(entry => entry.key === list.key && entry.area === area.key && canOpen(entry)));
   // The tabs stay on one row and scroll sideways when there are many, so the open one is brought into view.
   const tabs = useRef<HTMLElement>(null);
@@ -39,6 +41,11 @@ export const Band = ({ area, title, currentList, within, action }: Props) => {
         </div>
         {action}
       </div>
+      {within && cameFrom && (
+        <p className="came-from">
+          You came here from <Link to={cameFrom.to}>{cameFrom.title}</Link>. <Link className="came-from-back" to={cameFrom.to}>Go back</Link>
+        </p>
+      )}
       <nav className="band-tabs" ref={tabs} aria-label={`In ${area.title}`}>
         <Link className="band-tab" to={`/area/${area.key}`} aria-current={currentList ? undefined : 'page'}>All of {area.title}</Link>
         {lists.map(list => (

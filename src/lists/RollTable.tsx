@@ -1,4 +1,6 @@
+import { Fragment, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { useLinkState } from '../shell/origin';
 import type { ListColumn, ListRow, Sorting } from '../api/list';
 import { cellView, isFigure, linkColumn, shownColumns, sortState } from './rules';
 
@@ -18,10 +20,15 @@ interface Props {
   busy?: boolean;
   /** Values the page already states for every row. A column that holds nothing else is left out. */
   alreadySaid?: readonly string[];
+  /** What unfolds under a row when asked: a short view of that record, read in place. */
+  peek?: (id: string) => ReactNode;
 }
 
 /** Records set out as a roll: the columns the server names, values written for reading, one link per row. */
-export const RollTable = ({ columns: allColumns, rows, recordHref, inApp = false, linkAttribute, sort, onSort, busy = false, alreadySaid = [] }: Props) => {
+export const RollTable = ({ columns: allColumns, rows, recordHref, inApp = false, linkAttribute, sort, onSort, busy = false, alreadySaid = [], peek }: Props) => {
+  const state = useLinkState();
+  const [unfolded, setUnfolded] = useState<readonly string[]>([]);
+  const toggle = (id: string) => setUnfolded(open => open.includes(id) ? open.filter(other => other !== id) : [...open, id]);
   const columns = shownColumns(allColumns).filter(column =>
     column.attribute === linkAttribute || alreadySaid.length === 0 || !rows.every(row => alreadySaid.includes(row.values[column.valueIndex] ?? '')));
   const named = linkAttribute ? columns.findIndex(column => column.attribute === linkAttribute) : -1;
@@ -31,6 +38,7 @@ export const RollTable = ({ columns: allColumns, rows, recordHref, inApp = false
       <table className="roll-table">
         <thead>
           <tr>
+            {peek && <th scope="col"><span className="visually-hidden">Details</span></th>}
             {columns.map(column => {
               const state = sortState(sort, column.attribute);
               const figure = isFigure(column) ? 'figure' : undefined;
@@ -47,19 +55,31 @@ export const RollTable = ({ columns: allColumns, rows, recordHref, inApp = false
         </thead>
         <tbody>
           {rows.map(row => (
-            <tr key={row.id}>
+            <Fragment key={row.id}>
+            <tr>
+              {peek && (
+                <td className="short">
+                  <button type="button" className="link-button" aria-expanded={unfolded.includes(row.id)} onClick={() => toggle(row.id)}>
+                    {unfolded.includes(row.id) ? 'Hide details' : 'Show details'}
+                  </button>
+                </td>
+              )}
               {columns.map((column, index) => {
                 const view = cellView(row.values[column.valueIndex], column.type);
                 const classes = [isFigure(column) ? 'figure' : '', view.quiet ? 'quiet' : '', view.detail ? 'when' : '', index !== linked && view.text.length <= 24 ? 'short' : '', index === linked ? 'link' : ''].filter(Boolean).join(' ');
                 const text = view.text || 'Open';
                 return (
                   <td key={column.attribute} className={classes || undefined}>
-                    {index !== linked ? view.text : inApp ? <Link to={recordHref(row.id)}>{text}</Link> : <a href={recordHref(row.id)}>{text}</a>}
+                    {index !== linked ? view.text : inApp ? <Link to={recordHref(row.id)} state={state}>{text}</Link> : <a href={recordHref(row.id)}>{text}</a>}
                     {view.detail && <span className="detail">{view.detail}</span>}
                   </td>
                 );
               })}
             </tr>
+            {peek && unfolded.includes(row.id) && (
+              <tr className="peek-row"><td colSpan={columns.length + 1}>{peek(row.id)}</td></tr>
+            )}
+            </Fragment>
           ))}
         </tbody>
       </table>
