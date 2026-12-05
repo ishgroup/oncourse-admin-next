@@ -328,6 +328,21 @@ number and the tabs at once, and nothing said how you got there.
   address inside this client is offered as the way back.
 - The fold-out is built so other record types can be given one. Only classes have one so far.
 
+## 24. The next layer of outcomes and certificates, read only
+
+- An outcome now shows its unit as a link, where each reported date comes from (worked out from the class, or
+  set by hand) beside the training plan and class dates, hours attended, assessment progress next to attendance,
+  any funding identifiers that are set, and the certificates it is on.
+- A certificate now lists its units from the outcomes themselves, each of which unfolds in place; shows the
+  suburb printed on it; says whether it has a public verification page and links to it; and lists the student's
+  other certificates. Only a web address is ever offered as the verification link.
+- Outcomes unfold in place wherever they are listed inside another record (a certificate, an enrolment, a unit).
+  Certificates unfold in place on an outcome.
+- The trail now names the kind of record: "You came here from Ravi Patel (certificate)".
+- A fact whose date is not set says "Not set" rather than nothing.
+
+The searches these lists use were sent to Gippsland on 5 December 2026, read only, and accepted.
+
 ## Open questions
 
 - Can the deployment route `/next/` to a second service for one instance only?

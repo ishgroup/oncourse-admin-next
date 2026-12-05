@@ -81,8 +81,9 @@ export const fakeAnswers = ({ session = 'in', user, denied = [], records = {}, f
       const wanted = search ? (/ ~ "((?:[^"\\]|\\.)*)"/.exec(search)?.[1] ?? '').replace(/\\(.)/g, '$1').toLowerCase() : '';
       const picked = Object.entries(list.selects ?? {}).filter(([piece]) => asked.filter?.includes(piece)).flatMap(([, ids]) => ids);
       const pool = asked.filter && list.selects ? list.rows.filter(row => picked.includes(row.id)) : list.rows;
-      const belongs = /^([\w.]+) == (\d+)$/.exec(search ?? '');
-      const owned = belongs && pool.some(row => row.refs) ? pool.filter(row => row.refs?.[belongs[1] ?? ''] === belongs[2]) : pool;
+      // "x.id == 5" narrows to what belongs to record 5; "... and id != 9" also leaves record 9 itself out.
+      const belongs = /^([\w.]+) == (\d+)(?: and id != (\d+))?$/.exec(search ?? '');
+      const owned = belongs && pool.some(row => row.refs) ? pool.filter(row => row.refs?.[belongs[1] ?? ''] === belongs[2] && row.id !== belongs[3]) : pool;
       const matching = wanted ? owned.filter(row => row.values.some(value => value?.toLowerCase().includes(wanted))) : owned;
       const pageSize = Number(query.get('pageSize') ?? 50);
       const offset = Number(query.get('offset') ?? 0);

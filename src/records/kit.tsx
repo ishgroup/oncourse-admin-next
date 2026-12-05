@@ -155,7 +155,7 @@ export const RecordFrame = <T,>({ noun, load, title, children }: FrameProps<T>) 
           </div>
         )}
         {record.status === 'ready' && (
-          <OriginContext.Provider value={{ title: title(record.value), to: `/list/${list.key}/${id}` }}>
+          <OriginContext.Provider value={{ title: `${title(record.value)} (${noun})`, to: `/list/${list.key}/${id}` }}>
             {children(record.value, id)}
           </OriginContext.Provider>
         )}

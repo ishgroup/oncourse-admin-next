@@ -18,7 +18,7 @@ export const ClassPeek = ({ id }: { id: string }) => {
   const value = part.value;
   const places = classPlaces(value);
   return (
-    <div className="peek" role="group" aria-label={`${value.courseName} ${classCode(value)}`}>
+    <div className="peek" data-area="programs" role="group" aria-label={`${value.courseName} ${classCode(value)}`}>
       <div className="peek-head">
         <strong>{value.courseName}</strong> <span className="quiet">{classCode(value)}</span>
         <Standing items={[...classStanding(value), ...(places.note ? [{ label: places.note.text, tone: places.note.tone }] : [])]} />

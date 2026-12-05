@@ -1,6 +1,7 @@
 import { getContact, getCourse, getEnrolment, getInvoice, type ContactRecord, type CourseRecord, type EnrolmentRecord, type InvoiceRecord } from '../api/records';
 import { formatMoney } from '../lists/rules';
 import { ClassPeek } from './ClassPeek';
+import { OutcomePeek } from './Peeks';
 import { Day, Fact, RecordFrame, RecordLink, RelatedList, Section, Standing, When } from './kit';
 import { addressLine, contactKinds, contactName, courseClassCounts, courseStanding, invoiceStanding, invoiceTitle, lineTotal, totalOwing } from './recordRules';
 
@@ -124,7 +125,7 @@ const EnrolmentBody = ({ value, id }: { value: EnrolmentRecord; id: string }) =>
         </dl>
       </Section>
     </div>
-    <RelatedList title="Outcomes" entity="Outcome" search={`enrolment.id == ${value.id}`} empty="No outcomes recorded." recordKey={id} />
+    <RelatedList title="Outcomes" entity="Outcome" search={`enrolment.id == ${value.id}`} empty="No outcomes recorded." recordKey={id} peek={outcomeId => <OutcomePeek id={outcomeId} />} />
   </>
 );
 
