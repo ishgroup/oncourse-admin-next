@@ -453,6 +453,28 @@ are reference screens here. That makes twenty-one, and sixty-seven of seventy-ni
 Read on Gippsland on 5 December 2026: all five catalogues, the report backgrounds, and the integrations service
 (the demo has none connected).
 
+## 31. Pricing an enrolment: Checkout, stage A
+
+The plan for Checkout is in `docs/checkout-map.md`. This is its first stage: a quote. It reads only.
+
+- "Price an enrolment" takes people and classes and shows what the server would charge, line by line, or the
+  server's own reasons if an enrolment would be refused (class full, already enrolled).
+- The price comes from the checkout's own check-and-price step (`/checkout/updateModel`). That step builds the
+  enrolments and invoice in memory and saves nothing. It is the only checkout service this client calls, and a
+  test enforces that. It is a POST, which is how the server defines it.
+- The cart sent pays nothing, sends no invoice and no confirmation, and names no discount.
+- There is no way to enrol from the screen. It says nothing was saved and links to the existing Checkout.
+- It is reached from the Enrolments area and from a class ("Price an enrolment in this class"). The Checkout
+  function itself still opens the existing screen, because staff need to be able to enrol.
+
+Not in this stage: discounts, promotional codes, vouchers, funding, products and memberships. The price shown is
+the full fee, and the screen says so. The server answers with an error (500) if a cart names a discount that is
+not on offer for the class, so discounts will be added only from what the server's discount lookup offers.
+
+Checked on Gippsland on 6 December 2026 through the same services: a class was priced at $150.00 for a sample
+student; a full class and an existing enrolment were each refused with a sentence; the number of enrolments and
+invoices on the demo was the same before and after.
+
 ## Open questions
 
 - Can the deployment route `/next/` to a second service for one instance only?

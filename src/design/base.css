@@ -189,6 +189,12 @@ a { color: var(--primary-on-tint); }
 .plain-list a { font-weight: 600; text-decoration: none; }
 .plain-list a:hover { text-decoration: underline; }
 .nowrap { white-space: nowrap; }
+.finder { display: grid; gap: 10px; }
+.finder .list-search { flex-wrap: wrap; flex: none; }
+.finder .list-search label { flex-basis: 100%; font-weight: 600; }
+.finder-results li, .quote-chosen li { align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.quote-chosen { margin-bottom: 8px; }
+.banner ul { margin: 6px 0; padding-left: 20px; }
 .timetable-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .timetable-today { margin-left: 10px; vertical-align: middle; }
 .reference-roll { max-height: none; min-height: 0; }
