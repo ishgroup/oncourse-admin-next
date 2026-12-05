@@ -26,5 +26,7 @@ Known differences from what was asked for:
   validation message. Nothing is saved when that happens.
 
 - Certificate 2 was revoked on 5 December 2026 to check the revoke action, and is left revoked as an example.
+- Discount 1 (Early bird 10%) was attached to class 73 (TTM-1) on 6 December 2026 and its limit of 28 days
+  before the class was removed, so the quote's discounts could be checked.
 
 Not added: student feedback and documents.

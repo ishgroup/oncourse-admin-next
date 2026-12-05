@@ -475,6 +475,21 @@ Checked on Gippsland on 6 December 2026 through the same services: a class was p
 student; a full class and an existing enrolment were each refused with a sentence; the number of enrolments and
 invoices on the demo was the same before and after.
 
+## 32. Discounts in the quote
+
+- For each person and class, the quote asks the checkout's discount lookup what is on offer, applies the first
+  offer, and shows what it takes off. A line with offers has a choice of them and "No discount".
+- A cart only ever names a discount that the lookup offered for that person and class. A test enforces it,
+  because the server answers with an error (500) otherwise.
+- The lookup and the pricing step are the only checkout services called; neither saves.
+- The existing Checkout picks the best discount for the student. This quote takes the first one offered, which
+  can differ when several apply. Not applied yet: promotional codes, vouchers, funding, products and memberships.
+
+Checked on Gippsland on 6 December 2026: with the sample discount "Early bird 10%" attached to class 73 (TTM-1),
+the lookup offered it, and the class priced at $135.00 with it and $150.00 without. To make that test possible
+the sample discount was attached to that class and its "28 days before the class" limit was removed; both
+changes are to the sample discount only and are listed in `docs/demo-sample-records.md`.
+
 ## Open questions
 
 - Can the deployment route `/next/` to a second service for one instance only?

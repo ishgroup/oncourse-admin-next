@@ -5,7 +5,7 @@ import { formatMoney } from '../lists/rules';
 import { RecordLink, Section, When } from '../records/kit';
 import { areaByKey } from '../registry';
 import { Band } from '../shell/Band';
-import { classById, findClasses, findPeople, personById, priceQuote, type Quote, type QuoteClass, type QuotePerson } from './api';
+import { classById, discountOffers, findClasses, findPeople, lineKey, personById, priceQuote, type DiscountOffer, type Quote, type QuoteClass, type QuotePerson } from './api';
 
 type Found<T> = { status: 'idle' } | { status: 'searching' } | { status: 'done'; items: T[] } | { status: 'failed' };
 type Priced = { status: 'empty' } | { status: 'pricing' } | { status: 'priced'; quote: Quote } | { status: 'refused'; reasons: string[] } | { status: 'failed' };
@@ -45,6 +45,17 @@ const Finder = <T extends { id: number }>({ label, hint, find, has, onAdd, row }
   );
 };
 
+/** The discounts on offer for one line. Nothing is shown when there are none to choose from. */
+const DiscountChoice = ({ label, offers, value, onChange }: { label: string; offers: DiscountOffer[]; value: number | null; onChange: (choice: number | null) => void }) => {
+  if (offers.length === 0) return null;
+  return (
+    <select className="quote-discount" aria-label={label} value={value === null ? '' : String(value)} onChange={event => onChange(event.target.value === '' ? null : Number(event.target.value))}>
+      {offers.map(offer => <option key={offer.id} value={offer.id}>{offer.name}</option>)}
+      <option value="">No discount</option>
+    </select>
+  );
+};
+
 const reasonsFrom = (error: unknown): Priced => {
   if (error instanceof ApiError && error.failure === 'rejected' && error.detail) return { status: 'refused', reasons: error.detail.split(' ; ').map(reason => reason.trim()).filter(Boolean) };
   return { status: 'failed' };
@@ -60,6 +71,9 @@ export const QuotePage = () => {
   const [people, setPeople] = useState<QuotePerson[]>([]);
   const [classes, setClasses] = useState<QuoteClass[]>([]);
   const [priced, setPriced] = useState<Priced>({ status: 'empty' });
+  // What the server offers each person on each class, and any choice made here that differs from the first offer.
+  const [offers, setOffers] = useState<{ cart: string; byLine: Record<string, DiscountOffer[]> } | undefined>();
+  const [picked, setPicked] = useState<Record<string, number | null>>({});
 
   // A class or a person can be handed in by the page that linked here.
   useEffect(() => {
@@ -73,15 +87,39 @@ export const QuotePage = () => {
 
   const peopleKey = people.map(person => person.id).join(',');
   const classKey = classes.map(item => item.id).join(',');
+  const cart = `${peopleKey}|${classKey}`;
+
+  // First, what discounts are on offer for each line. Only reads.
+  useEffect(() => {
+    if (!peopleKey || !classKey) { setOffers(undefined); return; }
+    const controller = new AbortController();
+    const personIds = peopleKey.split(',').map(Number);
+    const classIds = classKey.split(',').map(Number);
+    const lines = personIds.flatMap(contactId => classIds.map(classId => ({ contactId, classId })));
+    void Promise.all(lines.map(line => discountOffers(line.contactId, line.classId, classIds, personIds[0] as number, controller.signal).catch(() => [] as DiscountOffer[])))
+      .then(found => { if (!controller.signal.aborted) setOffers({ cart, byLine: Object.fromEntries(lines.map((line, index) => [lineKey(line.contactId, line.classId), found[index] ?? []])) }); });
+    return () => controller.abort();
+  }, [peopleKey, classKey, cart]);
+
+  // The discount on each line: what was picked here if it is still on offer, otherwise the first one offered.
+  const ready = offers?.cart === cart ? offers.byLine : undefined;
+  const applied = ready ? Object.fromEntries(Object.entries(ready).map(([key, list]) => {
+    const choice = picked[key];
+    return [key, choice === null ? null : list.some(offer => offer.id === choice) ? choice as number : list[0]?.id ?? null];
+  })) : undefined;
+  const appliedKey = applied ? JSON.stringify(applied) : '';
+
+  // Then the price, with those discounts.
   useEffect(() => {
     if (!peopleKey || !classKey) { setPriced({ status: 'empty' }); return; }
+    if (!appliedKey) { setPriced({ status: 'pricing' }); return; }
     const controller = new AbortController();
     setPriced({ status: 'pricing' });
-    priceQuote(peopleKey.split(',').map(Number), classKey.split(',').map(Number), controller.signal)
+    priceQuote(peopleKey.split(',').map(Number), classKey.split(',').map(Number), JSON.parse(appliedKey) as Record<string, number | null>, controller.signal)
       .then(quote => setPriced({ status: 'priced', quote }))
       .catch((error: unknown) => { if (!controller.signal.aborted) setPriced(reasonsFrom(error)); });
     return () => controller.abort();
-  }, [peopleKey, classKey]);
+  }, [peopleKey, classKey, appliedKey]);
 
   if (!area) return null;
   const nameOf = (id: number) => people.find(person => person.id === id)?.name ?? 'Student';
@@ -147,7 +185,11 @@ export const QuotePage = () => {
                         <td>{nameOf(line.contactId)}</td>
                         <td>{classOf(line.classId)?.name ?? 'Class'} <span className="quiet">{classOf(line.classId)?.code}</span></td>
                         <td className="figure">{formatMoney(line.fee)}</td>
-                        <td className="figure">{line.discount ? formatMoney(-line.discount) : <span className="quiet">None</span>}</td>
+                        <td className="figure">
+                          {line.discount ? formatMoney(-line.discount) : <span className="quiet">None</span>}
+                          <DiscountChoice label={`Discount for ${nameOf(line.contactId)} in ${classOf(line.classId)?.name ?? 'the class'}`} offers={ready?.[lineKey(line.contactId, line.classId)] ?? []} value={applied?.[lineKey(line.contactId, line.classId)] ?? null}
+                            onChange={choice => setPicked(current => ({ ...current, [lineKey(line.contactId, line.classId)]: choice }))} />
+                        </td>
                         <td className="figure">{formatMoney(line.tax)}</td>
                         <td className="figure"><strong>{formatMoney(line.total)}</strong></td>
                       </tr>
@@ -155,7 +197,7 @@ export const QuotePage = () => {
                   </tbody>
                 </table>
               </div>
-              <p className="muted">Each person is priced for each class. This is the full fee: discounts, promotional codes, vouchers and funding are not applied on this screen yet, so the price at enrolment may be lower.</p>
+              <p className="muted">Each person is priced for each class. A discount the server offers for a person and class is applied, and can be changed or removed on its line. Promotional codes, vouchers and funding are not applied on this screen yet.</p>
             </>
           )}
           <p className="note">Nothing has been saved and nobody has been enrolled. To enrol, use Checkout in the existing onCourse.</p>
