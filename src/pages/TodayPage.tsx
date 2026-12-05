@@ -1,56 +1,113 @@
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { LISTS } from '../lists/definitions';
+import { getClass } from '../api/classes';
+import { getList, type ListResponse } from '../api/list';
+import { recordAddress } from '../lists/definitions';
+import { cellView, linkColumn, shownColumns } from '../lists/rules';
+import { classPlaces } from '../records/classRules';
+import { useListFor, usePart } from '../records/kit';
 import { areaNumber, AREAS, FUNCTIONS } from '../registry';
 import { useSession } from '../session/SessionContext';
+import { attention, type Attention } from './todayRules';
 
 const today = new Intl.DateTimeFormat('en-AU', { weekday: 'long', day: 'numeric', month: 'long' });
+const SHOWN = 5;
+
+/** How full one class is, asked for separately so a slow answer holds nothing else back. */
+const Places = ({ id }: { id: string }) => {
+  const part = usePart(signal => getClass(id, signal), `today-class:${id}`);
+  if (part.status !== 'ready') return null;
+  const places = classPlaces(part.value);
+  return (
+    <span className="attention-places">
+      {places.enrolled}{places.maximum === null ? ' enrolled' : ` of ${places.maximum}`}
+      {places.note && <span className={`mark mark-${places.note.tone}`}>{places.note.text}</span>}
+    </span>
+  );
+};
+
+const Rows = ({ answer, list, item }: { answer: ListResponse; list: NonNullable<ReturnType<typeof useListFor>>; item: Attention }) => {
+  const columns = shownColumns(answer.columns);
+  const named = columns.findIndex(column => column.attribute === item.name);
+  const linked = named >= 0 ? named : Math.max(0, linkColumn(columns, answer.rows));
+  const chosen = columns.find(column => column.attribute === item.detail);
+  const others = chosen ? [chosen] : columns.filter((_, index) => index !== linked);
+  return (
+    <ul className="plain-list">
+      {answer.rows.map(row => {
+        const name = cellView(row.values[columns[linked]?.valueIndex ?? 0], columns[linked]?.type).text || 'Open';
+        // The first other thing the list says about this record, as a quiet second line.
+        const detail = others.map(column => cellView(row.values[column.valueIndex], column.type)).find(view => view.text)?.text;
+        const to = recordAddress(list, row.id);
+        return (
+          <li key={row.id} className={item.places ? 'attention-stacked' : undefined}>
+            <span className="attention-name">
+              {list.recordHere ? <Link to={to}>{name}</Link> : <a href={to}>{name}</a>}
+              {detail && <span className="quiet"> {detail}</span>}
+            </span>
+            {item.places && <Places id={row.id} />}
+          </li>
+        );
+      })}
+    </ul>
+  );
+};
+
+// Someone who cannot open the list is not asked about it, and the server is not asked on their behalf.
+const AttentionCard = ({ item }: { item: Attention }) => {
+  const list = useListFor(item.entity);
+  return list ? <Answer item={item} list={list} /> : null;
+};
+
+const Answer = ({ item, list }: { item: Attention; list: NonNullable<ReturnType<typeof useListFor>> }) => {
+  const part = usePart<ListResponse>(signal => getList({ entity: item.entity, filter: item.filter, pageSize: SHOWN, offset: 0 }, signal), `today:${item.key}`);
+  const area = FUNCTIONS.find(entry => entry.key === list.key)?.area ?? '';
+  const count = part.status === 'ready' ? part.value.filteredCount : undefined;
+  return (
+    <section className="card attention" data-area={area} aria-labelledby={`today-${item.key}`}>
+      <h2 id={`today-${item.key}`}>
+        <span className="attention-count" data-clear={count === 0}>{count ?? '–'}</span>{' '}
+        <span className="attention-what">{count === 1 ? item.one : item.many}</span>
+      </h2>
+      {part.status === 'loading' && <p className="muted" role="status">Loading…</p>}
+      {part.status === 'failed' && <p className="muted">This could not be loaded. The rest of the page is unaffected.</p>}
+      {part.status === 'ready' && (count === 0 ? <p className="muted">{item.clear}</p> : <Rows answer={part.value} list={list} item={item} />)}
+      <p className="attention-foot">
+        {count !== undefined && count > SHOWN && <span className="muted">Showing {SHOWN} of {count}. </span>}
+        <Link to={`/list/${list.key}`}>Open {list.title}</Link>
+      </p>
+    </section>
+  );
+};
 
 export const TodayPage = () => {
   const { canOpen, state } = useSession();
   const firstName = state.status === 'signed-in' ? state.user.firstName : '';
   const open = FUNCTIONS.filter(canOpen);
-  const listsIn = (areaKey: string) => LISTS.filter(list => open.some(entry => entry.key === list.key && entry.area === areaKey));
+  const now = useMemo(() => new Date(), []);
+  const items = useMemo(() => attention(now), [now]);
 
   return (
-    <div className="page">
+    <div className="page page-wide">
       <header>
-        <p className="location">You are here: Today, {today.format(new Date())}</p>
-        <h1>{firstName ? `Good to see you, ${firstName}` : 'Today'}</h1>
-        <p className="lede">
-          onCourse has nine areas, numbered and coloured the same way on every screen. Lists already run here on live
-          records. Everything else opens its existing screen, so nothing is out of reach.
-        </p>
+        <p className="location">You are here: Today</p>
+        <h1>{today.format(now)}</h1>
+        <p className="lede">{firstName ? `Good to see you, ${firstName}. ` : ''}This is what is on and what is waiting, from the live records.</p>
       </header>
 
-      <div className="today">
-        <section className="board" aria-label="Areas">
-          {AREAS.map(area => {
-            const lists = listsIn(area.key).length;
-            return (
-              <Link key={area.key} to={`/area/${area.key}`} className="tile" data-area={area.key}>
-                <span className="tile-top">
-                  <span className="tile-number" aria-hidden="true">{areaNumber(area.key)}</span>
-                  {lists > 0 && <span className="tile-badge">{lists} {lists === 1 ? 'list' : 'lists'} here</span>}
-                </span>
-                <span className="tile-name">{area.title}</span>
-                <span className="tile-summary">{area.summary}</span>
-              </Link>
-            );
-          })}
-        </section>
-
-        <section className="card today-side" aria-label="Lists in the new onCourse">
-          <h2>Go straight to a list</h2>
-          {AREAS.filter(area => listsIn(area.key).length > 0).map(area => (
-            <div key={area.key} className="side-group">
-              <span className="sign" data-area={area.key} data-number={areaNumber(area.key)} aria-hidden="true" />
-              <ul className="quick-links" aria-label={area.title}>
-                {listsIn(area.key).map(list => <li key={list.key}><Link to={`/list/${list.key}`}>{list.title}</Link></li>)}
-              </ul>
-            </div>
-          ))}
-        </section>
+      <div className="attention-grid" aria-label="What needs attention">
+        {items.map(item => <AttentionCard key={item.key} item={item} />)}
       </div>
+
+      <section className="areas-strip" aria-label="Areas">
+        {AREAS.map(area => (
+          <Link key={area.key} to={`/area/${area.key}`} className="tile tile-small" data-area={area.key}>
+            <span className="tile-number" aria-hidden="true">{areaNumber(area.key)}</span>
+            <span className="tile-name">{area.title}</span>
+          </Link>
+        ))}
+        {open.length === 0 && <p className="muted">Your role does not open any list here yet.</p>}
+      </section>
     </div>
   );
 };

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -99,7 +99,7 @@ describe('wayfinding', () => {
     renderAt('/');
     await screen.findByRole('navigation', { name: 'Main' });
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 401, headers: { 'content-type': 'application/json' } })));
-    await userEvent.click(screen.getByRole('link', { name: 'Programs' }));
+    await userEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Programs' }));
     await userEvent.click(await screen.findByRole('link', { name: 'Classes' }));
     expect(await screen.findByRole('heading', { name: 'Your session has ended' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Sign in to onCourse' }).getAttribute('href')).toBe('/login');

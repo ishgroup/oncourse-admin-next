@@ -33,7 +33,7 @@ describe('program and marketing records', () => {
     open('/list/faculties/1');
     expect(await heading('Health and community')).toBeTruthy();
     expect(status()).toBe('Shown on the website');
-    expect(await text('Courses in this faculty')).toContain('First Aid');
+    expect(await within(await screen.findByRole('region', { name: 'Courses in this faculty' })).findByRole('link', { name: 'First Aid' })).toBeTruthy();
     expect(searches(calls)).toContain('faculty.id == 1');
   });
 
