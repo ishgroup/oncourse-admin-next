@@ -1,4 +1,4 @@
-import type { ContactMoney, ContactRecord, CourseRecord, InvoiceLine, InvoiceRecord } from '../api/records';
+import type { ApplicationRecord, ContactMoney, ContactRecord, CourseRecord, InvoiceLine, InvoiceRecord, PaymentInRecord, SiteRecord } from '../api/records';
 import type { Standing } from './classRules';
 
 /** A contact's name as written on a record: a company by its name, a person by first then last name. */
@@ -58,3 +58,38 @@ export const courseStanding = (course: Pick<CourseRecord, 'status' | 'isVET' | '
   ...(course.isTraineeship ? [{ label: 'Traineeship', tone: 'neutral' as const }] : []),
   ...(course.isVET ? [{ label: 'VET', tone: 'neutral' as const }] : [])
 ];
+
+/**
+ * Where an application stands. A new one is waiting on the college, so it asks for attention; an offer is waiting
+ * on the student.
+ */
+export const applicationStanding = ({ status }: Pick<ApplicationRecord, 'status'>): Standing => {
+  if (status === 'New' || status === 'In progress') return { label: status === 'New' ? 'New, waiting for review' : status, tone: 'attention' };
+  if (status === 'Accepted') return { label: 'Accepted', tone: 'success' };
+  if (status === 'Offered') return { label: 'Offered, waiting for the student', tone: 'neutral' };
+  return { label: status, tone: 'neutral' };
+};
+
+/** Where a payment stands. Only "Success" means the money arrived. */
+export const paymentStanding = ({ status }: Pick<PaymentInRecord, 'status'>): Standing => {
+  if (status === 'Success') return { label: 'Received', tone: 'success' };
+  if (/fail|declin|reject/i.test(status)) return { label: status, tone: 'attention' };
+  return { label: status, tone: 'neutral' };
+};
+
+/** How much of a payment went to invoices, and how much is left over. */
+export const paymentSplit = ({ amount, invoices }: Pick<PaymentInRecord, 'amount' | 'invoices'>): { applied: number; left: number } => {
+  const applied = Math.round(invoices.reduce((sum, invoice) => sum + (invoice.amount ?? 0), 0) * 100) / 100;
+  return { applied, left: Math.round(((amount ?? 0) - applied) * 100) / 100 };
+};
+
+/** What kind of place a site is. */
+export const siteKinds = (site: Pick<SiteRecord, 'isVirtual' | 'isAdministrationCentre' | 'isShownOnWeb'>): Standing[] => [
+  { label: site.isVirtual ? 'Online' : 'In person', tone: 'neutral' },
+  ...(site.isAdministrationCentre ? [{ label: 'Administration centre', tone: 'neutral' as const }] : []),
+  { label: site.isShownOnWeb ? 'Shown on the website' : 'Not on the website', tone: site.isShownOnWeb ? 'success' as const : 'neutral' as const }
+];
+
+/** The seats across a site's rooms. Rooms with no number recorded count as none. */
+export const siteSeats = ({ rooms }: Pick<SiteRecord, 'rooms'>): number =>
+  rooms.reduce((sum, room) => sum + (room.seatedCapacity ?? 0), 0);

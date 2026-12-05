@@ -1,0 +1,206 @@
+import { getApplication, getPaymentIn, getRoom, getSite, getWaitingList, type ApplicationRecord, type PaymentInRecord, type RoomRecord, type SiteRecord, type WaitingListRecord } from '../api/records';
+import { formatMoney } from '../lists/rules';
+import { Day, Fact, RecordFrame, RecordLink, RelatedList, Section, Standing, When } from './kit';
+import { addressLine, applicationStanding, paymentSplit, paymentStanding, siteKinds, siteSeats } from './recordRules';
+
+const ApplicationBody = ({ value }: { value: ApplicationRecord }) => (
+  <>
+    <div className="record-head">
+      <Standing items={[applicationStanding(value)]} />
+    </div>
+    <div className="record-grid">
+      <Section title="Who and what">
+        <dl className="facts facts-one">
+          <Fact label="Student"><RecordLink entity="Contact" id={value.contactId}>{value.studentName}</RecordLink></Fact>
+          <Fact label="Course"><RecordLink entity="Course" id={value.courseId}>{value.courseName}</RecordLink></Fact>
+        </dl>
+      </Section>
+      <Section title="The offer">
+        <dl className="facts">
+          <Fact label="Fee offered">{value.feeOverride === null ? null : formatMoney(value.feeOverride)}</Fact>
+          <Fact label="Enrol by"><Day value={value.enrolBy} /></Fact>
+        </dl>
+        {value.feeOverride === null && <p className="muted">No special fee. The student pays the class fee.</p>}
+      </Section>
+      <Section title="How it was made">
+        <dl className="facts">
+          <Fact label="Applied"><Day value={value.applicationDate} /></Fact>
+          <Fact label="Source">{value.source}</Fact>
+          <Fact label="Created by">{value.createdBy}</Fact>
+        </dl>
+      </Section>
+    </div>
+    {value.reason && <Section title="Reason"><p className="note">{value.reason}</p></Section>}
+  </>
+);
+
+export const ApplicationRecordPage = () => (
+  <RecordFrame<ApplicationRecord> noun="application" load={getApplication} title={record => record.studentName ?? 'Application'}>
+    {value => <ApplicationBody value={value} />}
+  </RecordFrame>
+);
+
+const WaitingListBody = ({ value }: { value: WaitingListRecord }) => (
+  <>
+    <div className="record-grid">
+      <Section title="Who and what">
+        <dl className="facts facts-one">
+          <Fact label="Student"><RecordLink entity="Contact" id={value.contactId}>{value.studentName}</RecordLink></Fact>
+          <Fact label="Course"><RecordLink entity="Course" id={value.courseId}>{value.courseName}</RecordLink></Fact>
+        </dl>
+      </Section>
+      <Section title="The request">
+        <dl className="facts">
+          <Fact label="Places wanted">{value.studentCount}</Fact>
+          <Fact label="Asked"><When value={value.createdOn} /></Fact>
+        </dl>
+      </Section>
+    </div>
+    {value.studentNotes && <Section title="From the student"><p className="note">{value.studentNotes}</p></Section>}
+    {value.privateNotes && <Section title="Staff notes"><p className="note">{value.privateNotes}</p></Section>}
+  </>
+);
+
+export const WaitingListRecordPage = () => (
+  <RecordFrame<WaitingListRecord> noun="waiting list entry" load={getWaitingList} title={record => record.studentName ?? 'Waiting list entry'}>
+    {value => <WaitingListBody value={value} />}
+  </RecordFrame>
+);
+
+const PaymentInBody = ({ value }: { value: PaymentInRecord }) => {
+  const split = paymentSplit(value);
+  return (
+    <>
+      <div className="record-head">
+        <Standing items={[paymentStanding(value)]} />
+      </div>
+      <div className="record-grid">
+        <Section title="Amount">
+          <p className="places-figure"><strong>{formatMoney(value.amount)}</strong> by {value.paymentInType ?? 'an unrecorded method'}</p>
+          {split.left > 0 && <p className="muted">{formatMoney(split.left)} of this is not against an invoice.</p>}
+        </Section>
+        <Section title="Who and when">
+          <dl className="facts">
+            <Fact label="Paid by"><RecordLink entity="Contact" id={value.payerId}>{value.payerName}</RecordLink></Fact>
+            <Fact label="Paid"><Day value={value.datePayed} /></Fact>
+            <Fact label="Source">{value.source}</Fact>
+            <Fact label="Taken by">{value.createdBy}</Fact>
+          </dl>
+        </Section>
+        <Section title="Banking">
+          <dl className="facts">
+            <Fact label="Banked"><Day value={value.dateBanked} /></Fact>
+            <Fact label="Site">{value.administrationCenterName}</Fact>
+            <Fact label="Account">{value.accountInName}</Fact>
+          </dl>
+          {!value.dateBanked && <p className="muted">Not banked yet.</p>}
+        </Section>
+      </div>
+      <Section title="Invoices paid" count={value.invoices.length}>
+        {value.invoices.length === 0 ? <p className="muted">This payment is not against any invoice.</p> : (
+          <div className="roll">
+            <table className="roll-table">
+              <thead><tr><th scope="col">Invoice</th><th scope="col">Due</th><th scope="col" className="figure">Paid here</th><th scope="col" className="figure">Still owing</th></tr></thead>
+              <tbody>
+                {value.invoices.map(invoice => (
+                  <tr key={invoice.id}>
+                    <td><RecordLink entity="AbstractInvoice" id={invoice.id}>Invoice {invoice.invoiceNumber}</RecordLink></td>
+                    <td><Day value={invoice.dateDue} /></td>
+                    <td className="figure">{formatMoney(invoice.amount)}</td>
+                    <td className="figure">{formatMoney(invoice.amountOwing)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Section>
+    </>
+  );
+};
+
+export const PaymentInRecordPage = () => (
+  <RecordFrame<PaymentInRecord> noun="payment" load={getPaymentIn} title={record => `Payment from ${record.payerName ?? 'an unnamed payer'}`}>
+    {value => <PaymentInBody value={value} />}
+  </RecordFrame>
+);
+
+const RoomFacts = ({ room }: { room: RoomRecord }) => (
+  <dl className="facts">
+    <Fact label="Seats">{room.seatedCapacity}</Fact>
+    <Fact label="Online room">{room.virtualRoomUrl}</Fact>
+  </dl>
+);
+
+const SiteBody = ({ value }: { value: SiteRecord }) => {
+  const address = [addressLine(value), value.country?.name].filter(Boolean).join(', ');
+  return (
+    <>
+      <div className="record-head">
+        <Standing items={siteKinds(value)} />
+      </div>
+      <div className="record-grid">
+        <Section title="Where">
+          {address ? <p>{address}</p> : <p className="muted">{value.isVirtual ? 'An online site has no address.' : 'No address is recorded.'}</p>}
+          <dl className="facts">
+            <Fact label="Time zone">{value.timezone}</Fact>
+          </dl>
+        </Section>
+        <Section title="Size">
+          <p className="places-figure"><strong>{siteSeats(value)}</strong> seats in {value.rooms.length} {value.rooms.length === 1 ? 'room' : 'rooms'}</p>
+        </Section>
+      </div>
+      <Section title="Rooms" count={value.rooms.length}>
+        {value.rooms.length === 0 ? <p className="muted">This site has no rooms yet. A class needs a room to be held here.</p> : (
+          <div className="roll">
+            <table className="roll-table">
+              <thead><tr><th scope="col">Room</th><th scope="col" className="figure">Seats</th></tr></thead>
+              <tbody>
+                {value.rooms.map(room => (
+                  <tr key={room.id}>
+                    <td><RecordLink entity="Room" id={room.id}>{room.name}</RecordLink></td>
+                    <td className="figure">{room.seatedCapacity}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Section>
+      {value.drivingDirections && <Section title="Driving"><p className="note">{value.drivingDirections}</p></Section>}
+      {value.publicTransportDirections && <Section title="Public transport"><p className="note">{value.publicTransportDirections}</p></Section>}
+      {value.specialInstructions && <Section title="Special instructions"><p className="note">{value.specialInstructions}</p></Section>}
+      <RelatedList title="Classes held here" entity="CourseClass" search={`room.site.id == ${value.id}`} empty="No classes are held at this site." recordKey={`site/${value.id}`} />
+    </>
+  );
+};
+
+export const SiteRecordPage = () => (
+  <RecordFrame<SiteRecord> noun="site" load={getSite} title={record => record.name}>
+    {value => <SiteBody value={value} />}
+  </RecordFrame>
+);
+
+const RoomBody = ({ value }: { value: RoomRecord }) => (
+  <>
+    <div className="record-grid">
+      <Section title="The room">
+        <RoomFacts room={value} />
+      </Section>
+      <Section title="Where">
+        <dl className="facts facts-one">
+          <Fact label="Site"><RecordLink entity="Site" id={value.siteId}>Open the site</RecordLink></Fact>
+        </dl>
+      </Section>
+    </div>
+    {value.directions && <Section title="Finding the room"><p className="note">{value.directions}</p></Section>}
+    {value.facilities && <Section title="Facilities"><p className="note">{value.facilities}</p></Section>}
+    <RelatedList title="Classes held here" entity="CourseClass" search={`room.id == ${value.id}`} empty="No classes are held in this room." recordKey={`room/${value.id}`} />
+  </>
+);
+
+export const RoomRecordPage = () => (
+  <RecordFrame<RoomRecord> noun="room" load={getRoom} title={record => record.name}>
+    {value => <RoomBody value={value} />}
+  </RecordFrame>
+);

@@ -203,6 +203,29 @@ Checked on Gippsland on 5 December 2026 by reading only: the list answer carries
 sortable flag and its fields to sort by. The save itself was not tried against the real server before the pull
 request, because it changes a person's saved preference; it was built from the server code and its definition.
 
+## 18. Five more records: applications, waiting lists, payments, sites and rooms
+
+Decided 5 December 2026.
+
+Ten record types now open in this client. The five added here are read-only, like the others, and each still has
+its link to the existing screen for editing.
+
+- An application says who it is waiting on. "New" waits on the college, so it asks for attention. "Offered" waits
+  on the student and shows the fee offered and the enrol-by date. A fee of nothing is shown as $0.00, because a
+  fully funded place is an offer in its own right; no special fee at all is said in words.
+- A payment is "Received" only when its status is Success. It shows which invoices it paid, anything left over
+  that is not against an invoice, and whether it has been banked.
+- A site shows its rooms and seats from the site record itself, then the classes held there. A room shows its
+  classes and a way to its site. The room record carries the site's number but not its name, so the link reads
+  "Open the site".
+- Custom fields are not shown yet. The services return them by key, not by the label a person chose, and showing
+  keys would be noise. They need the field definitions read first.
+
+Checked on Gippsland on 5 December 2026 by reading only: the waiting list, payment, site and room services and
+their fields, and the three searches the related lists use (`room.site.id`, `room.id`, and `course.id` on waiting
+lists). The demo has no applications, so the application page is built from the service definition and has not
+been seen against a real record.
+
 ## Open questions
 
 - Can the deployment route `/next/` to a second service for one instance only?

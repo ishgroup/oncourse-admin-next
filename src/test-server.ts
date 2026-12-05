@@ -110,7 +110,7 @@ export const fakeServer = ({ session = 'in', user, denied = [], records = {}, fa
       if (classPath[1] === 'trainingPlan') return json(found.plan ?? []);
       return json(found.record);
     }
-    const onePath = /^\/a\/v1\/list\/entity\/(course|contact|enrolment|invoice)\/(\d+)$/.exec(url);
+    const onePath = /^\/a\/v1\/list\/entity\/(course|contact|enrolment|invoice|application|waitingList|paymentIn|site|room)\/(\d+)$/.exec(url);
     if (onePath && method === 'GET') {
       const found = single[onePath[1] ?? '']?.[onePath[2] ?? ''];
       return found ? json(found) : json({ errorMessage: 'Record with id does not exist.' }, 400);

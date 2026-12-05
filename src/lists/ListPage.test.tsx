@@ -40,14 +40,14 @@ describe('a rebuilt list', () => {
   });
 
   it('opens a record here where its page has been rebuilt, and on the existing screen where it has not', async () => {
-    const sites: FakeList = { columns: [{ title: 'Name', attribute: 'name', visible: true }], rows: [{ id: '7', values: ['Main Campus'] }, { id: '8', values: ['Workshop Annexe'] }] };
-    fakeServer({ records: { CourseClass: classes(2), Site: sites } });
+    const discounts: FakeList = { columns: [{ title: 'Name', attribute: 'name', visible: true }], rows: [{ id: '7', values: ['Early bird'] }, { id: '8', values: ['Concession'] }] };
+    fakeServer({ records: { CourseClass: classes(2), Discount: discounts } });
     const view = open('/list/classes');
     expect((await screen.findByRole('link', { name: 'Barista Basics' })).getAttribute('href')).toBe('/list/classes/200');
     expect(screen.getByRole('link', { name: 'Open in existing onCourse' }).getAttribute('href')).toBe('/class');
     view.unmount();
-    open('/list/sites');
-    expect((await screen.findByRole('link', { name: 'Main Campus' })).getAttribute('href')).toBe('/site/7');
+    open('/list/discounts');
+    expect((await screen.findByRole('link', { name: 'Early bird' })).getAttribute('href')).toBe('/discount/7');
   });
 
   it('moves through pages fifty at a time', async () => {

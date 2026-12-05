@@ -116,6 +116,78 @@ export interface InvoiceRecord {
   paymentPlans: { id: number | null; date: string | null; type: string; successful: boolean | null; amount: number | null; entityName: string | null }[];
 }
 
+export interface ApplicationRecord {
+  id: number;
+  contactId: number | null;
+  studentName: string | null;
+  courseId: number | null;
+  courseName: string | null;
+  applicationDate: string | null;
+  status: string;
+  source: string | null;
+  feeOverride: number | null;
+  enrolBy: string | null;
+  createdBy: string | null;
+  reason: string | null;
+  createdOn: string | null;
+}
+
+export interface WaitingListRecord {
+  id: number;
+  contactId: number | null;
+  studentName: string | null;
+  courseId: number | null;
+  courseName: string | null;
+  studentCount: number | null;
+  studentNotes: string | null;
+  privateNotes: string | null;
+  createdOn: string | null;
+}
+
+export interface PaymentInRecord {
+  id: number;
+  payerId: number | null;
+  payerName: string | null;
+  paymentInType: string | null;
+  status: string;
+  amount: number | null;
+  accountInName: string | null;
+  source: string | null;
+  datePayed: string | null;
+  dateBanked: string | null;
+  createdBy: string | null;
+  administrationCenterName: string | null;
+  invoices: { id: number; dateDue: string | null; invoiceNumber: number | null; amountOwing: number | null; amount: number | null }[];
+}
+
+export interface RoomRecord {
+  id: number;
+  name: string;
+  seatedCapacity: number | null;
+  siteId: number | null;
+  directions: string | null;
+  facilities: string | null;
+  virtualRoomUrl: string | null;
+}
+
+export interface SiteRecord {
+  id: number;
+  name: string;
+  isAdministrationCentre: boolean;
+  isVirtual: boolean;
+  isShownOnWeb: boolean;
+  street: string | null;
+  suburb: string | null;
+  state: string | null;
+  postcode: string | null;
+  country: { name: string | null } | null;
+  timezone: string | null;
+  drivingDirections: string | null;
+  publicTransportDirections: string | null;
+  specialInstructions: string | null;
+  rooms: RoomRecord[];
+}
+
 const one = <T>(entity: string) => (id: string, signal?: AbortSignal) =>
   withRetry(() => apiRequest<T>(`/list/entity/${entity}/${encodeURIComponent(id)}`, { signal }));
 
@@ -123,3 +195,8 @@ export const getCourse = one<CourseRecord>('course');
 export const getContact = one<ContactRecord>('contact');
 export const getEnrolment = one<EnrolmentRecord>('enrolment');
 export const getInvoice = one<InvoiceRecord>('invoice');
+export const getApplication = one<ApplicationRecord>('application');
+export const getWaitingList = one<WaitingListRecord>('waitingList');
+export const getPaymentIn = one<PaymentInRecord>('paymentIn');
+export const getSite = one<SiteRecord>('site');
+export const getRoom = one<RoomRecord>('room');
