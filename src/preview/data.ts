@@ -365,4 +365,17 @@ Object.assign(single, {
   }
 });
 
+// Automation catalogues.
+const cataloguePath = (entity: string) => `/list/plain?entity=${entity}&columns=name,category,automationStatus,shortDescription,keyCode&search=automationStatus%20!%3D%20Hidden&pageSize=1000&sortings=name&ascending=true`;
+const items = (rows: (string | null)[][]) => ({ rows: rows.map((values, index) => ({ id: String(index + 1), values })) });
+Object.assign(gets, {
+  [cataloguePath('Script')]: items([['Class reminder', 'Marketing', 'Enabled', 'Emails students two days before a class starts', 'ish.script.classReminder'], ['Abandoned cart reminder', 'Marketing', 'Not Installed', 'Follows up an enrolment that was started and not finished', 'ish.script.abandonedCart'], ['Riverbend welcome call list', null, 'Enabled', 'Lists new students for a welcome call each Monday', 'riverbend.welcomeCalls']]),
+  [cataloguePath('EmailTemplate')]: items([['Enrolment confirmation', null, 'Enabled', null, 'ish.email.enrolmentConfirmation'], ['Class cancelled', null, 'Enabled', null, 'ish.email.classCancelled'], ['Tax invoice', null, 'Installed but disabled', null, 'ish.email.taxInvoice']]),
+  [cataloguePath('ExportTemplate')]: items([['Class list CSV', 'education', 'Enabled', 'The students in a class, one row each', 'ish.onCourse.classList.csv'], ['Account CSV', 'accounting', 'Enabled', 'A list of accounts', 'ish.onCourse.account.csv']]),
+  [cataloguePath('Import')]: items([['Contacts from CSV', 'contacts', 'Enabled', 'Add or update contacts from a spreadsheet', 'ish.onCourse.import.contact.csv']]),
+  [cataloguePath('Report')]: items([['Class roll', null, 'Enabled', null, 'ish.onCourse.classRoll'], ['Academic transcript', null, 'Enabled', null, 'ish.onCourse.academicTranscript'], ['Certificate', null, 'Enabled', null, 'ish.onCourse.certificate']]),
+  '/list/plain?entity=ReportOverlay&columns=name&pageSize=1000&sortings=name&ascending=true': items([['Riverbend letterhead'], ['Riverbend certificate']]),
+  '/integration': [{ id: 1, name: 'Riverbend accounts', type: 'xero' }, { id: 2, name: 'Riverbend newsletter', type: 'mailchimp' }]
+});
+
 export const PREVIEW_SERVER: FakeServer = { session: 'in', user: { firstName: 'Alex', lastName: 'Nguyen' }, records, classes, single, gets, sessions };

@@ -79,9 +79,23 @@ describe('reference screens', () => {
     expect(within(await screen.findByRole('table', { name: 'Tutor pay rates' })).getAllByRole('row')[1]?.textContent).toBe('TutorLeads the classYes2');
   });
 
+  it('list a catalogue the way the existing client asks for it, leaving out what is hidden', async () => {
+    const path = '/list/plain?entity=Script&columns=name,category,automationStatus,shortDescription,keyCode&search=automationStatus%20!%3D%20Hidden&pageSize=1000&sortings=name&ascending=true';
+    open('/reference/scripts', { gets: { [path]: { rows: [{ id: '4', values: ['Class reminder', 'Marketing', 'Enabled', 'Emails students two days before a class', 'ish.script.classReminder'] }, { id: '9', values: ['Our own nudge', null, 'Installed but disabled', null, 'college.nudge'] }] } } });
+    const rows = within(await screen.findByRole('table', { name: 'Scripts' })).getAllByRole('row');
+    expect(rows[1]?.textContent).toBe('Class reminderMarketingEnabledEmails students two days before a classYes');
+    expect(rows[2]?.textContent).toBe('Our own nudgeNot setInstalled but disabledNot setNo');
+  });
+
+  it('show which systems are connected and nothing of their settings', async () => {
+    open('/reference/integrations', { gets: { '/integration': [{ id: 1, name: 'Our Xero', type: 'xero', verificationCode: 'SECRET-CODE', props: [{ key: 'apiKey', value: 'SECRET-KEY' }] }] } });
+    expect(within(await screen.findByRole('table', { name: 'Integrations' })).getAllByRole('row')[1]?.textContent).toBe('Our Xeroxero');
+    expect(document.body.innerHTML).not.toMatch(/SECRET|apiKey/);
+  });
+
   it('each belong to a function on the menu, and a rate is written as a percentage', () => {
     for (const reference of REFERENCES) expect(FUNCTIONS.some(entry => entry.key === reference.key), reference.key).toBe(true);
-    expect(REFERENCES).toHaveLength(14);
+    expect(REFERENCES).toHaveLength(21);
     expect(percent(0.125)).toBe('12.5%');
   });
 });

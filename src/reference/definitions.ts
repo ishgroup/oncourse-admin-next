@@ -60,6 +60,28 @@ const loadTutorRoles: NonNullable<ReferenceDefinition['load']> = async read => {
   }));
 };
 
+/**
+ * The automation catalogues (scripts, templates, reports) are asked for the way the existing client asks:
+ * a plain list of what is installed or available, leaving out what the college has hidden.
+ */
+const CATALOGUE_COLUMNS = 'name,category,automationStatus,shortDescription,keyCode';
+const catalogue = (entity: string): NonNullable<ReferenceDefinition['load']> => async read => {
+  const answer = await read(`/list/plain?entity=${entity}&columns=${CATALOGUE_COLUMNS}&search=${encodeURIComponent('automationStatus != Hidden')}&pageSize=1000&sortings=name&ascending=true`);
+  return rowsOf(answer).map(row => ({ id: row.id, name: row.values[0], category: row.values[1], status: row.values[2], does: row.values[3], builtIn: (row.values[4] ?? '').startsWith('ish.') }));
+};
+const catalogueColumns = (noun: string): ReferenceColumn[] => [
+  text(noun, 'name'), text('Category', 'category'), text('Status', 'status'), text('What it does', 'does'), { title: 'Supplied with onCourse', value: row => row.builtIn }
+];
+
+/**
+ * Integrations hold the keys and passwords of other systems. Only the name and the kind of each are kept; the
+ * settings the service sends with them are dropped here and never reach the screen.
+ */
+const loadIntegrations: NonNullable<ReferenceDefinition['load']> = async read => {
+  const answer = await read('/integration');
+  return Array.isArray(answer) ? answer.map((item: unknown) => ({ id: (item as Row | null)?.id, name: (item as Row | null)?.name, type: (item as Row | null)?.type })) : [];
+};
+
 export const REFERENCES: readonly ReferenceDefinition[] = [
   { key: 'holidays', path: '/holiday', about: 'Days when the college does not run classes. The timetable warns when a session falls on one.', empty: 'No holidays have been set.',
     columns: [text('Holiday', 'description'), { title: 'From', value: row => day(row.startDate ?? row.startDateTime) }, { title: 'Until', value: row => day(row.endDate ?? row.endDateTime) }, { title: 'Repeats', value: row => row.repeat && row.repeat !== 'none' ? row.repeat : 'No' }] },
@@ -87,7 +109,16 @@ export const REFERENCES: readonly ReferenceDefinition[] = [
   { key: 'subjects', load: loadSubjects, about: 'The subjects courses are grouped under on the website.', empty: 'No subjects have been set.',
     columns: [text('Subject', 'name'), { title: 'Subjects inside', value: row => row.childrenCount ?? count(row.childTags), figure: true }, { title: 'Courses using it', value: row => row.taggedRecordsCount, figure: true }, text('Visibility', 'status')] },
   { key: 'tutorPayRates', load: loadTutorRoles, about: 'The roles a tutor can hold on a class. Each role can carry its own pay rates.', empty: 'No tutor roles have been set.',
-    columns: [text('Role', 'name'), text('Description', 'description'), text('In use', 'active'), { title: 'Pay rates set', value: row => row.rates, figure: true }] }
+    columns: [text('Role', 'name'), text('Description', 'description'), text('In use', 'active'), { title: 'Pay rates set', value: row => row.rates, figure: true }] },
+  { key: 'scripts', load: catalogue('Script'), about: 'Scripts that run on a schedule or when something happens, such as sending a reminder before a class.', empty: 'No scripts are installed.', columns: catalogueColumns('Script') },
+  { key: 'messageTemplates', load: catalogue('EmailTemplate'), about: 'The wording of the emails and text messages onCourse sends.', empty: 'No message templates are installed.', columns: catalogueColumns('Template') },
+  { key: 'exportTemplates', load: catalogue('ExportTemplate'), about: 'The formats a list can be exported in.', empty: 'No export templates are installed.', columns: catalogueColumns('Export') },
+  { key: 'importTemplates', load: catalogue('Import'), about: 'The formats records can be imported from.', empty: 'No import templates are installed.', columns: catalogueColumns('Import') },
+  { key: 'PDFreports', load: catalogue('Report'), about: 'The printable reports that can be run from a list.', empty: 'No reports are installed.', columns: catalogueColumns('Report') },
+  { key: 'PDFbackgrounds', load: async read => rowsOf(await read('/list/plain?entity=ReportOverlay&columns=name&pageSize=1000&sortings=name&ascending=true')).map(row => ({ id: row.id, name: row.values[0] })),
+    about: 'The page backgrounds, such as letterhead, that a report can be printed on.', empty: 'No report backgrounds have been added.', columns: [text('Background', 'name')] },
+  { key: 'integrations', load: loadIntegrations, about: 'The other systems this college has connected to onCourse. Their settings are kept in the existing screen and are not shown here.', empty: 'No other systems are connected.',
+    columns: [text('Name', 'name'), text('System', 'type')] }
 ];
 
 export const referenceByKey = (key: string): ReferenceDefinition | undefined => REFERENCES.find(item => item.key === key);
