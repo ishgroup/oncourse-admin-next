@@ -265,7 +265,9 @@ const CertificateBody = ({ loaded }: { loaded: CertificateRecord }) => {
       </div>
       <RelatedList title="Units on this certificate" entity="Outcome" search={`certificateOutcomes.certificate.id == ${value.id}`} empty="No unit is listed on this certificate." recordKey={`certificate/${value.id}`} known={[value.studentName]} peek={id => <OutcomePeek id={id} />} />
       <Section title="Checking it is genuine">
-        {safeWebAddress(value.portalLink)
+        {value.revokedOn
+          ? <p className="muted">This certificate is revoked. Its verification page no longer confirms it.</p>
+          : safeWebAddress(value.portalLink)
           ? <p>Anyone given this address can confirm the certificate: <a href={safeWebAddress(value.portalLink)} rel="noreferrer" target="_blank">Open the verification page</a></p>
           : <p className="muted">This certificate has no verification page yet. One is made when it is printed.</p>}
       </Section>

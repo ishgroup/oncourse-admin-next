@@ -248,6 +248,7 @@ describe('revoking a certificate', () => {
     expect(sent(calls).map(call => call.body)).toEqual([{ ids: [9], revokeReason: 'Issued in error' }]);
     expect(screen.getByRole('list', { name: 'Status' }).textContent).toBe('Revoked');
     expect(await text('Staff notes')).toContain('Issued in error');
+    expect(await text('Checking it is genuine')).toContain('no longer confirms it');
     // Once revoked there is nothing left to revoke.
     expect(screen.queryByRole('button', { name: 'Revoke this certificate' })).toBeNull();
   });
