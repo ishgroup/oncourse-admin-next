@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { LISTS } from '../lists/definitions';
 import { areaNumber, FUNCTIONS, type Area } from '../registry';
 import { useSession } from '../session/SessionContext';
+import { REFERENCES } from '../reference/definitions';
 import { useCameFrom } from './origin';
 
 interface Props {
@@ -21,6 +22,8 @@ interface Props {
  */
 export const Band = ({ area, title, currentList, within, action }: Props) => {
   const { canOpen } = useSession();
+  // The reference tables of this area follow its lists in the row of tabs.
+  const references = FUNCTIONS.filter(entry => entry.area === area.key && canOpen(entry) && REFERENCES.some(item => item.key === entry.key));
   const cameFrom = useCameFrom();
   const lists = LISTS.filter(list => FUNCTIONS.some(entry => entry.key === list.key && entry.area === area.key && canOpen(entry)));
   // The tabs stay on one row and scroll sideways when there are many, so the open one is brought into view.
@@ -50,6 +53,9 @@ export const Band = ({ area, title, currentList, within, action }: Props) => {
         <Link className="band-tab" to={`/area/${area.key}`} aria-current={currentList ? undefined : 'page'}>All of {area.title}</Link>
         {lists.map(list => (
           <Link key={list.key} className="band-tab" to={`/list/${list.key}`} aria-current={list.key === currentList ? 'page' : undefined}>{list.title}</Link>
+        ))}
+        {references.map(entry => (
+          <Link key={entry.key} className="band-tab" to={`/reference/${entry.key}`} aria-current={entry.key === currentList ? 'page' : undefined}>{entry.title}</Link>
         ))}
       </nav>
     </header>

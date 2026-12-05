@@ -381,6 +381,34 @@ Checked on Gippsland on 5 December 2026 against sample certificate 2: an empty r
 nothing; a reason revoked it and was written to the staff notes; a second attempt was refused. Sample
 certificate 2 is now revoked on the demo and stays that way as an example.
 
+## 27. Reference screens, and what is left
+
+Ten functions that are not lists of records are now screens here, read only: holidays, payment types, tax types,
+concession types, funding contracts, contact relation types, sellable item relation types, custom fields, data
+collection forms and data collection rules. One page draws all ten from a short definition each, the way one page
+draws every list. They appear in their area, in its tabs and in search, marked "New screen".
+
+- Each is one read of a service the existing client already uses. Yes and No are written as words, a tax rate as
+  a percentage, and an account as a link to its record.
+- A table that cannot be loaded says so. It is never shown as empty.
+- The audit log is now a list like the others.
+
+All ten services were read on Gippsland on 5 December 2026.
+
+What still opens the existing screen, and why it is not a quick job:
+
+| Function | What it is |
+|---|---|
+| Checkout (Quick Enrol) | The enrolment and payment flow. Takes money. The largest single piece of work left. |
+| Timetable | A calendar of sessions across all classes. |
+| Deposit banking, Process payment plans, Finalise period | Finance operations that change the books. |
+| Export AVETMISS 8 | A reporting run with its own validation. |
+| Security, Preferences | Users, roles, sign-in rules and college-wide settings. |
+| Automation, Scripts, Message templates, Integrations, export, import and report templates | The automation area. Integrations hold credentials. |
+| Tags, Checklists, Subjects, Tutor pay rates | Reference screens whose services need more than one read. |
+| Documents and Student feedback records | The demo has no records of either to check against. |
+| Change my password, Website setup, Documentation, Release notes, Send support request | Stay where they are: sign-in is the server's, and the rest are other websites. |
+
 ## Open questions
 
 - Can the deployment route `/next/` to a second service for one instance only?

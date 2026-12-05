@@ -1,5 +1,5 @@
 import { Navigate, useParams } from 'react-router-dom';
-import { listForFunction } from '../lists/definitions';
+import { addressHere } from '../shell/here';
 import { areaByKey, functionsIn } from '../registry';
 import { useSession } from '../session/SessionContext';
 import { Band } from '../shell/Band';
@@ -11,8 +11,8 @@ export const AreaPage = () => {
   const area = areaByKey(areaKey);
   if (!area) return <Navigate to="/areas" replace />;
   const entries = functionsIn(area.key).filter(canOpen);
-  const here = entries.filter(entry => listForFunction(entry.key));
-  const existing = entries.filter(entry => !listForFunction(entry.key));
+  const here = entries.filter(entry => addressHere(entry.key));
+  const existing = entries.filter(entry => !addressHere(entry.key));
 
   return (
     <>

@@ -23,6 +23,7 @@ const SEARCH: Readonly<Record<string, { fields: readonly string[]; hint: string 
   WaitingList: { fields: ['student.contact.firstName', 'student.contact.lastName', 'course.name', 'course.code'], hint: 'student name, course name or course code' },
   Contact: { fields: ['firstName', 'lastName', 'email'], hint: 'first name, last name or email' },
   Document: { fields: ['name'], hint: 'document name' },
+  Audit: { fields: [], hint: '' },
   Message: { fields: ['emailSubject', 'contact.firstName', 'contact.lastName'], hint: 'subject or recipient name' },
   Site: { fields: ['name', 'suburb', 'postcode'], hint: 'site name, suburb or postcode' },
   Room: { fields: ['name', 'site.name'], hint: 'room or site name' },

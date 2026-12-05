@@ -1,0 +1,73 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../App';
+import { FUNCTIONS } from '../registry';
+import { fakeServer } from '../test-server';
+import { percent, REFERENCES } from './definitions';
+
+afterEach(() => { vi.unstubAllGlobals(); });
+
+const gets = {
+  '/preference/tax': [{ id: 1, code: 'GST', description: 'Australian GST', rate: 0.1, gst: true, payableAccountId: 3, receivableAccountId: 6 }, { id: 2, code: 'N', description: 'GST exempt', rate: 0, gst: false, payableAccountId: 3, receivableAccountId: 6 }],
+  '/preference/payment/type': [{ id: 2, name: 'Cheque', type: 'Cheque', active: true, bankedAuto: false, reconcilable: true, accountId: 1 }],
+  '/datacollection/form': [{ id: 5, name: 'Accredited enrolment', type: 'Enrolment', fields: [{}], headings: [{ name: 'About you', fields: [{}, {}] }, { name: 'Study', fields: [{}] }] }],
+  '/holiday': []
+};
+const open = (path: string, more: object = {}) => { const calls = fakeServer({ gets, ...more }); render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>); return calls; };
+
+describe('reference screens', () => {
+  it('show a table to read, in words, with the way to the screen that edits it', async () => {
+    open('/reference/taxTypes');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tax types' })).toBeTruthy();
+    const table = within(await screen.findByRole('table', { name: 'Tax types' }));
+    expect(table.getAllByRole('row')[1]?.textContent).toBe('GSTAustralian GST10%YesOpen the accountOpen the account');
+    expect(table.getAllByRole('row')[2]?.textContent).toContain('0%No');
+    expect(screen.getByRole('link', { name: 'Edit in existing onCourse' }).getAttribute('href')).toBe('/preferences/taxTypes');
+    expect(screen.getByText(/2 rows. Shown here to read./)).toBeTruthy();
+  });
+
+  it('link an account to its record and count the questions on a form', async () => {
+    const first = open('/reference/paymentTypes');
+    expect((await screen.findByRole('link', { name: 'Open the account' })).getAttribute('href')).toBe('/list/accounts/1');
+    first; vi.unstubAllGlobals();
+  });
+
+  it('count every question on a form, under its headings and outside them', async () => {
+    open('/reference/dataCollectionForms');
+    expect(within(await screen.findByRole('table', { name: 'Data collection forms' })).getAllByRole('row')[1]?.textContent).toBe('Accredited enrolmentEnrolment4');
+  });
+
+  it('say so when a table is empty, and when it cannot be loaded', async () => {
+    const view = open('/reference/holidays');
+    expect(await screen.findByText('No holidays have been set.')).toBeTruthy();
+    view; vi.unstubAllGlobals();
+  });
+
+  it('say a table could not be loaded rather than show it empty', async () => {
+    open('/reference/concessionTypes');
+    expect((await screen.findByRole('alert')).textContent).toContain('Concession types could not be loaded.');
+  });
+
+  it('send an unknown reference screen to All areas', async () => {
+    open('/reference/nothing');
+    expect(await screen.findByRole('heading', { name: 'All areas' })).toBeTruthy();
+  });
+
+  it('are reached from their area and from its tabs, marked as new screens', async () => {
+    open('/area/finance');
+    const link = await screen.findByRole('link', { name: /^Tax types\s*New screen$/ });
+    expect(link.getAttribute('href')).toBe('/reference/taxTypes');
+    await userEvent.click(link);
+    const tabs = within(await screen.findByRole('navigation', { name: 'In Finance' }));
+    expect(tabs.getByRole('link', { name: 'Tax types' }).getAttribute('aria-current')).toBe('page');
+    expect(tabs.getByRole('link', { name: 'Payment types' }).getAttribute('href')).toBe('/reference/paymentTypes');
+  });
+
+  it('each belong to a function on the menu, and a rate is written as a percentage', () => {
+    for (const reference of REFERENCES) expect(FUNCTIONS.some(entry => entry.key === reference.key), reference.key).toBe(true);
+    expect(REFERENCES).toHaveLength(10);
+    expect(percent(0.125)).toBe('12.5%');
+  });
+});

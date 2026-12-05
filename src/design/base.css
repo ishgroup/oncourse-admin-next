@@ -189,6 +189,8 @@ a { color: var(--primary-on-tint); }
 .plain-list a { font-weight: 600; text-decoration: none; }
 .plain-list a:hover { text-decoration: underline; }
 .nowrap { white-space: nowrap; }
+.reference-roll { max-height: none; min-height: 0; }
+.reference-name { font-weight: 600; }
 /* A change that is saved to onCourse: plainly a form, with its consequence said beside the button. */
 .result-form { display: grid; gap: 12px; max-width: 560px; padding: 16px; border: 1px solid var(--control-border); border-radius: var(--radius-control); background: var(--ground); }
 .result-form label { font-weight: 600; }

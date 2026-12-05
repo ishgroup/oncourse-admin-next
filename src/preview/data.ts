@@ -325,4 +325,19 @@ invoiceList.selects = {
 };
 (records.AssessmentSubmission as FakeList).selects = { 'markedOn is null': SUBMITTERS.map((_, index) => String(index + 1)).slice(4), 'markedOn not is null': SUBMITTERS.map((_, index) => String(index + 1)).slice(0, 4) };
 
-export const PREVIEW_SERVER: FakeServer = { session: 'in', user: { firstName: 'Alex', lastName: 'Nguyen' }, records, classes, single };
+
+// Reference tables, read whole.
+const gets: NonNullable<FakeServer['gets']> = {
+  '/holiday': [{ id: '1', description: 'Summer closure', startDate: '2026-12-21', endDate: '2027-01-08', repeat: 'year' }, { id: '2', description: 'Riverbend show day', startDate: '2027-03-12', endDate: '2027-03-12', repeat: 'none' }],
+  '/preference/payment/type': [['Cash', 'Other', false, 1], ['Credit card', 'Credit card', true, 1], ['EFTPOS', 'EFTPOS', true, 1], ['Cheque', 'Cheque', false, 1]].map(([name, type, auto, account], index) => ({ id: index + 1, name, type, active: true, bankedAuto: auto, reconcilable: true, accountId: account })),
+  '/preference/tax': [{ id: 1, code: 'GST', description: 'Australian GST', rate: 0.1, gst: true, payableAccountId: 4, receivableAccountId: 4 }, { id: 2, code: 'N', description: 'GST exempt', rate: 0, gst: false, payableAccountId: 4, receivableAccountId: 4 }],
+  '/preference/concession/type': [{ id: 1, name: 'Health care card', requireNumber: true, requireExpary: true, allowOnWeb: true }, { id: 2, name: 'Seniors card', requireNumber: true, requireExpary: false, allowOnWeb: true }, { id: 3, name: 'Student', requireNumber: false, requireExpary: false, allowOnWeb: true }],
+  '/preference/fundingcontract': [{ id: 1, name: 'Fee for service', flavour: 'NCVER (Standard AVETMISS)', active: true }, { id: 2, name: 'State funded', flavour: 'Skills Victoria', active: true }],
+  '/preference/contact/relation/type': [{ id: 1, relationName: 'Employer', reverseRelationName: 'Staff', portalAccess: false, systemType: false }, { id: 2, relationName: 'Parent or guardian', reverseRelationName: 'Child', portalAccess: true, systemType: true }],
+  '/preference/entity/relation/type': [{ id: 1, name: 'Level progression', fromName: 'previous', toName: 'next', shoppingCart: 'Suggestion', isShownOnWeb: true, description: 'Courses at other levels of the same subject.' }],
+  '/preference/field/type': [{ id: 1, name: 'Dietary needs', entityType: 'Enrolment', dataType: 'Text', fieldKey: 'dietaryNeeds', mandatory: false }, { id: 2, name: 'How did you hear about us', entityType: 'Contact', dataType: 'List', fieldKey: 'heardAboutUs', mandatory: false }],
+  '/datacollection/form': [{ id: 1, name: 'Short course enrolment', type: 'Enrolment', fields: [], headings: [{ name: 'About you', fields: [{}, {}, {}] }] }, { id: 2, name: 'Accredited course enrolment', type: 'Enrolment', fields: [], headings: [{ name: 'About you', fields: [{}, {}, {}, {}] }, { name: 'Your study', fields: [{}, {}, {}, {}, {}, {}] }] }, { id: 3, name: 'Class feedback', type: 'Survey', fields: [{}, {}], headings: [] }],
+  '/datacollection/rule': [{ id: 1, name: 'Short course', enrolmentFormName: 'Short course enrolment', applicationFormName: null, waitingListFormName: null }, { id: 2, name: 'Accredited course', enrolmentFormName: 'Accredited course enrolment', applicationFormName: 'Accredited course enrolment', waitingListFormName: null }]
+};
+
+export const PREVIEW_SERVER: FakeServer = { session: 'in', user: { firstName: 'Alex', lastName: 'Nguyen' }, records, classes, single, gets };
