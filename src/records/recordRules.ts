@@ -1,4 +1,4 @@
-import type { ApplicationRecord, ContactMoney, ContactRecord, CourseRecord, InvoiceLine, InvoiceRecord, PaymentInRecord, SiteRecord } from '../api/records';
+import type { ApplicationRecord, BankingRecord, ContactMoney, ContactRecord, CourseRecord, InvoiceLine, InvoiceRecord, OutcomeRecord, PaymentInRecord, SiteRecord } from '../api/records';
 import type { Standing } from './classRules';
 
 /** A contact's name as written on a record: a company by its name, a person by first then last name. */
@@ -93,3 +93,28 @@ export const siteKinds = (site: Pick<SiteRecord, 'isVirtual' | 'isAdministration
 /** The seats across a site's rooms. Rooms with no number recorded count as none. */
 export const siteSeats = ({ rooms }: Pick<SiteRecord, 'rooms'>): number =>
   rooms.reduce((sum, room) => sum + (room.seatedCapacity ?? 0), 0);
+
+/** Where an outcome stands. "Not set" means nobody has marked it, which is not a failure. */
+export const outcomeStanding = ({ status }: Pick<OutcomeRecord, 'status'>): Standing => {
+  const text = status ?? 'Not set';
+  if (/^not set$/i.test(text)) return { label: 'Not marked yet', tone: 'neutral' };
+  if (/not yet competent|not achieved|fail|did not start|not completed/i.test(text)) return { label: text, tone: 'attention' };
+  if (/competen|pass|satisfactor|achieved|granted/i.test(text)) return { label: text, tone: 'success' };
+  return { label: text, tone: 'neutral' };
+};
+
+/** What an outcome is for: a unit by its code and title, or the class as a whole. */
+export const outcomeTitle = ({ moduleCode, moduleName }: Pick<OutcomeRecord, 'moduleCode' | 'moduleName'>): string =>
+  [moduleCode, moduleName].filter(Boolean).join(' ') || 'Outcome for the whole class';
+
+/** A banking deposit's total, and how much of it has been checked against the bank. */
+export const bankingTotals = ({ payments }: Pick<BankingRecord, 'payments'>): { total: number; reconciled: number; count: number } => {
+  const sum = (items: typeof payments) => Math.round(items.reduce((total, payment) => total + (payment.amount ?? 0), 0) * 100) / 100;
+  return { total: sum(payments), reconciled: sum(payments.filter(payment => payment.reconciled)), count: payments.length };
+};
+
+/** An account type as a word: the service sends it in lower case. */
+export const accountKind = (type: string | null): string => {
+  const text = (type ?? '').trim();
+  return text ? text.charAt(0).toUpperCase() + text.slice(1).toLowerCase() : 'Account';
+};

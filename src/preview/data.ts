@@ -215,4 +215,45 @@ const single: NonNullable<FakeServer['single']> = {
   }
 };
 
+// Training and finance records for the preview.
+const VET_ENROLMENTS = ENROLMENTS.filter(row => row.item.course.vet);
+const unitOf = (course: typeof COURSES[number]) => course.code === 'FA' ? { id: 3, code: 'HLTAID011', title: 'Provide First Aid' } : { id: 2, code: 'CHCCOM005', title: 'Communicate and work in health or community services' };
+const outcomeStatus = (row: PreviewEnrolment) => held(row.item) ? (row.id % 5 === 0 ? 'Competency not achieved/fail (30)' : 'Competency achieved/pass (20)') : 'Not set';
+const outcomeList: FakeList = {
+  columns: [text('Student', 'enrolment.student.contact.fullName'), text('Unit', 'module.nationalCode'), text('Title', 'module.title'), text('Status', 'status'), text('Ends', 'endDate', { type: 'Date' })],
+  rows: VET_ENROLMENTS.map(row => ({ id: String(4000 + row.id), values: [row.person.name, unitOf(row.item.course).code, unitOf(row.item.course).title, outcomeStatus(row), classEnd(row.item).slice(0, 10)], refs: { 'module.id': String(unitOf(row.item.course).id), 'enrolment.id': String(row.id) } }))
+};
+const ACCOUNTS = [{ id: 1, code: '11100', name: 'Deposited funds', type: 'asset' }, { id: 2, code: '11500', name: 'Trade debtors', type: 'asset' }, { id: 3, code: '41000', name: 'Student enrolments', type: 'income' }, { id: 4, code: '21000', name: 'GST', type: 'liability' }];
+const accountList: FakeList = { columns: [text('Code', 'accountCode'), text('Description', 'description'), text('Type', 'type'), text('Enabled', 'isEnabled', { type: 'Boolean' })], rows: ACCOUNTS.map(account => ({ id: String(account.id), values: [account.code, account.name, account.type, 'true'] })) };
+const transactionList: FakeList = {
+  columns: [text('Date', 'transactionDate', { type: 'Date' }), text('Account', 'account.accountCode'), text('Description', 'account.description'), text('Amount', 'amount', { type: 'Money' })],
+  rows: PAYMENTS.slice(0, 24).flatMap(({ id, row }) => [1, 2].map(account => ({ id: String(id * 10 + account), values: [at(row.item.start, 10, -19 - (row.id % 9)).slice(0, 10), ACCOUNTS[account - 1]!.code, ACCOUNTS[account - 1]!.name, String(account === 1 ? row.item.course.fee : -row.item.course.fee)], refs: { 'account.id': String(account) } })))
+};
+const BANKED = PAYMENTS.filter(({ id }) => id % 2 === 0).slice(0, 8);
+const bankingList: FakeList = { columns: [text('Settled', 'settlementDate', { type: 'Date' }), text('Site', 'adminSite.name'), text('Reconciled', 'reconciledStatus', { sortable: false }), text('Total', 'total', { type: 'Money', sortable: false })], rows: [{ id: '1', values: ['2026-12-01', SITE.name, 'Partially', String(BANKED.reduce((sum, { row }) => sum + row.item.course.fee, 0))] }] };
+const messageList: FakeList = { columns: [text('Subject', 'emailSubject'), text('To', 'contact.fullName'), text('Created', 'createdOn', { type: 'Datetime' })], rows: PEOPLE.slice(0, 6).map((person, index) => ({ id: String(index + 1), values: ['Your class starts soon', person.name, at('2026-12-01', 9, index)] })) };
+const SALES = [PEOPLE[0]!, PEOPLE[4]!, PEOPLE[7]!];
+Object.assign(records, {
+  Outcome: outcomeList, Account: accountList, AccountTransaction: transactionList, Banking: bankingList, Message: messageList,
+  Qualification: { columns: [text('Code', 'nationalCode'), text('Title', 'title'), text('Level', 'level')], rows: [{ id: '1', values: ['CHC33021', 'Certificate III in Individual Support', 'Certificate III'] }] },
+  Module: { columns: [text('Code', 'nationalCode'), text('Title', 'title')], rows: [{ id: '2', values: ['CHCCOM005', 'Communicate and work in health or community services'] }, { id: '3', values: ['HLTAID011', 'Provide First Aid'] }] },
+  VoucherProduct: { columns: [text('Name', 'name'), text('SKU', 'sku'), text('Price', 'priceExTax', { type: 'Money' }), text('Sold', 'soldVouchersCount', { sortable: false })], rows: [{ id: '1', values: ['Gift voucher $50', 'GV50', '50', String(SALES.length)] }] },
+  ProductItem: { columns: [text('Item', 'product.name'), text('Bought by', 'contact.fullName'), text('Bought', 'createdOn', { type: 'Date' }), text('Status', 'displayStatus')], rows: SALES.map((person, index) => ({ id: String(index + 1), values: ['Gift voucher $50', person.name, '2026-11-26', 'Active'], refs: { 'product.id': '1' } })) },
+  CorporatePass: { columns: [text('Contact', 'contact.fullName'), text('Expires', 'expiryDate', { type: 'Date' })], rows: [{ id: '1', values: [COMPANY.name, null] }] },
+  PaymentOut: { columns: [text('Payee', 'payee.fullName'), text('Method', 'paymentMethod.name'), text('Status', 'status'), text('Amount', 'amount', { type: 'Money' })], rows: [{ id: '1', values: [PEOPLE[1]!.name, 'Credit card', 'Success', '95'] }] }
+} satisfies Record<string, FakeList>);
+Object.assign(single, {
+  outcome: Object.fromEntries(VET_ENROLMENTS.map(row => [String(4000 + row.id), { id: 4000 + row.id, contactId: row.person.id, enrolmentId: row.id, studentName: row.person.name, moduleCode: unitOf(row.item.course).code, moduleName: unitOf(row.item.course).title, startDate: row.item.start, endDate: classEnd(row.item).slice(0, 10), reportableHours: row.item.course.hours, deliveryMode: 'Classroom', fundingSource: 'State - specific', status: outcomeStatus(row), progression: held(row.item) ? { futureTimetable: 0, notMarked: 0, absent: 0, attended: row.item.weeks } : { futureTimetable: row.item.weeks, notMarked: 0, absent: 0, attended: 0 }, isPriorLearning: false, hasCertificate: held(row.item) && row.id % 5 !== 0 }])),
+  account: Object.fromEntries(ACCOUNTS.map(account => [String(account.id), { id: account.id, accountCode: account.code, description: account.name, isEnabled: true, type: account.type, isDefaultAccount: account.id < 3 }])),
+  accountTransaction: Object.fromEntries(PAYMENTS.slice(0, 24).flatMap(({ id, row }) => [1, 2].map(account => [String(id * 10 + account), { id: id * 10 + account, fromAccount: account, toAccount: account === 1 ? 2 : 1, amount: row.item.course.fee, transactionDate: at(row.item.start, 10, -19 - (row.id % 9)).slice(0, 10) }]))),
+  banking: { '1': { id: 1, settlementDate: '2026-12-01', adminSite: SITE.name, createdBy: 'Alex Nguyen', reconciledStatus: 'Partially', payments: BANKED.map(({ id, row }, index) => ({ id, contactId: row.person.id, contactName: row.person.name, paymentTypeName: 'Payment in', paymentMethodName: id % 5 === 0 ? 'EFTPOS' : 'Credit card', amount: row.item.course.fee, paymentDate: '2026-11-30', reconciled: index < 5 })) } },
+  message: Object.fromEntries(PEOPLE.slice(0, 6).map((person, index) => [String(index + 1), { id: index + 1, contactId: person.id, sentToContactFullname: person.name, subject: 'Your class starts soon', message: `Hi ${person.first},\n\nYour class starts next week. Bring closed shoes and an apron.\n\nRiverbend Community College`, sms: null, postDescription: null, createdOn: at('2026-12-01', 9, index) }])),
+  qualification: { '1': { id: 1, type: 'Qualification', nationalCode: 'CHC33021', qualLevel: 'Certificate III', title: 'Certificate III in Individual Support', isOffered: true, fieldOfEducation: '0905', anzsco: '423111', nominalHours: 630 } },
+  module: { '2': { id: 2, type: 'Unit of competency', nationalCode: 'CHCCOM005', title: 'Communicate and work in health or community services', isOffered: true, fieldOfEducation: '1203', nominalHours: 30, creditPoints: null }, '3': { id: 3, type: 'Unit of competency', nationalCode: 'HLTAID011', title: 'Provide First Aid', isOffered: true, fieldOfEducation: '0699', nominalHours: 18, creditPoints: null } },
+  voucherProduct: { '1': { id: 1, name: 'Gift voucher $50', code: 'GV50', feeExTax: 50, value: 50, expiryDays: 365, maxCoursesRedemption: null, status: 'Can be purchased in office & online', description: 'A gift voucher that can be used for any class.', soldVouchersCount: SALES.length, courses: [] } },
+  sales: Object.fromEntries(SALES.map((person, index) => [String(index + 1), { id: index + 1, productId: 1, productType: 'Voucher', productName: 'Gift voucher $50', purchasedById: person.id, purchasedByName: person.name, purchasedOn: '2026-11-26', expiresOn: '2027-11-26', purchasePrice: 50, status: 'Active', valueRemaining: index === 0 ? '$20.00' : '$50.00', payments: [{ id: index + 1, createdOn: at('2026-11-26', 11), source: 'office', invoiceNo: 900 + index, amount: 50 }] }])),
+  corporatepass: { '1': { id: 1, contactId: COMPANY.id, contactFullName: COMPANY.name, expiryDate: null, invoiceEmail: 'accounts@example.test', paymentType: 'Invoice', linkedSalables: [{ id: 203, name: 'First Aid', code: 'FA-14', active: true, type: 'Class' }, { id: 204, name: 'First Aid', code: 'FA-15', active: true, type: 'Class' }] } },
+  paymentOut: { '1': { id: 1, payeeId: PEOPLE[1]!.id, payeeName: PEOPLE[1]!.name, type: 'Credit card', status: 'Success', amount: 95, datePayed: '2026-12-02', dateBanked: null, createdBy: 'Alex Nguyen', privateNotes: 'Excel Essentials was cancelled.', invoices: [] } }
+});
+
 export const PREVIEW_SERVER: FakeServer = { session: 'in', user: { firstName: 'Alex', lastName: 'Nguyen' }, records, classes, single };

@@ -3,6 +3,7 @@ import { Navigate, useParams } from 'react-router-dom';
 import { listByKey } from '../lists/definitions';
 import { ClassRecordPage } from './ClassRecordPage';
 import { ApplicationRecordPage, PaymentInRecordPage, RoomRecordPage, SiteRecordPage, WaitingListRecordPage } from './MoreRecordPages';
+import { AccountRecordPage, AccountTransactionRecordPage, BankingRecordPage, CorporatePassRecordPage, MessageRecordPage, ModuleRecordPage, OutcomeRecordPage, PaymentOutRecordPage, QualificationRecordPage, SaleRecordPage, VoucherProductRecordPage } from './TrainingFinancePages';
 import { ContactRecordPage, CourseRecordPage, EnrolmentRecordPage, InvoiceRecordPage } from './OtherRecordPages';
 
 /** The page for one record, by record type. Keep in step with RECORDS_HERE in lists/definitions.ts. */
@@ -16,7 +17,18 @@ export const RECORD_PAGES: Readonly<Record<string, () => ReactElement>> = {
   WaitingList: WaitingListRecordPage,
   PaymentIn: PaymentInRecordPage,
   Site: SiteRecordPage,
-  Room: RoomRecordPage
+  Room: RoomRecordPage,
+  Qualification: QualificationRecordPage,
+  Module: ModuleRecordPage,
+  Message: MessageRecordPage,
+  Outcome: OutcomeRecordPage,
+  PaymentOut: PaymentOutRecordPage,
+  Banking: BankingRecordPage,
+  Account: AccountRecordPage,
+  AccountTransaction: AccountTransactionRecordPage,
+  CorporatePass: CorporatePassRecordPage,
+  VoucherProduct: VoucherProductRecordPage,
+  ProductItem: SaleRecordPage
 };
 
 export const RecordRoute = () => {

@@ -151,6 +151,7 @@ a { color: var(--primary-on-tint); }
 .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; margin: 0; }
 .facts-one { grid-template-columns: minmax(0, 1fr); }
 .note { white-space: pre-wrap; max-width: 70ch; }
+.plain-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .record-head .muted a { color: inherit; }
 .fact dt { font-size: 13px; color: var(--muted); }
 .fact dd { margin: 0; font-weight: 500; font-variant-numeric: tabular-nums; }
