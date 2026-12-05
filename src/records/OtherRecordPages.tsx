@@ -82,8 +82,8 @@ const ContactBody = ({ value, id }: { value: ContactRecord; id: string }) => {
           {owing > 0 && <p className="mark mark-attention">Has an amount outstanding</p>}
         </Section>
       </div>
-      {value.student && <RelatedList title="Enrolments" entity="Enrolment" search={`student.contact.id == ${value.id}`} empty="No enrolments." linkAttribute="courseClass.course.name" recordKey={id} />}
-      <RelatedList title="Invoices" entity="AbstractInvoice" search={`contact.id == ${value.id}`} empty="No invoices." linkAttribute="invoiceNumber" recordKey={id} />
+      {value.student && <RelatedList title="Enrolments" entity="Enrolment" search={`student.contact.id == ${value.id}`} empty="No enrolments." linkAttribute="courseClass.course.name" recordKey={id} known={[contactName(value)]} />}
+      <RelatedList title="Invoices" entity="AbstractInvoice" search={`contact.id == ${value.id}`} empty="No invoices." linkAttribute="invoiceNumber" recordKey={id} known={[contactName(value)]} />
     </>
   );
 };

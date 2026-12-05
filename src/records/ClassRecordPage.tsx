@@ -63,7 +63,7 @@ const ClassBody = ({ value, id }: { value: ClassRecord; id: string }) => {
         </Section>
       </div>
 
-      <RelatedList title="Enrolments" entity="Enrolment" search={`courseClass.id == ${value.id}`} empty="Nobody has enrolled in this class yet." linkAttribute="student.contact.fullName" recordKey={id} />
+      <RelatedList title="Enrolments" entity="Enrolment" search={`courseClass.id == ${value.id}`} empty="Nobody has enrolled in this class yet." linkAttribute="student.contact.fullName" recordKey={id} known={[classCode(value), value.courseName]} />
 
       <Section title="Sessions" count={sessions.status === 'ready' ? sessions.value.length : undefined}>
         <PartNote part={sessions} empty="No sessions have been timetabled." />

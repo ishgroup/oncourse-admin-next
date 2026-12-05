@@ -16,11 +16,14 @@ interface Props {
   onSort?: (attribute: string) => void;
   /** True while a new order is being fetched. */
   busy?: boolean;
+  /** Values the page already states for every row. A column that holds nothing else is left out. */
+  alreadySaid?: readonly string[];
 }
 
 /** Records set out as a roll: the columns the server names, values written for reading, one link per row. */
-export const RollTable = ({ columns: allColumns, rows, recordHref, inApp = false, linkAttribute, sort, onSort, busy = false }: Props) => {
-  const columns = shownColumns(allColumns);
+export const RollTable = ({ columns: allColumns, rows, recordHref, inApp = false, linkAttribute, sort, onSort, busy = false, alreadySaid = [] }: Props) => {
+  const columns = shownColumns(allColumns).filter(column =>
+    column.attribute === linkAttribute || alreadySaid.length === 0 || !rows.every(row => alreadySaid.includes(row.values[column.valueIndex] ?? '')));
   const named = linkAttribute ? columns.findIndex(column => column.attribute === linkAttribute) : -1;
   const linked = named === -1 ? linkColumn(columns, rows) : named;
   return (

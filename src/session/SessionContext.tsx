@@ -1,14 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { checkAccess, checkListAccess, listPathFor } from '../api/access';
 import { withRetry } from '../api/retry';
-import { ApiError } from '../api/http';
+import { ApiError, SIGNED_OUT_EVENT } from '../api/http';
 import { getCurrentUser, type CurrentUser } from '../api/session';
 import { LIST_ENTITY } from '../registry/functions.access';
 import type { FunctionEntry } from '../registry';
 
 export type SessionState =
   | { status: 'checking' }
-  | { status: 'signed-out' }
+  /** `ended` is true when a session that was open here has run out, rather than nobody having signed in. */
+  | { status: 'signed-out'; ended?: boolean }
   | { status: 'unavailable' }
   | { status: 'signed-in'; user: CurrentUser; listAccess: Readonly<Record<string, boolean>> };
 
@@ -79,6 +80,17 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
     })();
     return () => controller.abort();
   }, [attempt]);
+
+  // A session can run out while the client is open. Say so at once, rather than leave a screen that looks live.
+  useEffect(() => {
+    const onSignedOut = () => setState(current => {
+      if (current.status !== 'signed-in') return current;
+      forgetAccess();
+      return { status: 'signed-out', ended: true };
+    });
+    window.addEventListener(SIGNED_OUT_EVENT, onSignedOut);
+    return () => window.removeEventListener(SIGNED_OUT_EVENT, onSignedOut);
+  }, []);
 
   const retry = useCallback(() => setAttempt(value => value + 1), []);
 

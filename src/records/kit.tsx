@@ -41,7 +41,7 @@ export const Fact = ({ label, children }: { label: string; children: ReactNode }
 
 export const When = ({ value }: { value: string | null | undefined }) => {
   const parts = whenParts(value);
-  return parts ? <>{parts.day}, {parts.time}</> : null;
+  return parts ? <><span className="nowrap">{parts.day}</span>, <span className="nowrap">{parts.time}</span></> : null;
 };
 
 export const Day = ({ value }: { value: string | null | undefined }) => <>{whenParts(value)?.day}</>;
@@ -74,14 +74,15 @@ export const RecordLink = ({ entity, id, children }: { entity: string; id: numbe
  * Records of one type that belong to the record on screen, drawn from that type's own list so they show the
  * columns this person already chose. `search` is in the server's search language and must use a numeric id only.
  */
-export const RelatedList = ({ title, entity, search, empty, linkAttribute, recordKey }: { title: string; entity: string; search: string; empty: string; linkAttribute?: string; recordKey: string }) => {
+export const RelatedList = ({ title, entity, search, empty, linkAttribute, recordKey, known = [] }: { title: string; entity: string; search: string; empty: string; linkAttribute?: string; recordKey: string; /** What the page already says about every row, such as the student's name on a student's page. A column that only repeats one of these is left out. */ known?: readonly (string | null | undefined)[] }) => {
   const list = useListFor(entity);
   const part = usePart<ListResponse>(signal => getList({ entity, search, pageSize: 50, offset: 0 }, signal), `${entity}:${recordKey}`);
   if (!list) return null;
+  const said = known.filter((value): value is string => Boolean(value));
   return (
     <Section title={title} count={part.status === 'ready' ? part.value.filteredCount : undefined}>
       {part.status === 'ready' && part.value.rows.length > 0
-        ? <RollTable columns={part.value.columns} rows={part.value.rows} recordHref={row => recordAddress(list, row)} inApp={list.recordHere} linkAttribute={linkAttribute} />
+        ? <RollTable columns={part.value.columns} rows={part.value.rows} alreadySaid={said} recordHref={row => recordAddress(list, row)} inApp={list.recordHere} linkAttribute={linkAttribute} />
         : <PartNote part={part.status === 'ready' ? { status: 'ready', value: part.value.rows } : part} empty={empty} />}
       {part.status === 'ready' && part.value.filteredCount > part.value.rows.length && (
         <p className="muted">Showing the first {part.value.rows.length} of {part.value.filteredCount}.</p>
@@ -107,7 +108,7 @@ export const RecordFrame = <T,>({ noun, load, title, children }: FrameProps<T>) 
   const { listKey = '', id = '' } = useParams();
   const list = listByKey(listKey);
   const { canOpen } = useSession();
-  const [record, setRecord] = useState<{ status: 'loading' } | { status: 'ready'; value: T } | { status: 'error'; message: string }>({ status: 'loading' });
+  const [record, setRecord] = useState<{ status: 'loading' } | { status: 'ready'; value: T } | { status: 'error'; message: string; missing: boolean }>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const valid = /^\d+$/.test(id);
 
@@ -120,7 +121,7 @@ export const RecordFrame = <T,>({ noun, load, title, children }: FrameProps<T>) 
       .catch(error => {
         if (controller.signal.aborted) return;
         const failure = error instanceof ApiError ? error.failure : undefined;
-        setRecord({ status: 'error', message: failure === 'forbidden' ? `Your role does not allow this ${noun}.` : failure === 'rejected' ? `There is no ${noun} with this number.` : `The ${noun} could not be loaded.` });
+        setRecord({ status: 'error', message: failure === 'forbidden' ? `Your role does not allow this ${noun}.` : failure === 'rejected' ? `There is no ${noun} with this number.` : `The ${noun} could not be loaded.`, missing: failure === 'rejected' || failure === 'forbidden' });
       });
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -146,7 +147,9 @@ export const RecordFrame = <T,>({ noun, load, title, children }: FrameProps<T>) 
         {record.status === 'error' && (
           <div className="banner" role="alert">
             {record.message}{' '}
-            <button type="button" className="link-button" onClick={() => setAttempt(count => count + 1)}>Try again</button>
+            {record.missing
+              ? <Link to={`/list/${list.key}`}>Back to {list.title}</Link>
+              : <button type="button" className="link-button" onClick={() => setAttempt(count => count + 1)}>Try again</button>}
           </div>
         )}
         {record.status === 'ready' && children(record.value, id)}

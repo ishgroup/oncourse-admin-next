@@ -10,12 +10,16 @@ const isEditing = (target: EventTarget | null) =>
 
 export const Shell = ({ children }: { children: ReactNode }) => {
   const [paletteOpen, setPaletteOpen] = useState(false);
+  // On a phone the menu folds away so the page comes first. On a wide screen it is always open.
+  const [menuOpen, setMenuOpen] = useState(false);
   const { state } = useSession();
   const { pathname } = useLocation();
   // The area you are in, whether on its own page or on one of its lists.
   const [, section, key] = pathname.split('/');
   const currentArea = section === 'area' ? key : section === 'list' ? FUNCTIONS.find(entry => entry.key === key)?.area : undefined;
   const userName = state.status === 'signed-in' ? `${state.user.firstName} ${state.user.lastName}`.trim() : '';
+
+  useEffect(() => { setMenuOpen(false); }, [pathname]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -32,11 +36,17 @@ export const Shell = ({ children }: { children: ReactNode }) => {
   return (
     <div className="shell">
       <nav className="sidebar" aria-label="Main">
-        <div className="brand">onCourse</div>
+        <div className="sidebar-top">
+          <div className="brand">onCourse</div>
+          <button type="button" className="menu-button" aria-expanded={menuOpen} aria-controls="main-menu" onClick={() => setMenuOpen(open => !open)}>
+            {menuOpen ? 'Close menu' : 'Menu'}
+          </button>
+        </div>
         <button type="button" className="search-button" onClick={() => setPaletteOpen(true)}>
           <span>Find anything</span>
           <span className="kbd">Ctrl K</span>
         </button>
+        <div className="nav-items" id="main-menu" data-open={menuOpen}>
         <NavLink className="nav-link" to="/" end>Today</NavLink>
         <hr className="nav-rule" />
         {AREAS.map(area => (
@@ -55,6 +65,7 @@ export const Shell = ({ children }: { children: ReactNode }) => {
         <NavLink className="nav-link" to="/areas">All areas</NavLink>
         <a className="nav-link" href="/">Existing onCourse</a>
         {userName && <p className="signed-in-as">Signed in as <strong>{userName}</strong></p>}
+        </div>
       </nav>
       <main className="main">{children}</main>
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />

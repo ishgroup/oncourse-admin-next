@@ -31,13 +31,17 @@ document.addEventListener('click', event => {
   window.setTimeout(() => { bar.textContent = note; }, 4000);
 });
 
+// ?at=/list/classes opens the preview on that screen, so one screen can be linked to or photographed.
+const at = new URLSearchParams(window.location.search).get('at');
+const start = at?.startsWith('/') ? at : '/';
+
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing root element');
 
 createRoot(root).render(
   <StrictMode>
     <p className="preview-note" role="status">{note}</p>
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[start]}>
       <App />
     </MemoryRouter>
   </StrictMode>
