@@ -340,4 +340,16 @@ const gets: NonNullable<FakeServer['gets']> = {
   '/datacollection/rule': [{ id: 1, name: 'Short course', enrolmentFormName: 'Short course enrolment', applicationFormName: null, waitingListFormName: null }, { id: 2, name: 'Accredited course', enrolmentFormName: 'Accredited course enrolment', applicationFormName: 'Accredited course enrolment', waitingListFormName: null }]
 };
 
-export const PREVIEW_SERVER: FakeServer = { session: 'in', user: { firstName: 'Alex', lastName: 'Nguyen' }, records, classes, single, gets };
+// The timetable: every class's sessions. The preview's classes sit on fixed dates, so the two weeks from today may be quiet.
+const sessions = CLASSES.filter(item => !item.cancelled).flatMap(item => sessionsOf(item).map(session => ({ ...session, code: uniqueCode(item), classId: item.id })));
+Object.assign(gets, {
+  '/tag/list': [{ id: 1, name: 'Delivery mode', status: 'Private', childrenCount: 3, taggedRecordsCount: 7, requirements: [{ type: 'Course' }, { type: 'CourseClass' }] }, { id: 2, name: 'Interests', status: 'Show on website', childrenCount: 6, taggedRecordsCount: 31, requirements: [{ type: 'Contact' }] }],
+  '/tag/checklist': [{ id: 3, name: 'Before a class runs', status: 'Private', childrenCount: 5, taggedRecordsCount: 4, requirements: [{ type: 'CourseClass' }] }],
+  '/list/plain?entity=Tag&columns=id&search=nodeType%20%3D%20TAG%20and%20parentTag%20%3D%20null%20and%20specialType%20%3D%20SUBJECTS': { rows: [{ id: '10', values: ['10'] }] },
+  '/tag/10': { id: 10, name: 'Subjects', childTags: [{ id: 11, name: 'Health and care', status: 'Show on website', childrenCount: 0, taggedRecordsCount: 2 }, { id: 12, name: 'Hospitality', status: 'Show on website', childrenCount: 0, taggedRecordsCount: 1 }, { id: 13, name: 'Arts and languages', status: 'Show on website', childrenCount: 2, taggedRecordsCount: 2 }] },
+  '/list/plain?entity=DefinedTutorRole&columns=name,description,active': { rows: [{ id: '1', values: ['Tutor', 'Leads the class', 'true'] }, { id: '2', values: ['Assistant', 'Supports the tutor', 'true'] }] },
+  '/list/entity/definedTutorRole/1': { id: 1, payRates: [{}] },
+  '/list/entity/definedTutorRole/2': { id: 2, payRates: [] }
+});
+
+export const PREVIEW_SERVER: FakeServer = { session: 'in', user: { firstName: 'Alex', lastName: 'Nguyen' }, records, classes, single, gets, sessions };

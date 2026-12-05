@@ -16,8 +16,10 @@ export interface ReferenceColumn {
 export interface ReferenceDefinition {
   /** The same key as the function in the registry. Its address here is /reference/<key>. */
   key: string;
-  /** Under /a/v1. */
-  path: string;
+  /** Under /a/v1: the one read that answers with the rows. */
+  path?: string;
+  /** For a table that takes more than one read. `read` fetches a path under /a/v1. */
+  load?: (read: (path: string) => Promise<unknown>) => Promise<Row[]>;
   /** What the table holds, for the sentence above it. */
   about: string;
   empty: string;
@@ -30,6 +32,33 @@ const count = (value: unknown): number => Array.isArray(value) ? value.length : 
 const questions = (row: Row): number =>
   count(row.fields) + (Array.isArray(row.headings) ? row.headings.reduce((sum: number, heading: unknown) => sum + count((heading as Row | null)?.fields), 0) : 0);
 export const percent = (rate: unknown): string => typeof rate === 'number' ? `${Math.round(rate * 10000) / 100}%` : '';
+
+const rowsOf = (answer: unknown): { id: string; values: (string | null)[] }[] =>
+  answer && typeof answer === 'object' && Array.isArray((answer as Row).rows) ? (answer as { rows: { id: string; values: (string | null)[] }[] }).rows : [];
+const usedOn = (row: Row): string =>
+  Array.isArray(row.requirements) ? [...new Set(row.requirements.map((item: unknown) => String((item as Row | null)?.type ?? '')).filter(Boolean))].join(', ') : '';
+const tagColumns = (inside: string): ReferenceColumn[] => [
+  text('Name', 'name'), { title: inside, value: row => row.childrenCount ?? count(row.childTags), figure: true },
+  { title: 'Records using it', value: row => row.taggedRecordsCount, figure: true }, { title: 'Used on', value: usedOn }, text('Visibility', 'status')
+];
+
+/** Subjects are the children of one special tag. Its id is looked up, then it is read with its children. */
+const loadSubjects: NonNullable<ReferenceDefinition['load']> = async read => {
+  const found = rowsOf(await read(`/list/plain?entity=Tag&columns=id&search=${encodeURIComponent('nodeType = TAG and parentTag = null and specialType = SUBJECTS')}`));
+  const id = found[0]?.id;
+  if (!id || !/^\d+$/.test(id)) return [];
+  const tag = await read(`/tag/${id}`) as Row | null;
+  return Array.isArray(tag?.childTags) ? tag.childTags as Row[] : [];
+};
+
+/** Tutor roles come as a plain list; each role is then read for its pay rates. */
+const loadTutorRoles: NonNullable<ReferenceDefinition['load']> = async read => {
+  const roles = rowsOf(await read('/list/plain?entity=DefinedTutorRole&columns=name,description,active')).filter(role => /^\d+$/.test(role.id));
+  return Promise.all(roles.map(async role => {
+    const full = await read(`/list/entity/definedTutorRole/${role.id}`).catch(() => null) as Row | null;
+    return { id: role.id, name: role.values[0], description: role.values[1], active: role.values[2] === 'true', rates: full ? count(full.payRates) : null };
+  }));
+};
 
 export const REFERENCES: readonly ReferenceDefinition[] = [
   { key: 'holidays', path: '/holiday', about: 'Days when the college does not run classes. The timetable warns when a session falls on one.', empty: 'No holidays have been set.',
@@ -52,6 +81,13 @@ export const REFERENCES: readonly ReferenceDefinition[] = [
     columns: [text('Name', 'name'), text('Used for', 'type'), { title: 'Questions', value: questions, figure: true }] },
   { key: 'dataCollectionRules', path: '/datacollection/rule', about: 'Which form is used for each kind of course. A course is given one rule.', empty: 'No rules have been set.',
     columns: [text('Rule', 'name'), text('Enrolment form', 'enrolmentFormName'), text('Application form', 'applicationFormName'), text('Waiting list form', 'waitingListFormName')] }
+,
+  { key: 'tags', path: '/tag/list', about: 'The groups of tags the college uses to sort its records. Each group holds the tags inside it.', empty: 'No tag groups have been set.', columns: tagColumns('Tags inside') },
+  { key: 'checklists', path: '/tag/checklist', about: 'Checklists that staff tick off on a record, such as the steps before a class runs.', empty: 'No checklists have been set.', columns: tagColumns('Items') },
+  { key: 'subjects', load: loadSubjects, about: 'The subjects courses are grouped under on the website.', empty: 'No subjects have been set.',
+    columns: [text('Subject', 'name'), { title: 'Subjects inside', value: row => row.childrenCount ?? count(row.childTags), figure: true }, { title: 'Courses using it', value: row => row.taggedRecordsCount, figure: true }, text('Visibility', 'status')] },
+  { key: 'tutorPayRates', load: loadTutorRoles, about: 'The roles a tutor can hold on a class. Each role can carry its own pay rates.', empty: 'No tutor roles have been set.',
+    columns: [text('Role', 'name'), text('Description', 'description'), text('In use', 'active'), { title: 'Pay rates set', value: row => row.rates, figure: true }] }
 ];
 
 export const referenceByKey = (key: string): ReferenceDefinition | undefined => REFERENCES.find(item => item.key === key);

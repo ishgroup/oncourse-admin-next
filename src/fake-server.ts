@@ -17,6 +17,8 @@ export interface FakeServer {
   classes?: Record<string, { record: object; sessions?: object[]; tutors?: object[]; costs?: object[]; attendance?: object[]; assessments?: object[]; plan?: object[] }>;
   /** Other single records, by service name and id: { course: { '9': {...} } }. */
   single?: Record<string, Record<string, object>>;
+  /** Sessions for the timetable, in full. The search answers with those that start inside the window asked for. */
+  sessions?: { id: number; start: string; end: string }[];
   /** Other things read whole, by path under /a/v1: { '/preference/tax': [...] }. */
   gets?: Record<string, unknown>;
   /** Record types this person may read but not change: a save is answered 403. */
@@ -42,7 +44,7 @@ const json = (body: unknown, status = 200) =>
  * Stands in for the onCourse server: in tests, and in the clickable preview. Returns the function to answer
  * requests with, and the list of calls made.
  */
-export const fakeAnswers = ({ session = 'in', user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false, readOnly = [], gets = {} }: FakeServer = {}) => {
+export const fakeAnswers = ({ session = 'in', user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false, readOnly = [], gets = {}, sessions = [] }: FakeServer = {}) => {
   let accessAsked = 0;
   // Each person's saved layout per record type; the list comes back in its order, as on the real server.
   const layouts: Record<string, { sortings?: { attribute: string; ascending: boolean }[] }> = {};
@@ -121,6 +123,14 @@ export const fakeAnswers = ({ session = 'in', user, denied = [], records = {}, f
     if (onePath && method === 'GET') {
       const found = single[onePath[1] ?? '']?.[onePath[2] ?? ''];
       return found ? json(found) : json({ errorMessage: 'Record with id does not exist.' }, 400);
+    }
+    if (url === '/a/v1/timetable/session' && method === 'POST') {
+      const asked = (body ?? {}) as { from?: string; to?: string };
+      return json(sessions.filter(session => (!asked.from || session.start >= asked.from) && (!asked.to || session.start < asked.to)).map(session => ({ id: session.id, start: session.start, end: session.end, name: null, classId: null })));
+    }
+    if (url.startsWith('/a/v1/timetable/session?ids=') && method === 'GET') {
+      const wanted = url.slice(url.indexOf('=') + 1).split(',');
+      return json(sessions.filter(session => wanted.includes(String(session.id))));
     }
     if (method === 'GET' && url.startsWith('/a/v1') && url.slice(5) in gets) return json(gets[url.slice(5)]);
     // Revoking certificates, as the real service does it: a reason is required, and once is all.

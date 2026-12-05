@@ -400,14 +400,27 @@ What still opens the existing screen, and why it is not a quick job:
 | Function | What it is |
 |---|---|
 | Checkout (Quick Enrol) | The enrolment and payment flow. Takes money. The largest single piece of work left. |
-| Timetable | A calendar of sessions across all classes. |
 | Deposit banking, Process payment plans, Finalise period | Finance operations that change the books. |
 | Export AVETMISS 8 | A reporting run with its own validation. |
 | Security, Preferences | Users, roles, sign-in rules and college-wide settings. |
 | Automation, Scripts, Message templates, Integrations, export, import and report templates | The automation area. Integrations hold credentials. |
-| Tags, Checklists, Subjects, Tutor pay rates | Reference screens whose services need more than one read. |
 | Documents and Student feedback records | The demo has no records of either to check against. |
 | Change my password, Website setup, Documentation, Release notes, Send support request | Stay where they are: sign-in is the server's, and the rest are other websites. |
+
+## 28. The timetable, and four more reference screens
+
+- The timetable is a screen here, read only: two weeks of sessions across every class, by day, with today
+  marked, each class one link away, and "Earlier", "From today" and "Later" to move a fortnight at a time. It asks
+  the server twice, as the existing timetable does: which sessions fall in the two weeks, then their detail by id.
+  Times are shown in the reader's own time zone, and the page says so.
+- Tags, checklists, subjects and tutor pay rates join the reference screens. Subjects and tutor pay rates take
+  more than one read, so a reference definition can now carry its own way of loading.
+- A session with no room or no tutor says so.
+
+Read on Gippsland on 5 December 2026: the timetable search and detail, the tag list, the subjects lookup and the
+tutor roles.
+
+Not done: the existing timetable's calendar view, its filters, and dragging a session to another time.
 
 ## Open questions
 
