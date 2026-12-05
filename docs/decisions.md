@@ -297,10 +297,24 @@ the way. Changes made:
 
 Left for a decision rather than changed:
 
-- Today is a directory of areas and lists, not a view of the day. A real Today would show what needs attention:
-  classes starting soon and under their minimum, work waiting to be marked, applications waiting, amounts overdue.
+- Today is a directory of areas and lists, not a view of the day. Decision 22 changes that.
 - On a phone, a list's filters come before its results.
 - A wide list is cut at the right edge with nothing to say there is more.
+
+## 22. Today shows the day
+
+Today asks six questions of the live records and answers each with a count and the first five records:
+classes on today, classes starting in the next two weeks, applications waiting, submissions waiting to be marked,
+invoices overdue and open leads. Each class also says how full it is and is flagged when it is below its minimum.
+
+- Every question is one request to a list service the client already uses, with a filter written the way the
+  existing client's own built-in filters are written. Nothing new is asked of the server.
+- A person who cannot open a list is not shown its card, and the server is not asked on their behalf.
+- A card that fails says so and leaves the others alone.
+- The nine areas stay one step away as a strip under the cards. The long directory of lists moved out; All areas
+  already holds it.
+
+All six filters were sent to Gippsland on 5 December 2026, read only, and each was accepted.
 
 ## Open questions
 

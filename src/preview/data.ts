@@ -36,7 +36,8 @@ const CLASSES: PreviewClass[] = [
   { id: 204, course: COURSES[2]!, code: '15', start: '2027-01-23', weeks: 1, room: ROOMS[1]!, tutor: TUTORS[1]!, max: 16, students: 4 },
   { id: 205, course: COURSES[3]!, code: '7', start: '2027-02-03', weeks: 4, room: ROOMS[2]!, tutor: TUTORS[0]!, max: 10, students: 2 },
   { id: 206, course: COURSES[4]!, code: '5', start: '2027-02-09', weeks: 8, room: ROOMS[3]!, tutor: TUTORS[1]!, max: 18, students: 12 },
-  { id: 207, course: COURSES[5]!, code: '9', start: '2027-01-19', weeks: 2, room: ROOMS[3]!, tutor: TUTORS[1]!, max: 14, students: 0, cancelled: true }
+  { id: 207, course: COURSES[5]!, code: '9', start: '2027-01-19', weeks: 2, room: ROOMS[3]!, tutor: TUTORS[1]!, max: 14, students: 0, cancelled: true },
+  { id: 208, course: COURSES[3]!, code: '6', start: '2026-12-16', weeks: 4, room: ROOMS[2]!, tutor: TUTORS[0]!, max: 10, students: 3 }
 ];
 
 const at = (day: string, hour: number, plusDays = 0) => {
@@ -294,5 +295,27 @@ Object.assign(single, {
   certificate: { '1': certificate(1, PEOPLE[0]!, '2026-11-20', '2026-11-24'), '2': certificate(2, PEOPLE[2]!, '2026-11-27', null) },
   payslip: Object.fromEntries(TUTORS.map((tutor, index) => [String(index + 1), { id: index + 1, status: index ? 'New' : 'Paid/Exported', payType: 'Employee', tutorId: tutor.id, tutorFullName: tutor.name, publicNotes: null, privateNotes: null, paylines: [{ id: 1, dateFor: '2026-11-24', description: 'Teaching', className: 'FA-14', quantity: 8, value: 62.5 }, { id: 2, dateFor: '2026-11-26', description: 'Marking', className: 'FA-14', quantity: 2, value: 45 }] }]))
 });
+
+// What Today asks. The preview stands in for the server's filtering with the ids each filter would select.
+const unpaid = ENROLMENTS.filter(row => !row.paid);
+const started = (row: PreviewEnrolment) => new Date(at(row.item.start, 18)) < new Date('2026-12-05T00:00:00.000Z');
+const future = CLASSES.filter(item => !item.cancelled && !held(item));
+const ids = (items: readonly { id: number }[]) => items.map(item => String(item.id));
+classList.selects = {
+  'startDateTime < tomorrow and endDateTime >= today and isCancelled is false': [],
+  'startDateTime >= tomorrow and endDateTime >= tomorrow and isCancelled is false': ids(future),
+  'startDateTime >= tomorrow and startDateTime <': ['203', '208'],
+  'isCancelled is false and endDateTime before today': ids(CLASSES.filter(item => !item.cancelled && held(item))),
+  'isCancelled is true': ids(CLASSES.filter(item => item.cancelled)),
+  'course.isTraineeship == false': ids(CLASSES)
+};
+applicationList.selects = Object.fromEntries(['New', 'In progress', 'Offered', 'Accepted', 'Rejected', 'Withdrawn'].map(status =>
+  [`(status == ${status.toUpperCase().replace(' ', '_')})`, ids(APPLICATIONS.filter(item => item.status === status))]));
+invoiceList.selects = {
+  'amountOwing != null and amountOwing > 0 and type == 1': unpaid.map(row => String(row.invoice)),
+  'amountOwing == 0 and type == 1': ENROLMENTS.filter(row => row.paid).map(row => String(row.invoice)),
+  'overdue > 0 and amountOwing > 0': unpaid.filter(started).map(row => String(row.invoice))
+};
+(records.AssessmentSubmission as FakeList).selects = { 'markedOn is null': SUBMITTERS.map((_, index) => String(index + 1)).slice(4), 'markedOn not is null': SUBMITTERS.map((_, index) => String(index + 1)).slice(0, 4) };
 
 export const PREVIEW_SERVER: FakeServer = { session: 'in', user: { firstName: 'Alex', lastName: 'Nguyen' }, records, classes, single };
