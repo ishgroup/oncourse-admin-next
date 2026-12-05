@@ -187,6 +187,19 @@ a { color: var(--primary-on-tint); }
 .plain-list a { font-weight: 600; text-decoration: none; }
 .plain-list a:hover { text-decoration: underline; }
 .nowrap { white-space: nowrap; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* A related record read in place: it sits under its row, inset, so it is plainly part of this page. */
+.roll-table td .link-button { color: var(--primary-on-tint); font-weight: 600; white-space: nowrap; }
+.roll-table tr.peek-row td, .roll-table tbody tr.peek-row:hover td { background: var(--ground); padding: 0; }
+.record-section .roll { container-type: inline-size; }
+/* The fold-out keeps to the part of a wide table that is in view. */
+.peek { position: sticky; left: 16px; box-sizing: border-box; width: calc(100cqw - 32px); display: grid; gap: 12px; margin: 0 16px 16px; padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--area-programs); border-radius: var(--radius-control); }
+.peek-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 17px; }
+.peek-facts { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.peek a { font-weight: 600; }
+/* Where you came from, when a link inside another record brought you here. */
+.came-from { margin: -8px 0 14px; padding: 8px 12px; border-radius: var(--radius-control); background: rgb(255 255 255 / .16); color: var(--on-colour); font-size: 14px; width: fit-content; }
+.came-from a { color: inherit; font-weight: 600; }
 .plain-list .figure { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .band .location a { color: inherit; }
 

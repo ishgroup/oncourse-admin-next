@@ -316,6 +316,18 @@ invoices overdue and open leads. Each class also says how full it is and is flag
 
 All six filters were sent to Gippsland on 5 December 2026, read only, and each was accepted.
 
+## 23. Knowing where you are when records cross areas
+
+A room belongs to Delivery and its classes to Programs. Opening a class from a room changed the colour, the
+number and the tabs at once, and nothing said how you got there.
+
+- A list of classes inside another record (a room, a site, a course) can unfold a class under its row: places,
+  dates, fee, delivery and where it stands. The page you are on does not change.
+- When a link inside a record is followed, the next page says "You came here from Kitchen 2" with the way back.
+  It is said only for links followed inside a record, never for a record opened from its own list, and only an
+  address inside this client is offered as the way back.
+- The fold-out is built so other record types can be given one. Only classes have one so far.
+
 ## Open questions
 
 - Can the deployment route `/next/` to a second service for one instance only?
