@@ -501,6 +501,17 @@ export interface DocumentRecord {
   attachmentRelations: { entity: string | null; label: string | null; entityId: number | null }[] | null;
 }
 
+export interface AuditRecord {
+  id: number;
+  message: string | null;
+  action: string | null;
+  /** Who did it. Empty when onCourse did it itself, such as a script or the website. */
+  systemUser: string | null;
+  entityId: number | null;
+  entityIdentifier: string | null;
+  created: string | null;
+}
+
 const one = <T>(entity: string) => (id: string, signal?: AbortSignal) =>
   withRetry(() => apiRequest<T>(`/list/entity/${entity}/${encodeURIComponent(id)}`, { signal }));
 
@@ -565,3 +576,4 @@ export const revokeCertificate = (id: number, reason: string, signal?: AbortSign
   apiRequest<void>('/list/entity/certificate/revoke', { method: 'POST', body: { ids: [id], revokeReason: reason }, noAnswer: true, signal });
 export const getSurvey = one<SurveyRecord>('survey');
 export const getDocument = one<DocumentRecord>('document');
+export const getAudit = one<AuditRecord>('audit');

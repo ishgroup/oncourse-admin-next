@@ -490,6 +490,13 @@ the lookup offered it, and the class priced at $135.00 with it and $150.00 witho
 the sample discount was attached to that class and its "28 days before the class" limit was removed; both
 changes are to the sample discount only and are listed in `docs/demo-sample-records.md`.
 
+## 33. Every list opens its records here; two leftovers from the design sweep
+
+- An audit entry has a page: who changed which record and when, in words, with a link to the record where this
+  client has a page for that kind. With it, no list opens the existing screen for a single record.
+- On a phone a list's filters fold behind a button that says how many are on, so the records come first.
+- A table wider than its space shows a soft shadow at the edge that has more to scroll to.
+
 ## Open questions
 
 - Can the deployment route `/next/` to a second service for one instance only?

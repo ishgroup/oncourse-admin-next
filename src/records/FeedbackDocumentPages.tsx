@@ -1,7 +1,7 @@
-import { getDocument, getSurvey, type DocumentRecord, type SurveyRecord } from '../api/records';
+import { getAudit, getDocument, getSurvey, type AuditRecord, type DocumentRecord, type SurveyRecord } from '../api/records';
 import { ClassPeek } from './ClassPeek';
 import { Fact, RecordFrame, RecordLink, Section, Standing, When } from './kit';
-import { ATTACHED_TO, documentAccess, feedbackStanding, recommendation, safeWebAddress } from './recordRules';
+import { ATTACHED_TO, auditAction, documentAccess, entityInWords, feedbackStanding, recommendation, safeWebAddress } from './recordRules';
 
 const Score = ({ label, value, outOf }: { label: string; value: number | null; outOf: number }) => (
   <Fact label={label}>{value === null || value === undefined ? null : `${value} out of ${outOf}`}</Fact>
@@ -106,5 +106,39 @@ export const DocumentRecordPage = () => (
         </>
       );
     }}
+  </RecordFrame>
+);
+
+/** One entry in the audit log: who changed which record, when, and what the server noted about it. */
+export const AuditRecordPage = () => (
+  <RecordFrame<AuditRecord> noun="audit entry" load={getAudit} title={record => `${auditAction(record.action)}: ${entityInWords(record.entityIdentifier).toLowerCase()}`}>
+    {value => (
+      <>
+        <div className="record-head">
+          <Standing items={[{ label: auditAction(value.action), tone: /FAIL|COLLISION|DELETE/.test(value.action ?? '') ? 'attention' : 'neutral' }]} />
+        </div>
+        <div className="record-grid">
+          <Section title="Who and when">
+            <dl className="facts">
+              <Fact label="By">{value.systemUser ?? 'onCourse itself, not a signed-in person'}</Fact>
+              <Fact label="When"><When value={value.created} /></Fact>
+            </dl>
+          </Section>
+          <Section title="Which record">
+            <dl className="facts">
+              <Fact label="Kind">{entityInWords(value.entityIdentifier)}</Fact>
+              <Fact label="Record">
+                <RecordLink entity={value.entityIdentifier === 'Invoice' ? 'AbstractInvoice' : value.entityIdentifier ?? ''} id={value.entityId}>
+                  {value.entityId === null ? null : `Number ${value.entityId}`}
+                </RecordLink>
+              </Fact>
+            </dl>
+          </Section>
+        </div>
+        <Section title="What the server noted">
+          {value.message ? <p className="note">{value.message}</p> : <p className="muted">Nothing was noted.</p>}
+        </Section>
+      </>
+    )}
   </RecordFrame>
 );
