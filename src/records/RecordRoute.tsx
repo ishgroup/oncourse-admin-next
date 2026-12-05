@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { listByKey } from '../lists/definitions';
 import { ClassRecordPage } from './ClassRecordPage';
+import { ApplicationRecordPage, PaymentInRecordPage, RoomRecordPage, SiteRecordPage, WaitingListRecordPage } from './MoreRecordPages';
 import { ContactRecordPage, CourseRecordPage, EnrolmentRecordPage, InvoiceRecordPage } from './OtherRecordPages';
 
 /** The page for one record, by record type. Keep in step with RECORDS_HERE in lists/definitions.ts. */
@@ -10,7 +11,12 @@ export const RECORD_PAGES: Readonly<Record<string, () => ReactElement>> = {
   Course: CourseRecordPage,
   Contact: ContactRecordPage,
   Enrolment: EnrolmentRecordPage,
-  AbstractInvoice: InvoiceRecordPage
+  AbstractInvoice: InvoiceRecordPage,
+  Application: ApplicationRecordPage,
+  WaitingList: WaitingListRecordPage,
+  PaymentIn: PaymentInRecordPage,
+  Site: SiteRecordPage,
+  Room: RoomRecordPage
 };
 
 export const RecordRoute = () => {

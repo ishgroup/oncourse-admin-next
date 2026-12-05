@@ -164,6 +164,68 @@ record's parts drawn only once the record has loaded.
 Not yet on these pages: a tutor's classes, a company's people, a contact's notes, documents, messages and
 relations; an enrolment's assessments and VET fields; taking or allocating a payment on an invoice.
 
+## 16. Class record: attendance, assessments, training plan
+
+Attendance is summarised per student from the class's attendance service and its timetable.
+
+- Only sessions already held are counted. A session still to come is neither absent nor unmarked.
+- A part attendance counts as attending.
+- The rate is of marked sessions only. Unmarked rolls lower nobody's rate; they are counted separately, as work to do.
+- A student with nothing marked has no rate, not 0%.
+
+This is a working figure for staff. It is not a compliance figure: funding and visa reporting each define
+attendance their own way, and that has not been looked at.
+
+Checked on Gippsland on 5 December 2026: the attendance service's shape, on a class with 18 marks, all "Unmarked".
+The assessment and training plan services answered with empty lists; the demo has no class with either, so those
+two sections follow the published definitions and have not been seen with real records.
+
+## 17. Sorting by a column heading, and the client's first write
+
+Clicking a heading puts the list in that column's order; clicking again reverses it. The first click gives the
+order people expect: A to Z for words, lowest first for numbers, newest first for dates.
+
+The list service takes no sort order with a request. It sorts by the signed-in person's saved layout for that
+record type, which is how the existing client sorts too. So a click here saves the new order to that layout
+(`PUT /a/v1/list/column`) and then asks for the list again from the first page.
+
+- This is the first thing this client writes. It writes the person's own layout preference and nothing else: no
+  college record is touched (UserPreferenceService.setTableModel, release 124.2.2).
+- The layout is saved whole. Everything but the order is sent back exactly as it came, because the server
+  discards a saved layout whose columns do not match its own and falls back to the default columns.
+- The order is shared with the existing client, in both directions, and across lists of the same record type:
+  sorting Students also sorts Contacts, Tutors and Companies.
+- Only columns the server marks sortable get a clickable heading. Where a column is made up of several stored
+  fields (a name, a class code), the server's own list of fields to sort by is sent with it.
+- One ordering at a time. The existing client can stack several; a click here replaces them with one.
+
+Checked on Gippsland on 5 December 2026 by reading only: the list answer carries the saved order, each column's
+sortable flag and its fields to sort by. The save itself was not tried against the real server before the pull
+request, because it changes a person's saved preference; it was built from the server code and its definition.
+
+## 18. Five more records: applications, waiting lists, payments, sites and rooms
+
+Decided 5 December 2026.
+
+Ten record types now open in this client. The five added here are read-only, like the others, and each still has
+its link to the existing screen for editing.
+
+- An application says who it is waiting on. "New" waits on the college, so it asks for attention. "Offered" waits
+  on the student and shows the fee offered and the enrol-by date. A fee of nothing is shown as $0.00, because a
+  fully funded place is an offer in its own right; no special fee at all is said in words.
+- A payment is "Received" only when its status is Success. It shows which invoices it paid, anything left over
+  that is not against an invoice, and whether it has been banked.
+- A site shows its rooms and seats from the site record itself, then the classes held there. A room shows its
+  classes and a way to its site. The room record carries the site's number but not its name, so the link reads
+  "Open the site".
+- Custom fields are not shown yet. The services return them by key, not by the label a person chose, and showing
+  keys would be noise. They need the field definitions read first.
+
+Checked on Gippsland on 5 December 2026 by reading only: the waiting list, payment, site and room services and
+their fields, and the three searches the related lists use (`room.site.id`, `room.id`, and `course.id` on waiting
+lists). The demo has no applications, so the application page is built from the service definition and has not
+been seen against a real record.
+
 ## Open questions
 
 - Can the deployment route `/next/` to a second service for one instance only?

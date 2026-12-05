@@ -33,7 +33,19 @@ const classList: FakeList = {
 };
 
 const open = (path: string) => render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
-const server = () => fakeServer({ records: { Enrolment: enrolments, CourseClass: classList }, classes: { '200': { record, sessions, tutors, costs } } });
+const heldSessions = [
+  { id: 11, name: null, start: '2020-03-01T23:00:00.000Z', end: '2020-03-02T02:00:00.000Z', room: null, site: null, tutors: [] },
+  { id: 12, name: null, start: '2020-03-08T23:00:00.000Z', end: '2020-03-09T02:00:00.000Z', room: null, site: null, tutors: [] }
+];
+const attendance = [
+  { id: 1, sessionId: 11, contactId: 7, contactName: 'Sam Lee', attendanceType: 'Attended', note: null },
+  { id: 2, sessionId: 12, contactId: 7, contactName: 'Sam Lee', attendanceType: 'Absent without reason', note: null },
+  { id: 3, sessionId: 11, contactId: 8, contactName: 'Kim Tran', attendanceType: 'Attended', note: null },
+  { id: 4, sessionId: 12, contactId: 8, contactName: 'Kim Tran', attendanceType: 'Unmarked', note: null }
+];
+const assessments = [{ id: 4, assessmentId: 2, assessmentCode: 'A1', assessmentName: 'Espresso practical', releaseDate: null, dueDate: '2027-03-20T00:00:00.000Z', contactIds: [], moduleIds: [], submissions: [{ id: 1, studentName: 'Sam Lee', submittedOn: '2027-03-10', markedOn: null, grade: null }] }];
+const plan = [{ moduleId: 3, moduleName: 'SITHFAB025', moduleTitle: 'Prepare and serve espresso coffee', sessionIds: [11, 12], assessmentIds: [4] }];
+const server = () => fakeServer({ records: { Enrolment: enrolments, CourseClass: classList }, classes: { '200': { record, sessions, tutors, costs }, '201': { record: { ...record, id: 201 }, sessions: heldSessions, attendance, assessments, plan } } });
 
 describe('a class record', () => {
   it('opens from the class list, inside this client', async () => {
@@ -76,6 +88,33 @@ describe('a class record', () => {
     expect(await within(enrolled).findByRole('link', { name: 'Sam Lee' })).toBeTruthy();
     const asked = calls.find(call => call.url.includes('entity=Enrolment'))?.body as { search?: string };
     expect(asked.search).toBe('courseClass.id == 200');
+  });
+
+  it('summarises attendance for sessions already held and flags rolls still to mark', async () => {
+    server();
+    open('/list/classes/201');
+    const section = await screen.findByRole('region', { name: 'Attendance' });
+    expect((await within(section).findByText('67% attendance')).textContent).toBeTruthy();
+    expect(section.textContent).toContain('1 mark still to enter for sessions already held');
+    const sam = within(section).getByRole('link', { name: 'Sam Lee' });
+    expect(sam.getAttribute('href')).toBe('/list/contacts/7');
+    expect(sam.closest('tr')!.textContent).toContain('50%');
+  });
+
+  it('says plainly when no sessions have been held yet, instead of showing empty rolls', async () => {
+    server();
+    open('/list/classes/200');
+    expect(await within(await screen.findByRole('region', { name: 'Attendance' })).findByText('No sessions have been held yet.')).toBeTruthy();
+  });
+
+  it('shows assessments with marking still to do, and the training plan', async () => {
+    server();
+    open('/list/classes/201');
+    const tasks = await screen.findByRole('region', { name: 'Assessments' });
+    expect((await within(tasks).findByText('Espresso practical')).closest('li')!.textContent).toContain('1 to mark');
+    expect(tasks.textContent).toContain('0 marked of 1 submitted');
+    const training = await screen.findByRole('region', { name: 'Training plan' });
+    expect((await within(training).findByText('SITHFAB025')).closest('li')!.textContent).toContain('2 sessions, 1 assessment');
   });
 
   it('sends editing to the existing screen: this page changes nothing', async () => {

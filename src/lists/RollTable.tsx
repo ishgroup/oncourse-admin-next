@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
-import type { ListColumn, ListRow } from '../api/list';
-import { cellView, isFigure, linkColumn, shownColumns } from './rules';
+import type { ListColumn, ListRow, Sorting } from '../api/list';
+import { cellView, isFigure, linkColumn, shownColumns, sortState } from './rules';
 
 interface Props {
   columns: readonly ListColumn[];
@@ -11,10 +11,15 @@ interface Props {
   inApp?: boolean;
   /** The column to carry the link, when the caller knows which one names the record. Otherwise it is worked out. */
   linkAttribute?: string;
+  /** The order the records are in, and what to do when a heading is clicked. Without both, headings are plain. */
+  sort?: readonly Sorting[];
+  onSort?: (attribute: string) => void;
+  /** True while a new order is being fetched. */
+  busy?: boolean;
 }
 
 /** Records set out as a roll: the columns the server names, values written for reading, one link per row. */
-export const RollTable = ({ columns: allColumns, rows, recordHref, inApp = false, linkAttribute }: Props) => {
+export const RollTable = ({ columns: allColumns, rows, recordHref, inApp = false, linkAttribute, sort, onSort, busy = false }: Props) => {
   const columns = shownColumns(allColumns);
   const named = linkAttribute ? columns.findIndex(column => column.attribute === linkAttribute) : -1;
   const linked = named === -1 ? linkColumn(columns, rows) : named;
@@ -22,7 +27,20 @@ export const RollTable = ({ columns: allColumns, rows, recordHref, inApp = false
     <div className="roll">
       <table className="roll-table">
         <thead>
-          <tr>{columns.map(column => <th key={column.attribute} scope="col" className={isFigure(column) ? 'figure' : undefined}>{column.title}</th>)}</tr>
+          <tr>
+            {columns.map(column => {
+              const state = sortState(sort, column.attribute);
+              const figure = isFigure(column) ? 'figure' : undefined;
+              if (!onSort || !column.sortable) return <th key={column.attribute} scope="col" className={figure}>{column.title}</th>;
+              return (
+                <th key={column.attribute} scope="col" className={figure} aria-sort={state}>
+                  <button type="button" className="sort-button" data-sort={state} disabled={busy} onClick={() => onSort(column.attribute)}>
+                    {column.title}
+                  </button>
+                </th>
+              );
+            })}
+          </tr>
         </thead>
         <tbody>
           {rows.map(row => (

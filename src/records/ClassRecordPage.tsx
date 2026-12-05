@@ -1,7 +1,7 @@
-import { getClass, getClassCosts, getClassSessions, getClassTutors, type ClassCost, type ClassRecord, type ClassSession, type ClassTutor } from '../api/classes';
+import { getClass, getClassAssessments, getClassAttendance, getClassCosts, getClassSessions, getClassTrainingPlan, getClassTutors, type ClassAssessment, type ClassCost, type ClassRecord, type ClassSession, type ClassTutor, type StudentAttendance, type TrainingPlanLine } from '../api/classes';
 import { formatMoney, whenParts } from '../lists/rules';
-import { classCode, classPlaces, classStanding, inOrder, nextSession, sessionHours } from './classRules';
-import { Fact, PartNote, RecordFrame, RecordLink, RelatedList, Section, Standing, usePart, When } from './kit';
+import { assessmentProgress, attendanceRows, attendanceTotals, classCode, classPlaces, classStanding, inOrder, nextSession, sessionHours } from './classRules';
+import { Day, Fact, PartNote, RecordFrame, RecordLink, RelatedList, Section, Standing, usePart, When } from './kit';
 
 const ClassBody = ({ value, id }: { value: ClassRecord; id: string }) => {
   // Asked for only once the class is known to exist: asked about a class that does not, the budget service
@@ -9,7 +9,12 @@ const ClassBody = ({ value, id }: { value: ClassRecord; id: string }) => {
   const sessions = usePart<ClassSession[]>(signal => getClassSessions(id, signal), id);
   const tutors = usePart<ClassTutor[]>(signal => getClassTutors(id, signal), id);
   const costs = usePart<ClassCost[]>(signal => getClassCosts(id, signal), id);
+  const attendance = usePart<StudentAttendance[]>(signal => getClassAttendance(id, signal), id);
+  const assessments = usePart<ClassAssessment[]>(signal => getClassAssessments(id, signal), id);
+  const plan = usePart<TrainingPlanLine[]>(signal => getClassTrainingPlan(id, signal), id);
   const places = classPlaces(value);
+  const rolls = attendance.status === 'ready' && sessions.status === 'ready' ? attendanceRows(attendance.value, sessions.value) : [];
+  const rollTotals = attendance.status === 'ready' && sessions.status === 'ready' ? attendanceTotals(rolls, sessions.value) : undefined;
   const ordered = sessions.status === 'ready' ? inOrder(sessions.value) : [];
   const next = nextSession(ordered);
   return (
@@ -86,6 +91,75 @@ const ClassBody = ({ value, id }: { value: ClassRecord; id: string }) => {
           </div>
         )}
       </Section>
+
+      <Section title="Attendance">
+        {(attendance.status !== 'ready' || sessions.status !== 'ready')
+          ? <PartNote part={attendance.status === 'failed' || sessions.status === 'failed' ? { status: 'failed' } : { status: 'loading' }} empty="" />
+          : rolls.length === 0 || !rollTotals
+            ? <p className="muted">{rollTotals && rollTotals.sessionsHeld === 0 ? 'No sessions have been held yet.' : 'No attendance has been recorded.'}</p>
+            : (
+              <>
+                <p>
+                  <strong>{rollTotals.rate === null ? 'No rolls marked yet' : `${rollTotals.rate}% attendance`}</strong>
+                  <span className="muted"> across {rollTotals.sessionsHeld} {rollTotals.sessionsHeld === 1 ? 'session' : 'sessions'} held</span>
+                </p>
+                {rollTotals.unmarked > 0 && <p className="mark mark-attention">{rollTotals.unmarked} {rollTotals.unmarked === 1 ? 'mark' : 'marks'} still to enter for sessions already held</p>}
+                <div className="roll">
+                  <table className="roll-table">
+                    <thead><tr><th scope="col">Student</th><th scope="col" className="figure">Attended</th><th scope="col" className="figure">Part</th><th scope="col" className="figure">Absent, with reason</th><th scope="col" className="figure">Absent, no reason</th><th scope="col" className="figure">Not marked</th><th scope="col" className="figure">Rate</th></tr></thead>
+                    <tbody>
+                      {rolls.map(row => (
+                        <tr key={row.contactId}>
+                          <td className="link"><RecordLink entity="Contact" id={row.contactId}>{row.name}</RecordLink></td>
+                          {[row.attended, row.partial, row.absentWithReason, row.absentWithoutReason, row.unmarked].map((count, index) => (
+                            <td key={index} className={count === 0 ? 'figure quiet' : 'figure'}>{count}</td>
+                          ))}
+                          <td className={row.rate === null ? 'figure quiet' : 'figure'}>{row.rate === null ? 'Not marked' : `${row.rate}%`}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+      </Section>
+
+      <div className="record-grid">
+        <Section title="Assessments" count={assessments.status === 'ready' ? assessments.value.length : undefined}>
+          <PartNote part={assessments} empty="No assessment tasks are attached to this class." />
+          {assessments.status === 'ready' && assessments.value.length > 0 && (
+            <ul className="plain-list">
+              {assessments.value.map(assessment => {
+                const progress = assessmentProgress(assessment);
+                return (
+                  <li key={assessment.id}>
+                    <span>
+                      <strong>{assessment.assessmentName || assessment.assessmentCode}</strong>
+                      <span className="muted">{assessment.dueDate ? <>, due <Day value={assessment.dueDate} /></> : ', no due date'}</span>
+                      {progress.toMark > 0 && <span className="mark mark-attention">{progress.toMark} to mark</span>}
+                    </span>
+                    <span className="figure">{progress.marked} marked of {progress.submitted} submitted</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Section>
+
+        <Section title="Training plan" count={plan.status === 'ready' ? plan.value.length : undefined}>
+          <PartNote part={plan} empty="This class has no units of competency." />
+          {plan.status === 'ready' && plan.value.length > 0 && (
+            <ul className="plain-list">
+              {plan.value.map(line => (
+                <li key={line.moduleId}>
+                  <span><strong>{line.moduleName}</strong> <span className="muted">{line.moduleTitle}</span></span>
+                  <span className="figure">{line.sessionIds.length} {line.sessionIds.length === 1 ? 'session' : 'sessions'}, {line.assessmentIds.length} {line.assessmentIds.length === 1 ? 'assessment' : 'assessments'}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
+      </div>
 
       <div className="record-grid">
         <Section title="Tutors" count={tutors.status === 'ready' ? tutors.value.length : undefined}>

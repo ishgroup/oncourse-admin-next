@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classCode, classPlaces, classStanding, inOrder, nextSession, sessionHours } from './classRules';
+import { assessmentProgress, attendanceRows, attendanceTotals, classCode, classPlaces, classStanding, inOrder, nextSession, sessionHours } from './classRules';
 
 const now = new Date('2027-02-15T00:00:00Z');
 const base = { isCancelled: false, isActive: true, isShownOnWeb: true, endDateTime: '2027-06-01T06:00:00Z' };
@@ -58,5 +58,46 @@ describe('sessions', () => {
   it('know which one is next', () => {
     expect(nextSession(sessions, now)?.id).toBe(2);
     expect(nextSession(sessions, new Date('2028-01-01T00:00:00Z'))).toBeUndefined();
+  });
+});
+
+describe('attendance', () => {
+  const session = (id: number, start: string) => ({ id, name: null, start, end: start, room: null, site: null, tutors: [] });
+  const sessions = [session(1, '2027-02-01T23:00:00Z'), session(2, '2027-02-08T23:00:00Z'), session(3, '2027-02-22T23:00:00Z')];
+  const mark = (contactId: number, name: string, sessionId: number, attendanceType: string) => ({ id: contactId * 10 + sessionId, sessionId, contactId, contactName: name, attendanceType, note: null });
+  const marks = [
+    mark(1, 'Sam Lee', 1, 'Attended'), mark(1, 'Sam Lee', 2, 'Absent without reason'), mark(1, 'Sam Lee', 3, 'Unmarked'),
+    mark(2, 'Kim Tran', 1, 'Partial'), mark(2, 'Kim Tran', 2, 'Unmarked'), mark(2, 'Kim Tran', 3, 'Unmarked'),
+    mark(3, 'Ana Diaz', 1, 'Unmarked'), mark(3, 'Ana Diaz', 2, 'Unmarked')
+  ];
+
+  it('counts only sessions already held: one still to come is neither absent nor unmarked', () => {
+    const sam = attendanceRows(marks, sessions, now).find(row => row.name === 'Sam Lee');
+    expect(sam).toMatchObject({ attended: 1, absentWithoutReason: 1, unmarked: 0, rate: 50 });
+  });
+  it('counts a part attendance as coming', () => {
+    expect(attendanceRows(marks, sessions, now).find(row => row.name === 'Kim Tran')).toMatchObject({ partial: 1, unmarked: 1, rate: 100 });
+  });
+  it('gives no rate to a student with nothing marked, instead of zero', () => {
+    expect(attendanceRows(marks, sessions, now).find(row => row.name === 'Ana Diaz')).toMatchObject({ unmarked: 2, rate: null });
+  });
+  it('lists students by name', () => {
+    expect(attendanceRows(marks, sessions, now).map(row => row.name)).toEqual(['Ana Diaz', 'Kim Tran', 'Sam Lee']);
+  });
+  it('totals the class: the rate is of marked sessions, and unmarked ones are work still to do', () => {
+    expect(attendanceTotals(attendanceRows(marks, sessions, now), sessions, now)).toEqual({ sessionsHeld: 2, rate: 67, unmarked: 3 });
+    expect(attendanceTotals([], sessions, now)).toEqual({ sessionsHeld: 2, rate: null, unmarked: 0 });
+  });
+});
+
+describe('an assessment in a class', () => {
+  const submission = (submittedOn: string | null, markedOn: string | null) => ({ id: 1, studentName: null, submittedOn, markedOn, grade: null });
+  it('counts what is submitted, marked, and waiting for a mark', () => {
+    const progress = assessmentProgress({ dueDate: '2027-03-01T00:00:00Z', submissions: [submission('2027-02-10', '2027-02-12'), submission('2027-02-11', null), submission(null, null)] }, now);
+    expect(progress).toEqual({ submitted: 2, marked: 1, toMark: 1, overdue: false });
+  });
+  it('knows when the due date has passed', () => {
+    expect(assessmentProgress({ dueDate: '2027-02-01T00:00:00Z', submissions: [] }, now).overdue).toBe(true);
+    expect(assessmentProgress({ dueDate: null, submissions: [] }, now).overdue).toBe(false);
   });
 });

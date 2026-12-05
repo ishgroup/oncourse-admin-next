@@ -65,6 +65,36 @@ export interface ClassCost {
   contactName: string | null;
 }
 
+/** One student's mark for one session. `attendanceType` arrives worded for people ("Absent with reason"). */
+export interface StudentAttendance {
+  id: number;
+  sessionId: number;
+  contactId: number;
+  contactName: string;
+  attendanceType: string;
+  note: string | null;
+}
+
+export interface ClassAssessment {
+  id: number;
+  assessmentId: number;
+  assessmentCode: string | null;
+  assessmentName: string | null;
+  releaseDate: string | null;
+  dueDate: string | null;
+  contactIds: number[];
+  moduleIds: number[];
+  submissions: { id: number; studentName: string | null; submittedOn: string | null; markedOn: string | null; grade: number | null }[];
+}
+
+export interface TrainingPlanLine {
+  moduleId: number;
+  moduleName: string | null;
+  moduleTitle: string | null;
+  sessionIds: number[];
+  assessmentIds: number[];
+}
+
 const read = <T>(path: string, signal?: AbortSignal) => withRetry(() => apiRequest<T>(path, { signal }));
 const base = '/list/entity/courseClass';
 
@@ -72,3 +102,6 @@ export const getClass = (id: string, signal?: AbortSignal) => read<ClassRecord>(
 export const getClassSessions = (id: string, signal?: AbortSignal) => read<ClassSession[]>(`${base}/timetable/${encodeURIComponent(id)}`, signal);
 export const getClassTutors = (id: string, signal?: AbortSignal) => read<ClassTutor[]>(`${base}/tutor/${encodeURIComponent(id)}`, signal);
 export const getClassCosts = (id: string, signal?: AbortSignal) => read<ClassCost[]>(`${base}/budget/${encodeURIComponent(id)}`, signal);
+export const getClassAttendance = (id: string, signal?: AbortSignal) => read<StudentAttendance[]>(`${base}/attendance/student/${encodeURIComponent(id)}`, signal);
+export const getClassAssessments = (id: string, signal?: AbortSignal) => read<ClassAssessment[]>(`${base}/assessment/${encodeURIComponent(id)}`, signal);
+export const getClassTrainingPlan = (id: string, signal?: AbortSignal) => read<TrainingPlanLine[]>(`${base}/trainingPlan/${encodeURIComponent(id)}`, signal);

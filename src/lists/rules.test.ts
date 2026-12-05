@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSearch, cellView, formatCell, isFigure, linkColumn, pageSummary, shownColumns } from './rules';
+import { buildSearch, cellView, formatCell, isFigure, layoutWithSort, linkColumn, nextSort, pageSummary, shownColumns, sortState } from './rules';
 
 describe('which columns a list shows', () => {
   const columns = [
@@ -95,7 +95,7 @@ describe('where you are in a list', () => {
 });
 
 describe('which column carries the link to the record', () => {
-  const column = (attribute: string, valueIndex: number, type?: 'Date' | 'Money') => ({ title: attribute, attribute, type, valueIndex });
+  const column = (attribute: string, valueIndex: number, type?: 'Date' | 'Money') => ({ title: attribute, attribute, type, valueIndex, sortable: true });
   it('skips a column where every row says the same thing', () => {
     const columns = [column('type', 0), column('invoiceNumber', 1), column('source', 2)];
     const rows = [{ values: ['Invoice', '9', 'office'] }, { values: ['Invoice', '21', 'web'] }, { values: ['Invoice', '75', 'web'] }];
@@ -109,5 +109,44 @@ describe('which column carries the link to the record', () => {
   it('uses the first column when it already tells rows apart, or when nothing does', () => {
     expect(linkColumn([column('name', 0), column('code', 1)], [{ values: ['A', '1'] }, { values: ['B', '2'] }])).toBe(0);
     expect(linkColumn([column('type', 0)], [{ values: ['x'] }, { values: ['x'] }, { values: ['x'] }])).toBe(0);
+  });
+});
+
+describe('putting a list in order', () => {
+  const name = { attribute: 'student.contact.fullName', type: null, sortFields: ['student.contact.lastName', 'student.contact.firstName'] };
+  const created = { attribute: 'createdOn', type: 'Datetime' as const };
+  const count = { attribute: 'sessionsCount', type: null };
+
+  it('starts words at A to Z, numbers at lowest first, and dates at newest first', () => {
+    expect(nextSort([], name).ascending).toBe(true);
+    expect(nextSort([], count).ascending).toBe(true);
+    expect(nextSort([], created).ascending).toBe(false);
+    expect(nextSort(undefined, { attribute: 'dateDue', type: 'Date' }).ascending).toBe(false);
+  });
+  it('reverses on a second click, and again on a third', () => {
+    const first = nextSort([], name);
+    const second = nextSort([first], name);
+    expect(second.ascending).toBe(false);
+    expect(nextSort([second], name).ascending).toBe(true);
+    expect(nextSort([nextSort([], created)], created).ascending).toBe(true);
+  });
+  it('starts afresh when a different heading is clicked', () => {
+    expect(nextSort([{ attribute: 'createdOn', ascending: true }], name)).toMatchObject({ attribute: 'student.contact.fullName', ascending: true });
+  });
+  it('tells the server which stored fields to sort by, where the column is made up of several', () => {
+    expect(nextSort([], name).complexAttribute).toEqual(['student.contact.lastName', 'student.contact.firstName']);
+    expect(nextSort([], count).complexAttribute).toEqual([]);
+  });
+  it('reports the order in force, going only by the first saved ordering', () => {
+    const sort = [{ attribute: 'createdOn', ascending: false }, { attribute: 'source', ascending: true }];
+    expect(sortState(sort, 'createdOn')).toBe('descending');
+    expect(sortState(sort, 'source')).toBe('none');
+    expect(sortState(undefined, 'source')).toBe('none');
+  });
+  it('saves the layout back exactly as it came, changing only the order', () => {
+    const columns = [{ title: 'Name', attribute: 'name', visible: true, sortable: true, width: 240, prefetches: ['x'] }];
+    const layout = layoutWithSort({ columns, layout: 'Three column', filterColumnWidth: 180, tagsOrder: [4, 2] }, { attribute: 'name', ascending: true, complexAttribute: [] });
+    expect(layout.columns).toBe(columns);
+    expect(layout).toMatchObject({ layout: 'Three column', filterColumnWidth: 180, tagsOrder: [4, 2], sortings: [{ attribute: 'name', ascending: true }] });
   });
 });

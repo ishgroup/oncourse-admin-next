@@ -1,4 +1,4 @@
-import type { ColumnType, ListColumn, ListResponse } from '../api/list';
+import type { ColumnType, Layout, ListColumn, ListResponse, Sorting } from '../api/list';
 
 export interface ShownColumn {
   title: string;
@@ -6,6 +6,8 @@ export interface ShownColumn {
   type: ColumnType | undefined;
   /** Position of this column's value within each row. */
   valueIndex: number;
+  /** True when the server can put the list in this column's order. */
+  sortable: boolean;
 }
 
 // Tag and checklist colour columns need their own display; they arrive with the tags work.
@@ -21,7 +23,7 @@ export const shownColumns = (columns: readonly ListColumn[]): ShownColumn[] => {
   for (const column of columns) {
     if (!column.visible && !column.system) continue;
     if (column.visible && !NOT_YET_SHOWN.has(column.attribute)) {
-      shown.push({ title: column.title, attribute: column.attribute, type: column.type ?? undefined, valueIndex });
+      shown.push({ title: column.title, attribute: column.attribute, type: column.type ?? undefined, valueIndex, sortable: column.sortable === true });
     }
     valueIndex++;
   }
@@ -139,3 +141,35 @@ export const whenParts = (value: string | null | undefined): { day: string; time
 
 export const formatMoney = (amount: number | null | undefined): string =>
   amount === null || amount === undefined || !Number.isFinite(amount) ? '' : money.format(amount);
+
+export type SortState = 'ascending' | 'descending' | 'none';
+
+/** How the list is ordered by this column right now. Only the first saved ordering counts. */
+export const sortState = (sort: readonly Sorting[] | undefined, attribute: string): SortState => {
+  const first = sort?.[0];
+  if (!first || first.attribute !== attribute) return 'none';
+  return first.ascending ? 'ascending' : 'descending';
+};
+
+/**
+ * The order a click on a heading asks for. The first click gives the order people expect for that kind of
+ * column: newest first for dates, A to Z for words, lowest first for numbers. A second click reverses it.
+ */
+export const nextSort = (sort: readonly Sorting[] | undefined, column: Pick<ListColumn, 'attribute' | 'type' | 'sortFields'>): Sorting => {
+  const now = sortState(sort, column.attribute);
+  const isDate = column.type === 'Date' || column.type === 'Datetime';
+  const ascending = now === 'none' ? !isDate : now === 'descending';
+  return { attribute: column.attribute, ascending, complexAttribute: column.sortFields ?? [] };
+};
+
+/**
+ * The layout to save so the list comes back in a new order. Everything else about the layout is sent back
+ * exactly as it came, so the person's columns and widths are untouched.
+ */
+export const layoutWithSort = (response: Pick<ListResponse, 'columns' | 'layout' | 'filterColumnWidth' | 'tagsOrder'>, sorting: Sorting): Layout => ({
+  sortings: [sorting],
+  columns: response.columns,
+  layout: response.layout,
+  filterColumnWidth: response.filterColumnWidth,
+  tagsOrder: response.tagsOrder
+});

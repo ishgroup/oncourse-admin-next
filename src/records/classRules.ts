@@ -1,4 +1,4 @@
-import type { ClassRecord, ClassSession } from '../api/classes';
+import type { ClassAssessment, ClassRecord, ClassSession, StudentAttendance } from '../api/classes';
 
 /** The code a class is known by: the course code and the class's own code, as in "BSB40120-3". */
 export const classCode = ({ courseCode, code }: Pick<ClassRecord, 'courseCode' | 'code'>): string => `${courseCode}-${code}`;
@@ -56,3 +56,79 @@ export const sessionHours = ({ start, end }: Pick<ClassSession, 'start' | 'end'>
 /** The next session that has not started, if any. */
 export const nextSession = (sessions: readonly ClassSession[], now: Date = new Date()): ClassSession | undefined =>
   inOrder(sessions).find(session => new Date(session.start) >= now);
+
+export interface AttendanceRow {
+  contactId: number;
+  name: string;
+  attended: number;
+  partial: number;
+  absentWithReason: number;
+  absentWithoutReason: number;
+  /** Sessions already held that nobody has marked for this student. */
+  unmarked: number;
+  /** Share of marked sessions the student came to, whole or part, 0 to 100. Null when none are marked. */
+  rate: number | null;
+}
+
+const rateOf = (came: number, marked: number): number | null => marked === 0 ? null : Math.round((came / marked) * 100);
+
+/**
+ * Each student's attendance across the sessions already held. A session still to come is not counted at all:
+ * it is neither absent nor unmarked. A part attendance counts as coming. The rate is of marked sessions only,
+ * so unmarked rolls lower nobody's rate; they are counted separately because they are work still to do.
+ */
+export const attendanceRows = (marks: readonly StudentAttendance[], sessions: readonly ClassSession[], now: Date = new Date()): AttendanceRow[] => {
+  const held = new Set(sessions.filter(session => new Date(session.start) <= now).map(session => session.id));
+  const rows = new Map<number, AttendanceRow>();
+  for (const mark of marks) {
+    if (!held.has(mark.sessionId)) continue;
+    const row = rows.get(mark.contactId) ?? { contactId: mark.contactId, name: mark.contactName, attended: 0, partial: 0, absentWithReason: 0, absentWithoutReason: 0, unmarked: 0, rate: null };
+    if (mark.attendanceType === 'Attended') row.attended++;
+    else if (mark.attendanceType === 'Partial') row.partial++;
+    else if (mark.attendanceType === 'Absent with reason') row.absentWithReason++;
+    else if (mark.attendanceType === 'Absent without reason') row.absentWithoutReason++;
+    else row.unmarked++;
+    rows.set(mark.contactId, row);
+  }
+  return [...rows.values()]
+    .map(row => ({ ...row, rate: rateOf(row.attended + row.partial, row.attended + row.partial + row.absentWithReason + row.absentWithoutReason) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+};
+
+export interface AttendanceTotals {
+  sessionsHeld: number;
+  /** Across all students, share of marked sessions attended. Null when nothing is marked. */
+  rate: number | null;
+  /** Student-sessions already held and not yet marked. */
+  unmarked: number;
+}
+
+export const attendanceTotals = (rows: readonly AttendanceRow[], sessions: readonly ClassSession[], now: Date = new Date()): AttendanceTotals => {
+  const came = rows.reduce((sum, row) => sum + row.attended + row.partial, 0);
+  const marked = came + rows.reduce((sum, row) => sum + row.absentWithReason + row.absentWithoutReason, 0);
+  return {
+    sessionsHeld: sessions.filter(session => new Date(session.start) <= now).length,
+    rate: rateOf(came, marked),
+    unmarked: rows.reduce((sum, row) => sum + row.unmarked, 0)
+  };
+};
+
+export interface AssessmentProgress {
+  submitted: number;
+  marked: number;
+  /** Submitted and waiting for a mark. */
+  toMark: number;
+  /** Past its due date. */
+  overdue: boolean;
+}
+
+export const assessmentProgress = (assessment: Pick<ClassAssessment, 'submissions' | 'dueDate'>, now: Date = new Date()): AssessmentProgress => {
+  const submitted = assessment.submissions.filter(submission => submission.submittedOn).length;
+  const marked = assessment.submissions.filter(submission => submission.markedOn).length;
+  return {
+    submitted,
+    marked,
+    toMark: assessment.submissions.filter(submission => submission.submittedOn && !submission.markedOn).length,
+    overdue: assessment.dueDate ? new Date(assessment.dueDate) < now : false
+  };
+};

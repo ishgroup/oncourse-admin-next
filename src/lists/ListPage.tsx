@@ -1,14 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../api/http';
-import { getList, type ListResponse } from '../api/list';
+import { getList, saveLayout, type ListResponse } from '../api/list';
 import { areaByKey, FUNCTIONS } from '../registry';
 import { useSession } from '../session/SessionContext';
 import { Band } from '../shell/Band';
 import { listByKey, recordAddress } from './definitions';
 import { activeFilters, buildFilter, sameFilters } from './filters';
 import { RollTable } from './RollTable';
-import { buildSearch, pageSummary } from './rules';
+import { buildSearch, layoutWithSort, nextSort, pageSummary } from './rules';
 
 const PAGE_SIZE = 50;
 
@@ -35,6 +35,7 @@ export const ListPage = () => {
   const [draft, setDraft] = useState(typed);
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
+  const [sorting, setSorting] = useState<'idle' | 'saving' | 'failed'>('idle');
   const { canOpen } = useSession();
 
   const entity = definition?.entity;
@@ -80,6 +81,23 @@ export const ListPage = () => {
   const goTo = (from: number) => setParams(address({ from }));
   const toggle = (name: string) => setParams(address({ filters: active.includes(name) ? active.filter(other => other !== name) : [...active, name] }));
   const filtersChanged = !sameFilters(active, starting);
+
+  // The list service sorts by the person's saved layout, so a click on a heading saves the new order to it
+  // (their own preference, shared with the existing client) and then asks for the list again from the top.
+  const sortBy = async (attribute: string) => {
+    if (load.status !== 'ready' || !entity) return;
+    const column = load.data.columns.find(candidate => candidate.attribute === attribute);
+    if (!column) return;
+    setSorting('saving');
+    try {
+      await saveLayout(entity, layoutWithSort(load.data, nextSort(load.data.sort, column)));
+      setSorting('idle');
+      if (offset > 0) setParams(address({ from: 0 }));
+      else setAttempt(count => count + 1);
+    } catch {
+      setSorting('failed');
+    }
+  };
 
   const data = load.status === 'ready' ? load.data : undefined;
   const summary = data ? pageSummary(data) : undefined;
@@ -138,8 +156,10 @@ export const ListPage = () => {
             </div>
           )}
 
+          {sorting === 'failed' && <div className="banner" role="alert">The order could not be changed. The list is still in its previous order.</div>}
+
           {data && data.rows.length > 0 && (
-            <RollTable columns={data.columns} rows={data.rows} recordHref={id => recordAddress(definition, id)} inApp={definition.recordHere} />
+            <RollTable columns={data.columns} rows={data.rows} recordHref={id => recordAddress(definition, id)} inApp={definition.recordHere} sort={data.sort} onSort={attribute => { void sortBy(attribute); }} busy={sorting === 'saving'} />
           )}
 
           {summary && (summary.hasPrevious || summary.hasNext) && (
