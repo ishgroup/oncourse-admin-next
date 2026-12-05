@@ -61,3 +61,19 @@ describe('a document', () => {
     expect(documentAccess({ access: 'Private', removed: false }).label).toBe('Staff only');
   });
 });
+
+describe('an audit entry', () => {
+  it('says who changed which record and when, in words, and links the record where it has a page', async () => {
+    fakeServer({ single: { audit: { '5': { id: 5, message: 'Updated fields: status', action: 'UPDATE', systemUser: 'Alex Nguyen', entityId: 41, entityIdentifier: 'Outcome', created: '2026-12-05T06:11:00.000Z' }, '6': { id: 6, message: null, action: 'SCRIPT_FAILED', systemUser: null, entityId: 3, entityIdentifier: 'AssessmentClass', created: '2026-12-05T06:11:00.000Z' } } } });
+    const view = render(<MemoryRouter initialEntries={['/list/auditLogging/5']}><App /></MemoryRouter>);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Changed: outcome' })).toBeTruthy();
+    expect(within(await region('Which record')).getByRole('link', { name: 'Number 41' }).getAttribute('href')).toBe('/list/outcomes/41');
+    expect((await region('What the server noted')).textContent).toContain('Updated fields: status');
+    view.unmount();
+    render(<MemoryRouter initialEntries={['/list/auditLogging/6']}><App /></MemoryRouter>);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Script failed: assessment class' })).toBeTruthy();
+    expect((await region('Who and when')).textContent).toContain('onCourse itself, not a signed-in person');
+    // A kind of record with no page here is named, not linked.
+    expect(within(await region('Which record')).queryByRole('link')).toBeNull();
+  });
+});

@@ -100,9 +100,9 @@ describe('record pages', () => {
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 
-  it('leave record types not yet rebuilt to their existing screen', async () => {
+  it('send a record of a list that does not exist to All areas', async () => {
     server();
-    open('/list/auditLogging/1');
+    open('/list/nothingByThisName/1');
     expect(await screen.findByRole('heading', { name: 'All areas' })).toBeTruthy();
   });
 });

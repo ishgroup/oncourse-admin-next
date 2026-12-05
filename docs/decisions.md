@@ -453,6 +453,50 @@ are reference screens here. That makes twenty-one, and sixty-seven of seventy-ni
 Read on Gippsland on 5 December 2026: all five catalogues, the report backgrounds, and the integrations service
 (the demo has none connected).
 
+## 31. Pricing an enrolment: Checkout, stage A
+
+The plan for Checkout is in `docs/checkout-map.md`. This is its first stage: a quote. It reads only.
+
+- "Price an enrolment" takes people and classes and shows what the server would charge, line by line, or the
+  server's own reasons if an enrolment would be refused (class full, already enrolled).
+- The price comes from the checkout's own check-and-price step (`/checkout/updateModel`). That step builds the
+  enrolments and invoice in memory and saves nothing. It is the only checkout service this client calls, and a
+  test enforces that. It is a POST, which is how the server defines it.
+- The cart sent pays nothing, sends no invoice and no confirmation, and names no discount.
+- There is no way to enrol from the screen. It says nothing was saved and links to the existing Checkout.
+- It is reached from the Enrolments area and from a class ("Price an enrolment in this class"). The Checkout
+  function itself still opens the existing screen, because staff need to be able to enrol.
+
+Not in this stage: discounts, promotional codes, vouchers, funding, products and memberships. The price shown is
+the full fee, and the screen says so. The server answers with an error (500) if a cart names a discount that is
+not on offer for the class, so discounts will be added only from what the server's discount lookup offers.
+
+Checked on Gippsland on 6 December 2026 through the same services: a class was priced at $150.00 for a sample
+student; a full class and an existing enrolment were each refused with a sentence; the number of enrolments and
+invoices on the demo was the same before and after.
+
+## 32. Discounts in the quote
+
+- For each person and class, the quote asks the checkout's discount lookup what is on offer, applies the first
+  offer, and shows what it takes off. A line with offers has a choice of them and "No discount".
+- A cart only ever names a discount that the lookup offered for that person and class. A test enforces it,
+  because the server answers with an error (500) otherwise.
+- The lookup and the pricing step are the only checkout services called; neither saves.
+- The existing Checkout picks the best discount for the student. This quote takes the first one offered, which
+  can differ when several apply. Not applied yet: promotional codes, vouchers, funding, products and memberships.
+
+Checked on Gippsland on 6 December 2026: with the sample discount "Early bird 10%" attached to class 73 (TTM-1),
+the lookup offered it, and the class priced at $135.00 with it and $150.00 without. To make that test possible
+the sample discount was attached to that class and its "28 days before the class" limit was removed; both
+changes are to the sample discount only and are listed in `docs/demo-sample-records.md`.
+
+## 33. Every list opens its records here; two leftovers from the design sweep
+
+- An audit entry has a page: who changed which record and when, in words, with a link to the record where this
+  client has a page for that kind. With it, no list opens the existing screen for a single record.
+- On a phone a list's filters fold behind a button that says how many are on, so the records come first.
+- A table wider than its space shows a soft shadow at the edge that has more to scroll to.
+
 ## Open questions
 
 - Can the deployment route `/next/` to a second service for one instance only?

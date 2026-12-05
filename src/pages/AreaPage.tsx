@@ -1,4 +1,4 @@
-import { Navigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import { addressHere } from '../shell/here';
 import { areaByKey, functionsIn } from '../registry';
 import { useSession } from '../session/SessionContext';
@@ -26,6 +26,13 @@ export const AreaPage = () => {
             <ul className="function-list">
               {here.map(entry => <li key={entry.key}><FunctionLink entry={entry} /></li>)}
             </ul>
+          </section>
+        )}
+        {area.key === 'enrolments' && (
+          <section className="card" aria-label="Price an enrolment">
+            <h2>Price an enrolment</h2>
+            <p className="muted">Work out what an enrolment would cost, and whether it would be accepted, without making it.</p>
+            <p><Link to="/quote">Price an enrolment</Link></p>
           </section>
         )}
         {existing.length > 0 && (

@@ -378,4 +378,10 @@ Object.assign(gets, {
   '/integration': [{ id: 1, name: 'Riverbend accounts', type: 'xero' }, { id: 2, name: 'Riverbend newsletter', type: 'mailchimp' }]
 });
 
-export const PREVIEW_SERVER: FakeServer = { session: 'in', user: { firstName: 'Alex', lastName: 'Nguyen' }, records, classes, single, gets, sessions };
+// Pricing an enrolment. The preview answers any search with a few people and classes, since it cannot filter.
+const quotePeople = { rows: PEOPLE.slice(0, 5).map(person => ({ id: String(person.id), values: [person.name.split(' ')[0] ?? '', person.name.split(' ').slice(1).join(' '), null] })) };
+const quoteClasses = { rows: future.slice(0, 5).map(item => ({ id: String(item.id), values: [item.course.name, uniqueCode(item), at(item.start, 18), String(item.course.fee), String(Math.max(0, item.max - item.students))] })) };
+const fees = Object.fromEntries(CLASSES.map(item => [String(item.id), item.course.fee]));
+const refusals = Object.fromEntries(CLASSES.filter(item => item.students >= item.max).map(item => [String(item.id), `No places available for class ${uniqueCode(item)}`]));
+
+export const PREVIEW_SERVER: FakeServer = { session: 'in', user: { firstName: 'Alex', lastName: 'Nguyen' }, records, classes, single, gets, sessions, fees, refusals, offers: Object.fromEntries(CLASSES.slice(0, 4).map(item => [String(item.id), [{ id: 1, name: 'Early bird', percent: 0.1 }, { id: 2, name: 'Concession', percent: 0.1667 }]])), getsStartingWith: { '/list/plain?entity=Contact&columns=firstName,lastName,email': quotePeople, '/list/plain?entity=CourseClass&columns=course.name,uniqueCode,startDateTime,feeIncGst,placesLeft': quoteClasses } };
