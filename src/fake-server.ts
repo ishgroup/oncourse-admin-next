@@ -19,6 +19,13 @@ export interface FakeServer {
   single?: Record<string, Record<string, object>>;
   /** Sessions for the timetable, in full. The search answers with those that start inside the window asked for. */
   sessions?: { id: number; start: string; end: string }[];
+  /** For pricing a cart: the fee of a class including GST, and the sentence that refuses a class, each by class id. */
+  fees?: Record<string, number>;
+  /** Discounts on offer by class id, each a fraction off. A cart naming any other discount gets the server's 500. */
+  offers?: Record<string, { id: number; name: string; percent: number }[]>;
+  refusals?: Record<string, string>;
+  /** For a stand-in that cannot search: any read whose path starts with a key is answered with its value. */
+  getsStartingWith?: Record<string, unknown>;
   /** Other things read whole, by path under /a/v1: { '/preference/tax': [...] }. */
   gets?: Record<string, unknown>;
   /** Record types this person may read but not change: a save is answered 403. */
@@ -44,7 +51,7 @@ const json = (body: unknown, status = 200) =>
  * Stands in for the onCourse server: in tests, and in the clickable preview. Returns the function to answer
  * requests with, and the list of calls made.
  */
-export const fakeAnswers = ({ session = 'in', user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false, readOnly = [], gets = {}, sessions = [] }: FakeServer = {}) => {
+export const fakeAnswers = ({ session = 'in', user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false, readOnly = [], gets = {}, sessions = [], fees = {}, refusals = {}, getsStartingWith = {}, offers = {} }: FakeServer = {}) => {
   let accessAsked = 0;
   // Each person's saved layout per record type; the list comes back in its order, as on the real server.
   const layouts: Record<string, { sortings?: { attribute: string; ascending: boolean }[] }> = {};
@@ -133,6 +140,26 @@ export const fakeAnswers = ({ session = 'in', user, denied = [], records = {}, f
       return json(sessions.filter(session => wanted.includes(String(session.id))));
     }
     if (method === 'GET' && url.startsWith('/a/v1') && url.slice(5) in gets) return json(gets[url.slice(5)]);
+    if (method === 'GET') { const key = Object.keys(getsStartingWith).find(start => url.startsWith(`/a/v1${start}`)); if (key && !(url.slice(5) in gets)) return json(getsStartingWith[key]); }
+    if (url.startsWith('/a/v1/checkout/discount?') && method === 'GET') {
+      const classId = /[?&]classId=(\d+)/.exec(url)?.[1] ?? '';
+      return json((offers[classId] ?? []).map(offer => ({ discount: { id: offer.id, name: offer.name }, forecast: null, discountOverride: null })));
+    }
+    // Pricing a cart: the checkout's dry run. `refusals` are sentences keyed by class id; a refused class refuses the cart.
+    if (url === '/a/v1/checkout/updateModel' && method === 'POST') {
+      const sent = (body ?? {}) as { contactNodes?: { contactId: number; enrolments: { classId: number; appliedDiscountId?: number | null }[] }[] };
+      const wanted = (sent.contactNodes ?? []).flatMap(node => node.enrolments.map(enrolment => ({ contactId: node.contactId, classId: enrolment.classId, discountId: enrolment.appliedDiscountId ?? null })));
+      if (wanted.some(item => item.discountId !== null && !(offers[String(item.classId)] ?? []).some(offer => offer.id === item.discountId))) return json({ message: 'java.lang.NullPointerException', status: '500' }, 500);
+      const refused = [...new Set(wanted.map(item => refusals[String(item.classId)]).filter(Boolean))];
+      if (refused.length > 0) return json({ id: null, propertyName: 'checkoutModel', errorMessage: refused.join(' ; ') }, 400);
+      const lines = wanted.map(item => {
+        const full = fees[String(item.classId)] ?? 110;
+        const off = (offers[String(item.classId)] ?? []).find(offer => offer.id === item.discountId)?.percent ?? 0;
+        const fee = Math.round(full * (1 - off) * 100) / 100;
+        return { contactId: item.contactId, priceEachExTax: Math.round(full / 1.1 * 100) / 100, discountEachExTax: Math.round(full / 1.1 * off * 100) / 100, taxEach: Math.round((fee - fee / 1.1) * 100) / 100, finalPriceToPayIncTax: fee, enrolment: { classId: item.classId } };
+      });
+      return json({ paymentId: null, invoice: { amountOwing: lines.reduce((sum, line) => sum + line.finalPriceToPayIncTax, 0), invoiceLines: lines } });
+    }
     // Revoking certificates, as the real service does it: a reason is required, and once is all.
     if (url === '/a/v1/list/entity/certificate/revoke' && method === 'POST') {
       const sent = (body ?? {}) as { ids?: number[]; revokeReason?: string };

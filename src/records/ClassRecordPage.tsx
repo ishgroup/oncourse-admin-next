@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { getClass, getClassAssessments, getClassAttendance, getClassCosts, getClassSessions, getClassTrainingPlan, getClassTutors, type ClassAssessment, type ClassCost, type ClassRecord, type ClassSession, type ClassTutor, type StudentAttendance, type TrainingPlanLine } from '../api/classes';
 import { formatMoney, whenParts } from '../lists/rules';
 import { assessmentProgress, attendanceRows, attendanceTotals, classCode, classPlaces, classStanding, inOrder, nextSession, sessionHours } from './classRules';
@@ -34,6 +35,7 @@ const ClassBody = ({ value, id }: { value: ClassRecord; id: string }) => {
             <div className="meter" role="img" aria-label={`${places.percent}% of places filled`}><span style={{ width: `${places.percent}%` }} /></div>
           )}
           {places.note && <p className={`mark mark-${places.note.tone}`}>{places.note.text}</p>}
+          {!value.isCancelled && <p><Link to={`/quote?class=${value.id}`}>Price an enrolment in this class</Link></p>}
           <dl className="facts">
             <Fact label="Places left">{places.left ?? ''}</Fact>
             <Fact label="Minimum to run">{places.minimum ?? ''}</Fact>
