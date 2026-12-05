@@ -65,9 +65,23 @@ describe('reference screens', () => {
     expect(tabs.getByRole('link', { name: 'Payment types' }).getAttribute('href')).toBe('/reference/paymentTypes');
   });
 
+  it('read subjects in two steps and tutor roles with their pay rates', async () => {
+    const more = {
+      '/list/plain?entity=Tag&columns=id&search=nodeType%20%3D%20TAG%20and%20parentTag%20%3D%20null%20and%20specialType%20%3D%20SUBJECTS': { rows: [{ id: '55', values: ['55'] }] },
+      '/tag/55': { id: 55, name: 'Subjects', childTags: [{ id: 56, name: 'Health', status: 'Show on website', childrenCount: 2, taggedRecordsCount: 9 }] },
+      '/list/plain?entity=DefinedTutorRole&columns=name,description,active': { rows: [{ id: '1', values: ['Tutor', 'Leads the class', 'true'] }] },
+      '/list/entity/definedTutorRole/1': { id: 1, name: 'Tutor', payRates: [{}, {}] }
+    };
+    const first = open('/reference/subjects', { gets: { ...gets, ...more } });
+    expect(within(await screen.findByRole('table', { name: 'Subjects' })).getAllByRole('row')[1]?.textContent).toBe('Health29Show on website');
+    first; vi.unstubAllGlobals(); document.body.innerHTML = '';
+    open('/reference/tutorPayRates', { gets: { ...gets, ...more } });
+    expect(within(await screen.findByRole('table', { name: 'Tutor pay rates' })).getAllByRole('row')[1]?.textContent).toBe('TutorLeads the classYes2');
+  });
+
   it('each belong to a function on the menu, and a rate is written as a percentage', () => {
     for (const reference of REFERENCES) expect(FUNCTIONS.some(entry => entry.key === reference.key), reference.key).toBe(true);
-    expect(REFERENCES).toHaveLength(10);
+    expect(REFERENCES).toHaveLength(14);
     expect(percent(0.125)).toBe('12.5%');
   });
 });

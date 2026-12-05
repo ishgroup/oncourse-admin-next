@@ -189,6 +189,8 @@ a { color: var(--primary-on-tint); }
 .plain-list a { font-weight: 600; text-decoration: none; }
 .plain-list a:hover { text-decoration: underline; }
 .nowrap { white-space: nowrap; }
+.timetable-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.timetable-today { margin-left: 10px; vertical-align: middle; }
 .reference-roll { max-height: none; min-height: 0; }
 .reference-name { font-weight: 600; }
 /* A change that is saved to onCourse: plainly a form, with its consequence said beside the button. */

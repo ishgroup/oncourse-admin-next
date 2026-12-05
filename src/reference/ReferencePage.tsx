@@ -24,7 +24,11 @@ export const ReferencePage = () => {
   const definition = referenceByKey(key);
   const entry = FUNCTIONS.find(candidate => candidate.key === key);
   const area = entry ? areaByKey(entry.area) : undefined;
-  const part = usePart<Row[]>(signal => definition ? withRetry(() => apiRequest<Row[]>(definition.path, { signal })) : Promise.resolve([]), `reference:${key}`);
+  const part = usePart<Row[]>(signal => {
+    const read = (path: string) => withRetry(() => apiRequest<unknown>(path, { signal }));
+    if (definition?.load) return definition.load(read);
+    return definition?.path ? read(definition.path) as Promise<Row[]> : Promise.resolve([]);
+  }, `reference:${key}`);
   if (!definition || !entry || !area || !canOpen(entry)) return <Navigate to="/areas" replace />;
 
   const rows = part.status === 'ready' && Array.isArray(part.value) ? part.value : [];

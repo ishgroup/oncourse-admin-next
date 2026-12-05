@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { LISTS } from '../lists/definitions';
 import { areaNumber, FUNCTIONS, type Area } from '../registry';
 import { useSession } from '../session/SessionContext';
-import { REFERENCES } from '../reference/definitions';
+import { addressHere } from './here';
 import { useCameFrom } from './origin';
 
 interface Props {
@@ -22,10 +22,10 @@ interface Props {
  */
 export const Band = ({ area, title, currentList, within, action }: Props) => {
   const { canOpen } = useSession();
-  // The reference tables of this area follow its lists in the row of tabs.
-  const references = FUNCTIONS.filter(entry => entry.area === area.key && canOpen(entry) && REFERENCES.some(item => item.key === entry.key));
   const cameFrom = useCameFrom();
   const lists = LISTS.filter(list => FUNCTIONS.some(entry => entry.key === list.key && entry.area === area.key && canOpen(entry)));
+  // The other screens of this area that run here follow its lists in the row of tabs.
+  const references = FUNCTIONS.filter(entry => entry.area === area.key && canOpen(entry) && !lists.some(list => list.key === entry.key) && addressHere(entry.key));
   // The tabs stay on one row and scroll sideways when there are many, so the open one is brought into view.
   const tabs = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -55,7 +55,7 @@ export const Band = ({ area, title, currentList, within, action }: Props) => {
           <Link key={list.key} className="band-tab" to={`/list/${list.key}`} aria-current={list.key === currentList ? 'page' : undefined}>{list.title}</Link>
         ))}
         {references.map(entry => (
-          <Link key={entry.key} className="band-tab" to={`/reference/${entry.key}`} aria-current={entry.key === currentList ? 'page' : undefined}>{entry.title}</Link>
+          <Link key={entry.key} className="band-tab" to={addressHere(entry.key) ?? '/areas'} aria-current={entry.key === currentList ? 'page' : undefined}>{entry.title}</Link>
         ))}
       </nav>
     </header>
