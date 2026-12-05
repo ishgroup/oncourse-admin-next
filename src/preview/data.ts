@@ -352,4 +352,17 @@ Object.assign(gets, {
   '/list/entity/definedTutorRole/2': { id: 2, payRates: [] }
 });
 
+// Student feedback and documents.
+const FEEDBACK = ENROLMENTS.filter(row => held(row.item)).slice(0, 4);
+const COMMENTS = ['Clear and well paced. I would do the next level.', 'Good tutor, but the room was cold.', null, 'Too much to cover in one day.'];
+(records.Survey as FakeList) = { columns: [text('Student', 'enrolment.student.contact.fullName'), text('Class', 'enrolment.courseClass.uniqueCode'), text('Recommend', 'netPromoterScore', { sortable: false })], rows: FEEDBACK.map((row, index) => ({ id: String(index + 1), values: [row.person.name, uniqueCode(row.item), String([10, 7, 9, 4][index])] })) };
+(records.Document as FakeList) = { columns: [text('Name', 'name'), text('Added', 'added', { type: 'Datetime' }), text('Size', 'currentVersion.byteSize', { sortable: false })], rows: [{ id: '1', values: ['Barista workbook', at('2026-11-01', 9), '150 kb'] }, { id: '2', values: ['First aid assessment guide', at('2026-11-10', 9), '320 kb'] }] };
+Object.assign(single, {
+  survey: Object.fromEntries(FEEDBACK.map((row, index) => [String(index + 1), { id: index + 1, studentContactId: row.person.id, studentName: row.person.name, netPromoterScore: [10, 7, 9, 4][index], venueScore: [5, 2, 4, 3][index], courseScore: [5, 4, 5, 2][index], tutorScore: [5, 5, 5, 3][index], visibility: index === 0 ? 'Public testimonial' : 'Waiting review', testimonial: index === 0 ? 'Clear and well paced.' : null, comment: COMMENTS[index], siteId: 1, siteName: roomSite(row.item.room), roomId: row.item.room.id, roomName: row.item.room.name, classId: row.item.id, className: `${row.item.course.name} ${uniqueCode(row.item)}`, tutors: { [row.item.tutor.id]: row.item.tutor.name } }])),
+  document: {
+    '1': { id: 1, name: 'Barista workbook', description: 'Handed out in the first session.', added: at('2026-11-01', 9), access: 'Tutors and enrolled students', shared: true, removed: false, attachedRecordsCount: 2, versions: [{ id: 2, added: at('2026-11-20', 9), current: true, createdBy: 'Alex Nguyen', fileName: 'barista-workbook-v2.pdf', mimeType: 'application/pdf', size: '150 kb', url: null }, { id: 1, added: at('2026-11-01', 9), current: false, createdBy: 'Alex Nguyen', fileName: 'barista-workbook.pdf', mimeType: 'application/pdf', size: '140 kb', url: null }], attachmentRelations: [{ entity: 'CourseClass', label: 'Barista Basics BAR-3', entityId: 200 }, { entity: 'CourseClass', label: 'Barista Basics BAR-2', entityId: 201 }] },
+    '2': { id: 2, name: 'First aid assessment guide', description: null, added: at('2026-11-10', 9), access: 'Tutors only', shared: false, removed: false, attachedRecordsCount: 1, versions: [{ id: 3, added: at('2026-11-10', 9), current: true, createdBy: 'Alex Nguyen', fileName: 'first-aid-assessment.pdf', mimeType: 'application/pdf', size: '320 kb', url: null }], attachmentRelations: [{ entity: 'Course', label: 'First Aid', entityId: 3 }] }
+  }
+});
+
 export const PREVIEW_SERVER: FakeServer = { session: 'in', user: { firstName: 'Alex', lastName: 'Nguyen' }, records, classes, single, gets, sessions };

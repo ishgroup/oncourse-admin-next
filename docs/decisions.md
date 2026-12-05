@@ -404,7 +404,6 @@ What still opens the existing screen, and why it is not a quick job:
 | Export AVETMISS 8 | A reporting run with its own validation. |
 | Security, Preferences | Users, roles, sign-in rules and college-wide settings. |
 | Automation, Scripts, Message templates, Integrations, export, import and report templates | The automation area. Integrations hold credentials. |
-| Documents and Student feedback records | The demo has no records of either to check against. |
 | Change my password, Website setup, Documentation, Release notes, Send support request | Stay where they are: sign-in is the server's, and the rest are other websites. |
 
 ## 28. The timetable, and four more reference screens
@@ -421,6 +420,21 @@ Read on Gippsland on 5 December 2026: the timetable search and detail, the tag l
 tutor roles.
 
 Not done: the existing timetable's calendar view, its filters, and dragging a session to another time.
+
+## 29. Student feedback and documents: every record type now has a page
+
+- A piece of feedback shows its scores in words ("9 out of 10"), bands the recommendation score the usual way
+  (9 or 10 would recommend, 7 or 8 neutral, 6 or less would not), says where it stands as a testimonial, and
+  shows the class it is about, unfolded in place.
+- A document says who can see it, and flags one the public or anyone with a link can see. It links the records
+  it is attached to where this client has a page for that kind, lists its versions, and opens the current file
+  from its own address. The service also sends each file as data and a thumbnail; this client reads neither, and
+  a test enforces that.
+- The audit log is the one list whose single entry still opens the existing screen.
+
+These two pages are built from the server's own definitions. The demo has no feedback and no documents, and
+neither can be added from the admin side without a student filling in a form or a file being uploaded, so they
+have not been checked against a live record.
 
 ## Open questions
 

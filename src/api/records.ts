@@ -464,6 +464,43 @@ export interface PayslipRecord {
   paylines: { id: number; dateFor: string | null; description: string | null; className: string | null; quantity: number | null; value: number | null }[];
 }
 
+export interface SurveyRecord {
+  id: number;
+  studentContactId: number | null;
+  studentName: string | null;
+  /** How likely the student is to recommend the college, 0 to 10. */
+  netPromoterScore: number | null;
+  venueScore: number | null;
+  courseScore: number | null;
+  tutorScore: number | null;
+  visibility: string | null;
+  testimonial: string | null;
+  comment: string | null;
+  siteId: number | null;
+  siteName: string | null;
+  roomId: number | null;
+  roomName: string | null;
+  classId: number | null;
+  className: string | null;
+  /** Tutor names by contact id. */
+  tutors: Record<string, string> | null;
+}
+
+// The service also sends each version's file as data and a thumbnail. This client reads neither: a file is
+// opened from its own address.
+export interface DocumentRecord {
+  id: number;
+  name: string | null;
+  description: string | null;
+  added: string | null;
+  access: string | null;
+  shared: boolean;
+  removed: boolean;
+  attachedRecordsCount: number | null;
+  versions: { id: number; added: string | null; current: boolean; createdBy: string | null; fileName: string | null; mimeType: string | null; size: string | null; url: string | null }[] | null;
+  attachmentRelations: { entity: string | null; label: string | null; entityId: number | null }[] | null;
+}
+
 const one = <T>(entity: string) => (id: string, signal?: AbortSignal) =>
   withRetry(() => apiRequest<T>(`/list/entity/${entity}/${encodeURIComponent(id)}`, { signal }));
 
@@ -526,3 +563,5 @@ export const setOutcomeResult = async (id: string, result: string, signal?: Abor
  */
 export const revokeCertificate = (id: number, reason: string, signal?: AbortSignal): Promise<void> =>
   apiRequest<void>('/list/entity/certificate/revoke', { method: 'POST', body: { ids: [id], revokeReason: reason }, noAnswer: true, signal });
+export const getSurvey = one<SurveyRecord>('survey');
+export const getDocument = one<DocumentRecord>('document');

@@ -102,7 +102,7 @@ describe('record pages', () => {
 
   it('leave record types not yet rebuilt to their existing screen', async () => {
     server();
-    open('/list/studentFeedback/1');
+    open('/list/auditLogging/1');
     expect(await screen.findByRole('heading', { name: 'All areas' })).toBeTruthy();
   });
 });

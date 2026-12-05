@@ -1,4 +1,4 @@
-import type { ApplicationRecord, BankingRecord, CertificateRecord, DiscountRecord, PayslipRecord, ProductRecord, SubmissionRecord, ContactMoney, ContactRecord, CourseRecord, InvoiceLine, InvoiceRecord, OutcomeRecord, PaymentInRecord, SiteRecord } from '../api/records';
+import type { ApplicationRecord, DocumentRecord, SurveyRecord, BankingRecord, CertificateRecord, DiscountRecord, PayslipRecord, ProductRecord, SubmissionRecord, ContactMoney, ContactRecord, CourseRecord, InvoiceLine, InvoiceRecord, OutcomeRecord, PaymentInRecord, SiteRecord } from '../api/records';
 import type { Standing } from './classRules';
 
 /** A contact's name as written on a record: a company by its name, a person by first then last name. */
@@ -213,4 +213,36 @@ export const safeWebAddress = (value: string | null | undefined): string | undef
     const url = new URL(value ?? '');
     return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : undefined;
   } catch { return undefined; }
+};
+
+/** A recommendation score in the usual three bands: 9 or 10 promotes, 7 or 8 is neutral, 6 or less detracts. */
+export const recommendation = (score: number | null): Standing | undefined => {
+  if (score === null || score === undefined) return undefined;
+  if (score >= 9) return { label: 'Would recommend', tone: 'success' };
+  if (score >= 7) return { label: 'Neutral', tone: 'neutral' };
+  return { label: 'Would not recommend', tone: 'attention' };
+};
+
+/** Where a piece of feedback stands as a testimonial. */
+export const feedbackStanding = ({ visibility }: Pick<SurveyRecord, 'visibility'>): Standing => {
+  if (visibility === 'Public testimonial') return { label: 'Published as a testimonial', tone: 'success' };
+  if (visibility === 'Waiting review') return { label: 'Waiting for review', tone: 'attention' };
+  if (visibility === 'Hidden by student') return { label: 'Hidden by the student', tone: 'neutral' };
+  return { label: visibility ?? 'Not a testimonial', tone: 'neutral' };
+};
+
+/** Who can see a document, in a sentence. */
+export const documentAccess = ({ access, removed }: Pick<DocumentRecord, 'access' | 'removed'>): Standing => {
+  if (removed) return { label: 'In the bin', tone: 'attention' };
+  if (access === 'Public') return { label: 'Anyone on the website can see it', tone: 'attention' };
+  if (access === 'Link') return { label: 'Anyone with the link can see it', tone: 'attention' };
+  if (access === 'Tutors and enrolled students') return { label: 'Tutors and enrolled students can see it', tone: 'neutral' };
+  if (access === 'Tutors only') return { label: 'Tutors can see it', tone: 'neutral' };
+  return { label: 'Staff only', tone: 'success' };
+};
+
+/** The list key for a record type named by the server, where this client has a list for it. */
+export const ATTACHED_TO: Readonly<Record<string, string>> = {
+  Contact: 'Contact', Course: 'Course', CourseClass: 'CourseClass', Enrolment: 'Enrolment', Invoice: 'AbstractInvoice', Site: 'Site', Room: 'Room',
+  Application: 'Application', Certificate: 'Certificate', Assessment: 'Assessment', PriorLearning: 'PriorLearning', Lead: 'Lead'
 };
