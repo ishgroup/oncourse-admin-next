@@ -275,6 +275,33 @@ the existing screen: documents and student feedback.
 Sample records were added to the Gippsland demo on 5 December 2026 so these pages could be checked against real
 answers. They are listed in `docs/demo-sample-records.md`.
 
+## 21. A design sweep of what is built
+
+Every screen was photographed from the clickable preview at desktop and phone widths and read for what gets in
+the way. Changes made:
+
+- On a phone the menu folds behind a "Menu" button. Before, all nine areas sat above every page and the page
+  itself began two screens down.
+- The tabs in the band stay on one row and scroll sideways. Before, an area with many lists stacked them into
+  two to four rows.
+- A list inside a record leaves out a column that only repeats what the page already says: the student's name
+  on a student's page, the class and course on a class's page. The page tells the list what it has already said;
+  nothing is guessed from the data.
+- A list inside a record grows with its rows. Before, it scrolled inside its card and nine enrolments showed as six.
+- Cards in a row share a height. A date and its time no longer break mid-way ("6:00" on one line, "pm" on the next).
+- A record that does not exist offers the way back to its list. "Try again" is kept for a record that failed to load.
+- Links in plain lists look like links in tables.
+- When the server answers any request as signed out, the client says "Your session has ended" at once. Before,
+  it kept showing a screen that looked live.
+- The preview can open on a chosen screen: `preview.html?at=/list/classes`.
+
+Left for a decision rather than changed:
+
+- Today is a directory of areas and lists, not a view of the day. A real Today would show what needs attention:
+  classes starting soon and under their minimum, work waiting to be marked, applications waiting, amounts overdue.
+- On a phone, a list's filters come before its results.
+- A wide list is cut at the right edge with nothing to say there is more.
+
 ## Open questions
 
 - Can the deployment route `/next/` to a second service for one instance only?

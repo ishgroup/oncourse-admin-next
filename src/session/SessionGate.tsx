@@ -20,8 +20,8 @@ export const SessionGate = ({ children }: { children: ReactNode }) => {
   }
   if (state.status === 'signed-out') {
     return (
-      <Notice title="You are not signed in">
-        <p className="muted">Sign in to onCourse, then come back to this page.</p>
+      <Notice title={state.ended ? 'Your session has ended' : 'You are not signed in'}>
+        <p className="muted">{state.ended ? 'onCourse signed you out after a period without activity. Nothing was lost. Sign in again, then come back to this page.' : 'Sign in to onCourse, then come back to this page.'}</p>
         <a className="button" href="/login">Sign in to onCourse</a>
       </Notice>
     );

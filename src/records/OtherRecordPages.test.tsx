@@ -96,6 +96,8 @@ describe('record pages', () => {
     open('/list/invoices/999');
     expect((await screen.findByRole('alert')).textContent).toContain('There is no invoice with this number.');
     expect(screen.getByRole('link', { name: 'Edit in existing onCourse' }).getAttribute('href')).toBe('/invoice/999');
+    expect(screen.getByRole('link', { name: 'Back to Invoices' }).getAttribute('href')).toBe('/list/invoices');
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 
   it('leave record types not yet rebuilt to their existing screen', async () => {

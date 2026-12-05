@@ -257,3 +257,13 @@ describe('a brief loss of connection', () => {
     } finally { vi.useRealTimers(); }
   });
 });
+
+describe('a list inside a record', () => {
+  it('leaves out a column that only repeats what the page already says', async () => {
+    const { RollTable } = await import('./RollTable');
+    const columns = [{ title: 'Student', attribute: 'student', visible: true }, { title: 'Class', attribute: 'class', visible: true }, { title: 'Status', attribute: 'status', visible: true }];
+    const rows = [{ id: '1', values: ['Sam Lee', 'BAR-3', 'Active'] }, { id: '2', values: ['Kim Tran', 'BAR-3', 'Active'] }];
+    render(<MemoryRouter><RollTable columns={columns} rows={rows} recordHref={id => `/x/${id}`} alreadySaid={['BAR-3']} /></MemoryRouter>);
+    expect(screen.getAllByRole('columnheader').map(cell => cell.textContent)).toEqual(['Student', 'Status']);
+  });
+});

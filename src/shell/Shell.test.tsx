@@ -85,4 +85,23 @@ describe('wayfinding', () => {
     await user.type(screen.getByRole('combobox'), 'waiting lists{Enter}');
     expect(await screen.findByRole('heading', { level: 1, name: 'Waiting lists' })).toBeTruthy();
   });
+
+  it('has a menu button that opens and closes the navigation, for narrow screens', async () => {
+    renderAt('/');
+    const button = await screen.findByRole('button', { name: 'Menu' });
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    await userEvent.click(button);
+    expect(screen.getByRole('button', { name: 'Close menu' }).getAttribute('aria-expanded')).toBe('true');
+    expect(document.getElementById('main-menu')?.getAttribute('data-open')).toBe('true');
+  });
+
+  it('says the session has ended as soon as any request is answered as signed out', async () => {
+    renderAt('/');
+    await screen.findByRole('navigation', { name: 'Main' });
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 401, headers: { 'content-type': 'application/json' } })));
+    await userEvent.click(screen.getByRole('link', { name: 'Programs' }));
+    await userEvent.click(await screen.findByRole('link', { name: 'Classes' }));
+    expect(await screen.findByRole('heading', { name: 'Your session has ended' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Sign in to onCourse' }).getAttribute('href')).toBe('/login');
+  });
 });

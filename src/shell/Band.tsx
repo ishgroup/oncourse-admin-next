@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { LISTS } from '../lists/definitions';
 import { areaNumber, FUNCTIONS, type Area } from '../registry';
@@ -21,6 +21,11 @@ interface Props {
 export const Band = ({ area, title, currentList, within, action }: Props) => {
   const { canOpen } = useSession();
   const lists = LISTS.filter(list => FUNCTIONS.some(entry => entry.key === list.key && entry.area === area.key && canOpen(entry)));
+  // The tabs stay on one row and scroll sideways when there are many, so the open one is brought into view.
+  const tabs = useRef<HTMLElement>(null);
+  useEffect(() => {
+    tabs.current?.querySelector<HTMLElement>('[aria-current]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [currentList, area.key]);
   return (
     <header className="band" data-area={area.key}>
       <div className="band-top">
@@ -34,7 +39,7 @@ export const Band = ({ area, title, currentList, within, action }: Props) => {
         </div>
         {action}
       </div>
-      <nav className="band-tabs" aria-label={`In ${area.title}`}>
+      <nav className="band-tabs" ref={tabs} aria-label={`In ${area.title}`}>
         <Link className="band-tab" to={`/area/${area.key}`} aria-current={currentList ? undefined : 'page'}>All of {area.title}</Link>
         {lists.map(list => (
           <Link key={list.key} className="band-tab" to={`/list/${list.key}`} aria-current={list.key === currentList ? 'page' : undefined}>{list.title}</Link>

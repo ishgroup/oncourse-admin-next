@@ -1,6 +1,8 @@
 /** Every request goes to the onCourse server on the same address, under /a/v1. The server holds the session. */
 export const API_ROOT = '/a/v1';
 
+export const SIGNED_OUT_EVENT = 'oncourse:signed-out';
+
 export type ApiFailure = 'signed-out' | 'forbidden' | 'unavailable' | 'rejected';
 
 export class ApiError extends Error {
@@ -41,6 +43,8 @@ export const apiRequest = async <T>(path: string, { method = 'GET', body, signal
   }
 
   if (!response.ok) {
+    // Any 401 means the session is over, whichever screen asked. The session listens for this.
+    if (response.status === 401) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
     throw new ApiError(failureFor(response.status), response.status, `onCourse answered ${response.status}`);
   }
 
