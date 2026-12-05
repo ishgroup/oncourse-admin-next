@@ -227,15 +227,29 @@ export interface OutcomeRecord {
   contactId: number | null;
   enrolmentId: number | null;
   studentName: string | null;
+  moduleId?: number | null;
   moduleCode: string | null;
   moduleName: string | null;
+  /** The dates reported for this outcome. Each is worked out from the class unless someone has set it by hand. */
   startDate: string | null;
   endDate: string | null;
+  startDateOverridden?: boolean;
+  endDateOverridden?: boolean;
+  trainingPlanStartDate?: string | null;
+  trainingPlanEndDate?: string | null;
+  actualStartDate?: string | null;
+  actualEndDate?: string | null;
+  hoursAttended?: number | null;
+  vetPurchasingContractID?: string | null;
+  vetPurchasingContractScheduleID?: string | null;
+  vetFundingSourceStateID?: string | null;
+  specificProgramIdentifier?: string | null;
+  printed?: boolean;
   reportableHours: number | null;
   deliveryMode: string | null;
   fundingSource: string | null;
   status: string | null;
-  progression: { futureTimetable: number; notMarked: number; absent: number; attended: number } | null;
+  progression: { futureTimetable: number; notMarked: number; absent: number; attended: number; notReleased?: number; released?: number; submitted?: number; marked?: number } | null;
   isPriorLearning: boolean;
   hasCertificate: boolean;
 }
@@ -420,6 +434,9 @@ export interface CertificateRecord {
   id: number;
   studentContactId: number | null;
   studentName: string | null;
+  studentSuburb?: string | null;
+  /** The page anyone can open to check this certificate is genuine. */
+  portalLink?: string | null;
   qualificationId: number | null;
   nationalCode: string | null;
   title: string | null;

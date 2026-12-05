@@ -1,9 +1,10 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { fakeServer, type FakeList } from '../test-server';
-import { certificateStanding, certificateTitle, discountAmount, discountWindow, membershipLength, payslipTotal, productStanding, submissionStanding } from './recordRules';
+import { certificateStanding, certificateTitle, discountAmount, discountWindow, membershipLength, payslipTotal, productStanding, safeWebAddress, submissionStanding } from './recordRules';
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -20,7 +21,10 @@ const single = {
   certificate: { '9': { id: 9, studentContactId: 70, studentName: 'Sam Lee', studentDateOfBirth: '1990-04-04', qualificationId: 5, nationalCode: 'CHC33021', title: 'Individual Support', level: 'Certificate III in', isQualification: false, awardedOn: '2027-02-20', issuedOn: null, printedOn: null, revokedOn: null, expiryDate: null, number: 1001, publicNotes: null, privateNotes: 'Posted on request.', outcomes: [{ id: 41, issueDate: '2027-02-18', code: 'HLTAID011', name: 'Provide First Aid', status: 'Competency achieved/pass' }] } },
   payslip: { '10': { id: 10, status: 'New', payType: 'Employee', tutorId: 2, tutorFullName: 'Amelia Ward', publicNotes: null, privateNotes: null, paylines: [{ id: 1, dateFor: '2027-02-05', description: 'Teaching', className: 'BAR-1', quantity: 3, value: 60.1 }, { id: 2, dateFor: '2027-02-06', description: 'Marking', className: null, quantity: null, value: 19.7 }] } }
 };
-const server = () => fakeServer({ single, records: { Course: list('Name', 'name', [['9', 'First Aid']]), ProductItem: list('Buyer', 'contact.fullName', []), AssessmentSubmission: list('Student', 'studentName', [['4', 'Sam Lee']]) } });
+const outcomes: FakeList = { columns: [{ title: 'Student', attribute: 'student', visible: true }, { title: 'Unit', attribute: 'module.nationalCode', visible: true }, { title: 'Status', attribute: 'status', visible: true }], rows: [{ id: '41', values: ['Sam Lee', 'HLTAID011', 'Competency achieved/pass'], refs: { 'certificateOutcomes.certificate.id': '9' } }, { id: '42', values: ['Kim Tran', 'CHCCOM005', 'Not set'], refs: { 'certificateOutcomes.certificate.id': '77' } }] };
+const certificates: FakeList = { columns: [{ title: 'Student', attribute: 'student', visible: true }, { title: 'Number', attribute: 'certificateNumber', visible: true }], rows: [{ id: '9', values: ['Sam Lee', '1001'], refs: { 'certificateOutcomes.outcome.id': '41', 'student.contact.id': '70' } }] };
+const outcome = { '41': { id: 41, contactId: 70, enrolmentId: null, studentName: 'Sam Lee', moduleId: 6, moduleCode: 'HLTAID011', moduleName: 'Provide First Aid', startDate: '2026-11-02', endDate: '2026-11-02', startDateOverridden: true, endDateOverridden: true, trainingPlanStartDate: null, actualStartDate: '2026-10-01', actualEndDate: '2026-11-30', reportableHours: 18, hoursAttended: 12, deliveryMode: 'Classroom', fundingSource: 'State - specific', vetPurchasingContractID: 'PC-9', status: 'Credit transfer', progression: { futureTimetable: 0, notMarked: 0, absent: 1, attended: 5, notReleased: 0, released: 1, submitted: 2, marked: 3 }, isPriorLearning: true, hasCertificate: true, printed: false } };
+const server = () => fakeServer({ single: { ...single, outcome }, records: { Outcome: outcomes, Certificate: certificates, Course: list('Name', 'name', [['9', 'First Aid']]), ProductItem: list('Buyer', 'contact.fullName', []), AssessmentSubmission: list('Student', 'studentName', [['4', 'Sam Lee']]) } });
 const open = (path: string) => render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
 const text = async (name: string) => (await screen.findByRole('region', { name })).textContent;
 const heading = (name: string) => screen.findByRole('heading', { level: 1, name });
@@ -108,7 +112,11 @@ describe('delivery records', () => {
     expect(await heading('Sam Lee')).toBeTruthy();
     expect(screen.getByText('Statement of attainment towards CHC33021 Certificate III in Individual Support')).toBeTruthy();
     expect(status()).toBe('Awarded, not printed yet');
-    expect(await text('Units on this certificate')).toContain('Competency achieved/pass');
+    const units = within(await screen.findByRole('region', { name: 'Units on this certificate' }));
+    expect(await units.findByText('Competency achieved/pass')).toBeTruthy();
+    // Only this certificate's units, and not the student's name again on every row.
+    expect(units.queryByText('CHCCOM005')).toBeNull();
+    expect(units.queryByRole('columnheader', { name: 'Student' })).toBeNull();
     expect(document.body.textContent).not.toMatch(/1990|birth/i);
   });
 
@@ -118,6 +126,50 @@ describe('delivery records', () => {
     expect(await heading('Amelia Ward')).toBeTruthy();
     expect(status()).toBe('New');
     expect(await text('Total')).toContain('$200.00 across 2 lines');
+  });
+});
+
+describe('the next layer of outcomes and certificates', () => {
+  it('unfolds a unit under its row on a certificate, without leaving the certificate', async () => {
+    server();
+    open('/list/certificates/9');
+    const units = within(await screen.findByRole('region', { name: 'Units on this certificate' }));
+    await userEvent.click(await units.findByRole('button', { name: 'Show details' }));
+    const peek = within(await units.findByRole('group', { name: 'HLTAID011 Provide First Aid' }));
+    expect(peek.getByText('5 attended, 1 absent, 0 to come')).toBeTruthy();
+    expect(peek.getByRole('link', { name: 'Open the full outcome in Delivery' }).getAttribute('href')).toBe('/list/outcomes/41');
+    expect(screen.getByRole('heading', { level: 1, name: 'Sam Lee' })).toBeTruthy();
+  });
+
+  it('lists the student\'s other certificates, not this one again', async () => {
+    const calls = server();
+    open('/list/certificates/9');
+    expect(await within(await screen.findByRole('region', { name: 'Other certificates for this student' })).findByText('No other certificates.')).toBeTruthy();
+    expect(searches(calls)).toContain('student.contact.id == 70 and id != 9');
+  });
+
+  it('says a certificate has no verification page until it has one, and links only to a web address', async () => {
+    server();
+    open('/list/certificates/9');
+    expect(await text('Checking it is genuine')).toContain('no verification page yet');
+    expect(safeWebAddress('https://example.test/verify/abc')).toBe('https://example.test/verify/abc');
+    expect(safeWebAddress('javascript:alert(1)')).toBeUndefined();
+    expect(safeWebAddress(null)).toBeUndefined();
+  });
+
+  it('shows where an outcome\'s dates come from, its assessment progress and the certificates it is on', async () => {
+    const calls = server();
+    open('/list/outcomes/41');
+    expect(await heading('Sam Lee')).toBeTruthy();
+    expect(await text('Dates')).toContain('Set by hand');
+    expect(await text('Dates')).toContain('The first and last session of the class');
+    expect(await text('Assessment so far')).toContain('Submitted, not marked2');
+    expect(await text('How it is reported')).toContain('Purchasing contractPC-9');
+    expect(await text('Who and what')).toContain('None. This came from prior learning.');
+    expect(within(screen.getByRole('region', { name: 'Who and what' })).getByRole('link', { name: 'HLTAID011 Provide First Aid' }).getAttribute('href')).toBe('/list/unitsOfCompetency/6');
+    const on = within(await screen.findByRole('region', { name: 'Certificates this is on' }));
+    expect((await on.findByRole('link', { name: '1001' })).getAttribute('href')).toBe('/list/certificates/9');
+    expect(searches(calls)).toContain('certificateOutcomes.outcome.id == 41');
   });
 });
 

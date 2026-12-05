@@ -5,7 +5,8 @@ import {
 } from '../api/records';
 import { formatMoney } from '../lists/rules';
 import { Day, Fact, RecordFrame, RecordLink, RelatedList, Section, Standing, When } from './kit';
-import { accountKind, bankingTotals, outcomeStanding, outcomeTitle, paymentStanding } from './recordRules';
+import { CertificatePeek, OutcomePeek } from './Peeks';
+import { accountKind, assessmentProgress, bankingTotals, dateSource, fundingIdentifiers, outcomeStanding, outcomeTitle, paymentStanding } from './recordRules';
 
 const offered = (isOffered: boolean) => [{ label: isOffered ? 'Offered by this college' : 'Not offered by this college', tone: isOffered ? 'success' as const : 'neutral' as const }];
 
@@ -56,7 +57,7 @@ export const ModuleRecordPage = () => (
             </dl>
           </Section>
         </div>
-        <RelatedList title="Outcomes for this unit" entity="Outcome" search={`module.id == ${value.id}`} empty="No student has an outcome for this unit." recordKey={`module/${value.id}`} />
+        <RelatedList title="Outcomes for this unit" entity="Outcome" search={`module.id == ${value.id}`} empty="No student has an outcome for this unit." recordKey={`module/${value.id}`} known={[value.nationalCode, value.title]} peek={id => <OutcomePeek id={id} />} />
       </>
     )}
   </RecordFrame>
@@ -86,29 +87,48 @@ export const MessageRecordPage = () => (
 const OutcomeBody = ({ value }: { value: OutcomeRecord }) => {
   const progress = value.progression;
   const held = progress ? progress.attended + progress.absent + progress.notMarked : 0;
+  const assessment = assessmentProgress(progress);
+  const funding = fundingIdentifiers(value);
   return (
     <>
       <div className="record-head">
         <p className="record-code">{outcomeTitle(value)}</p>
-        <Standing items={[outcomeStanding(value), ...(value.isPriorLearning ? [{ label: 'Prior learning', tone: 'neutral' as const }] : []), ...(value.hasCertificate ? [{ label: 'On a certificate', tone: 'success' as const }] : [])]} />
+        <Standing items={[outcomeStanding(value), ...(value.isPriorLearning ? [{ label: 'Prior learning', tone: 'neutral' as const }] : []), ...(value.hasCertificate ? [{ label: 'On a certificate', tone: 'success' as const }] : []), ...(value.printed ? [{ label: 'Printed', tone: 'success' as const }] : [])]} />
       </div>
       <div className="record-grid">
         <Section title="Who and what">
           <dl className="facts facts-one">
             <Fact label="Student"><RecordLink entity="Contact" id={value.contactId}>{value.studentName}</RecordLink></Fact>
-            <Fact label="Enrolment"><RecordLink entity="Enrolment" id={value.enrolmentId}>Open the enrolment</RecordLink></Fact>
+            <Fact label="Unit">{value.moduleCode ? <RecordLink entity="Module" id={value.moduleId}>{value.moduleCode} {value.moduleName}</RecordLink> : null}</Fact>
+            <Fact label="Enrolment">{value.enrolmentId === null ? (value.isPriorLearning ? 'None. This came from prior learning.' : null) : <RecordLink entity="Enrolment" id={value.enrolmentId}>Open the enrolment</RecordLink>}</Fact>
           </dl>
         </Section>
-        <Section title="When and how">
+        <Section title="How it is reported">
           <dl className="facts">
-            <Fact label="Starts"><Day value={value.startDate} /></Fact>
-            <Fact label="Ends"><Day value={value.endDate} /></Fact>
             <Fact label="Delivery">{value.deliveryMode}</Fact>
             <Fact label="Reportable hours">{value.reportableHours}</Fact>
+            <Fact label="Hours attended">{value.hoursAttended}</Fact>
             <Fact label="Funding source">{value.fundingSource}</Fact>
+            {funding.map(item => <Fact key={item.label} label={item.label}>{item.value}</Fact>)}
           </dl>
         </Section>
-        {progress && (
+      </div>
+
+      <Section title="Dates">
+        <div className="roll">
+          <table className="roll-table">
+            <thead><tr><th scope="col">Which</th><th scope="col">Starts</th><th scope="col">Ends</th><th scope="col">Where it comes from</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Reported</strong></td><td><Day value={value.startDate} /></td><td><Day value={value.endDate} /></td><td>{value.startDateOverridden === value.endDateOverridden ? dateSource(value.startDateOverridden) : `Start: ${dateSource(value.startDateOverridden).toLowerCase()}. End: ${dateSource(value.endDateOverridden).toLowerCase()}.`}</td></tr>
+              {(value.trainingPlanStartDate || value.trainingPlanEndDate) && <tr><td>Training plan</td><td><Day value={value.trainingPlanStartDate} /></td><td><Day value={value.trainingPlanEndDate} /></td><td>The sessions this unit is taught in</td></tr>}
+              {(value.actualStartDate || value.actualEndDate) && <tr><td>Class</td><td><Day value={value.actualStartDate} /></td><td><Day value={value.actualEndDate} /></td><td>The first and last session of the class</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </Section>
+
+      {progress && (
+        <div className="record-grid">
           <Section title="Attendance so far">
             {held === 0 && progress.futureTimetable === 0 ? <p className="muted">No sessions are linked to this outcome.</p> : (
               <dl className="facts">
@@ -119,8 +139,13 @@ const OutcomeBody = ({ value }: { value: OutcomeRecord }) => {
               </dl>
             )}
           </Section>
-        )}
-      </div>
+          <Section title="Assessment so far">
+            {assessment ? <dl className="facts">{assessment.map(step => <Fact key={step.label} label={step.label}>{step.count}</Fact>)}</dl> : <p className="muted">No assessment tasks are linked to this outcome.</p>}
+          </Section>
+        </div>
+      )}
+
+      <RelatedList title="Certificates this is on" entity="Certificate" search={`certificateOutcomes.outcome.id == ${value.id}`} empty="This outcome is not on a certificate yet." recordKey={`outcome/${value.id}`} known={[value.studentName]} peek={id => <CertificatePeek id={id} />} />
     </>
   );
 };

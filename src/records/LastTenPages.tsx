@@ -5,7 +5,8 @@ import {
 } from '../api/records';
 import { formatMoney } from '../lists/rules';
 import { Day, Fact, RecordFrame, RecordLink, RelatedList, Section, Standing, When } from './kit';
-import { certificateStanding, certificateTitle, discountAmount, discountWindow, membershipLength, outcomeStanding, payslipTotal, productStanding, submissionStanding } from './recordRules';
+import { CertificatePeek, OutcomePeek } from './Peeks';
+import { certificateStanding, certificateTitle, discountAmount, discountWindow, membershipLength, outcomeStanding, payslipTotal, productStanding, safeWebAddress, submissionStanding } from './recordRules';
 
 const onWeb = (shown: boolean) => ({ label: shown ? 'Shown on the website' : 'Not shown on the website', tone: shown ? 'success' as const : 'neutral' as const });
 const names = (items: readonly (string | null)[]) => items.filter(Boolean).join(', ');
@@ -244,6 +245,7 @@ export const CertificateRecordPage = () => (
               <Fact label="Student"><RecordLink entity="Contact" id={value.studentContactId}>{value.studentName}</RecordLink></Fact>
               <Fact label="Qualification"><RecordLink entity="Qualification" id={value.qualificationId}>{[value.nationalCode, value.title].filter(Boolean).join(' ')}</RecordLink></Fact>
               <Fact label="Certificate number">{value.number}</Fact>
+              <Fact label="Suburb printed on it">{value.studentSuburb}</Fact>
             </dl>
           </Section>
           <Section title="Dates">
@@ -256,24 +258,13 @@ export const CertificateRecordPage = () => (
             </dl>
           </Section>
         </div>
-        <Section title="Units on this certificate" count={value.outcomes.length}>
-          {value.outcomes.length === 0 ? <p className="muted">No unit is listed on this certificate.</p> : (
-            <div className="roll">
-              <table className="roll-table">
-                <thead><tr><th scope="col">Unit</th><th scope="col">Result</th><th scope="col">Completed</th></tr></thead>
-                <tbody>
-                  {value.outcomes.map(outcome => (
-                    <tr key={outcome.id}>
-                      <td><RecordLink entity="Outcome" id={outcome.id}>{[outcome.code, outcome.name].filter(Boolean).join(' ') || 'Outcome'}</RecordLink></td>
-                      <td>{outcomeStanding(outcome).label}</td>
-                      <td><Day value={outcome.issueDate} /></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+        <RelatedList title="Units on this certificate" entity="Outcome" search={`certificateOutcomes.certificate.id == ${value.id}`} empty="No unit is listed on this certificate." recordKey={`certificate/${value.id}`} known={[value.studentName]} peek={id => <OutcomePeek id={id} />} />
+        <Section title="Checking it is genuine">
+          {safeWebAddress(value.portalLink)
+            ? <p>Anyone given this address can confirm the certificate: <a href={safeWebAddress(value.portalLink)} rel="noreferrer" target="_blank">Open the verification page</a></p>
+            : <p className="muted">This certificate has no verification page yet. One is made when it is printed.</p>}
         </Section>
+        <RelatedList title="Other certificates for this student" entity="Certificate" search={`student.contact.id == ${value.studentContactId ?? 0} and id != ${value.id}`} empty="No other certificates." recordKey={`certificate-student/${value.id}`} known={[value.studentName]} peek={id => <CertificatePeek id={id} />} />
         {value.publicNotes && <Section title="Printed on the certificate"><p className="note">{value.publicNotes}</p></Section>}
         {value.privateNotes && <Section title="Staff notes"><p className="note">{value.privateNotes}</p></Section>}
       </>

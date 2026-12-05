@@ -182,3 +182,35 @@ export const certificateTitle = (certificate: Pick<CertificateRecord, 'isQualifi
 /** A payslip's total across its lines, to the cent. */
 export const payslipTotal = ({ paylines }: Pick<PayslipRecord, 'paylines'>): number =>
   Math.round(paylines.reduce((sum, line) => sum + (line.quantity ?? 1) * (line.value ?? 0), 0) * 100) / 100;
+
+/** Where a reported date comes from, in words. */
+export const dateSource = (overridden: boolean | undefined): string => overridden ? 'Set by hand' : 'Worked out from the class';
+
+/** Assessment work for an outcome, in the order it happens. Undefined when the service sent none or there is none. */
+export const assessmentProgress = (progression: OutcomeRecord['progression']): { label: string; count: number }[] | undefined => {
+  if (!progression) return undefined;
+  const steps = [
+    { label: 'Not yet released', count: progression.notReleased ?? 0 },
+    { label: 'Released, not submitted', count: progression.released ?? 0 },
+    { label: 'Submitted, not marked', count: progression.submitted ?? 0 },
+    { label: 'Marked', count: progression.marked ?? 0 }
+  ];
+  return steps.some(step => step.count > 0) ? steps : undefined;
+};
+
+/** The funding identifiers reported for an outcome, only those that are set. */
+export const fundingIdentifiers = (outcome: Pick<OutcomeRecord, 'vetPurchasingContractID' | 'vetPurchasingContractScheduleID' | 'vetFundingSourceStateID' | 'specificProgramIdentifier'>): { label: string; value: string }[] =>
+  [
+    { label: 'Purchasing contract', value: outcome.vetPurchasingContractID },
+    { label: 'Contract schedule', value: outcome.vetPurchasingContractScheduleID },
+    { label: 'State funding source', value: outcome.vetFundingSourceStateID },
+    { label: 'Specific program', value: outcome.specificProgramIdentifier }
+  ].filter((item): item is { label: string; value: string } => Boolean(item.value));
+
+/** Only a web address is offered as a link; anything else the service sends in its place is not. */
+export const safeWebAddress = (value: string | null | undefined): string | undefined => {
+  try {
+    const url = new URL(value ?? '');
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : undefined;
+  } catch { return undefined; }
+};
