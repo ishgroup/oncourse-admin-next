@@ -497,3 +497,25 @@ export const getLead = one<LeadRecord>('lead');
 export const getPriorLearning = one<PriorLearningRecord>('priorLearning');
 export const getCertificate = one<CertificateRecord>('certificate');
 export const getPayslip = one<PayslipRecord>('payslip');
+
+/** The results an outcome can be given, in the server's own words and order. */
+export const OUTCOME_RESULTS = [
+  'Not set', 'Competency achieved/pass (20)', 'Competency not achieved/fail (30)', 'Withdrawn (40)', 'Incomplete due to RTO closure (41)',
+  'RPL granted (51)', 'RPL not granted (52)', 'Credit Transfer (60)', 'Superseded subject (61)', 'Superseded Qualification (QLD 65)',
+  'Did not start (NSW 66, SA @@)', 'Continuing enrolment (70)', 'Satisfactorily completed (81)', 'Withdrawn or not satisfactorily completed (82)',
+  'Result not available (90)', 'Participating, but studies not finished (with evidence of Training) (WA 5)',
+  'Participating, but studies not finished (With NO evidence of Training) (WA 55)', 'Recognition of Current Competencies (RCC) granted (WA:15)',
+  'Recognition of Current Competencies (RCC) not granted (WA:16)', 'Provisionally competent off the job (apprentices only) (WA:8)',
+  'Discontinued - no formal withdrawal (after some participation) (WA:11)', 'Not yet started (WA:105)'
+] as const;
+
+/**
+ * Saves a new result for one outcome. The service takes the whole outcome, so the outcome is read afresh and
+ * sent back exactly as it came with only the result changed: every field this client does not read goes back
+ * untouched, and nothing held on screen from an earlier read can overwrite a newer value.
+ */
+export const setOutcomeResult = async (id: string, result: string, signal?: AbortSignal): Promise<void> => {
+  const path = `/list/entity/outcome/${encodeURIComponent(id)}`;
+  const current = await apiRequest<Record<string, unknown>>(path, { signal });
+  await apiRequest<void>(path, { method: 'PUT', body: { ...current, status: result }, noAnswer: true, signal });
+};

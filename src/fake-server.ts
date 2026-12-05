@@ -17,6 +17,8 @@ export interface FakeServer {
   classes?: Record<string, { record: object; sessions?: object[]; tutors?: object[]; costs?: object[]; attendance?: object[]; assessments?: object[]; plan?: object[] }>;
   /** Other single records, by service name and id: { course: { '9': {...} } }. */
   single?: Record<string, Record<string, object>>;
+  /** Record types this person may read but not change: a save is answered 403. */
+  readOnly?: string[];
   /** True when saving a layout is refused. */
   refuseLayout?: boolean;
   /** After the first permission answer, the rest never arrive: a server that is slow to answer. */
@@ -38,7 +40,7 @@ const json = (body: unknown, status = 200) =>
  * Stands in for the onCourse server: in tests, and in the clickable preview. Returns the function to answer
  * requests with, and the list of calls made.
  */
-export const fakeAnswers = ({ session = 'in', user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false }: FakeServer = {}) => {
+export const fakeAnswers = ({ session = 'in', user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false, readOnly = [] }: FakeServer = {}) => {
   let accessAsked = 0;
   // Each person's saved layout per record type; the list comes back in its order, as on the real server.
   const layouts: Record<string, { sortings?: { attribute: string; ascending: boolean }[] }> = {};
@@ -117,6 +119,16 @@ export const fakeAnswers = ({ session = 'in', user, denied = [], records = {}, f
     if (onePath && method === 'GET') {
       const found = single[onePath[1] ?? '']?.[onePath[2] ?? ''];
       return found ? json(found) : json({ errorMessage: 'Record with id does not exist.' }, 400);
+    }
+    // Saving an outcome: the whole record comes back, as the real service requires. An unknown result is refused.
+    if (onePath && onePath[1] === 'outcome' && method === 'PUT') {
+      const held = single.outcome?.[onePath[2] ?? ''];
+      const sent = (body ?? {}) as { status?: string };
+      if (!held) return json({ errorMessage: 'Record with id does not exist.' }, 400);
+      if (readOnly.includes('Outcome')) return json({ errorMessage: 'Sorry, you have no permissions to edit outcome. Please contact your administrator' }, 403);
+      if (!sent.status || sent.status === 'Not a result') return json({ id: onePath[2], propertyName: 'status', errorMessage: 'Status is required' }, 400);
+      Object.assign(held, sent);
+      return new Response(null, { status: 204 });
     }
     return json({}, 404);
   };
