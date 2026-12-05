@@ -17,5 +17,7 @@ export const LIST_ENTITY: Readonly<Record<string, string>> = {
   accounts: 'Account', transactions: 'AccountTransaction', tutorPay: 'Payslip', corporatePass: 'CorporatePass',
   discounts: 'Discount', voucherTypes: 'VoucherProduct', memberships: 'MembershipProduct', products: 'ArticleProduct',
   sales: 'ProductItem', productSales: 'ProductItem', voucherSales: 'ProductItem', membershipSales: 'ProductItem',
-  leads: 'Lead'
+  leads: 'Lead',
+  // The audit log is a list like any other: who did what to which record, and when.
+  auditLogging: 'Audit'
 };

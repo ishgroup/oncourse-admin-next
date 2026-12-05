@@ -17,6 +17,8 @@ export interface FakeServer {
   classes?: Record<string, { record: object; sessions?: object[]; tutors?: object[]; costs?: object[]; attendance?: object[]; assessments?: object[]; plan?: object[] }>;
   /** Other single records, by service name and id: { course: { '9': {...} } }. */
   single?: Record<string, Record<string, object>>;
+  /** Other things read whole, by path under /a/v1: { '/preference/tax': [...] }. */
+  gets?: Record<string, unknown>;
   /** Record types this person may read but not change: a save is answered 403. */
   readOnly?: string[];
   /** True when saving a layout is refused. */
@@ -40,7 +42,7 @@ const json = (body: unknown, status = 200) =>
  * Stands in for the onCourse server: in tests, and in the clickable preview. Returns the function to answer
  * requests with, and the list of calls made.
  */
-export const fakeAnswers = ({ session = 'in', user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false, readOnly = [] }: FakeServer = {}) => {
+export const fakeAnswers = ({ session = 'in', user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false, readOnly = [], gets = {} }: FakeServer = {}) => {
   let accessAsked = 0;
   // Each person's saved layout per record type; the list comes back in its order, as on the real server.
   const layouts: Record<string, { sortings?: { attribute: string; ascending: boolean }[] }> = {};
@@ -120,6 +122,7 @@ export const fakeAnswers = ({ session = 'in', user, denied = [], records = {}, f
       const found = single[onePath[1] ?? '']?.[onePath[2] ?? ''];
       return found ? json(found) : json({ errorMessage: 'Record with id does not exist.' }, 400);
     }
+    if (method === 'GET' && url.startsWith('/a/v1') && url.slice(5) in gets) return json(gets[url.slice(5)]);
     // Revoking certificates, as the real service does it: a reason is required, and once is all.
     if (url === '/a/v1/list/entity/certificate/revoke' && method === 'POST') {
       const sent = (body ?? {}) as { ids?: number[]; revokeReason?: string };

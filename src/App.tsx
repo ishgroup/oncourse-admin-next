@@ -3,6 +3,7 @@ import { AllAreasPage } from './pages/AllAreasPage';
 import { ListPage } from './lists/ListPage';
 import { AreaPage } from './pages/AreaPage';
 import { RecordRoute } from './records/RecordRoute';
+import { ReferencePage } from './reference/ReferencePage';
 import { TodayPage } from './pages/TodayPage';
 import { SessionProvider } from './session/SessionContext';
 import { SessionGate } from './session/SessionGate';
@@ -18,6 +19,7 @@ export const App = () => (
           <Route path="/area/:areaKey" element={<AreaPage />} />
           <Route path="/list/:listKey" element={<ListPage />} />
           <Route path="/list/:listKey/:id" element={<RecordRoute />} />
+          <Route path="/reference/:key" element={<ReferencePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Shell>

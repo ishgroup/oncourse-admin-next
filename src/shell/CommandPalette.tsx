@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { listForFunction } from '../lists/definitions';
+import { addressHere } from './here';
 import { areaByKey, isExternal, searchFunctions } from '../registry';
 import { useSession } from '../session/SessionContext';
 
@@ -36,8 +36,8 @@ export const CommandPalette = ({ open, onClose }: Props) => {
   const go = (index: number) => {
     const entry = results[index];
     if (!entry) return;
-    const list = listForFunction(entry.key);
-    if (list) navigate(`/list/${list.key}`);
+    const here = addressHere(entry.key);
+    if (here) navigate(here);
     else if (isExternal(entry.legacyPath)) window.open(entry.legacyPath, '_blank', 'noopener,noreferrer');
     else window.location.assign(entry.legacyPath);
     onClose();
