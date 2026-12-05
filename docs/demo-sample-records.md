@@ -25,4 +25,6 @@ Known differences from what was asked for:
 - A submissions update sent without the assessment id is answered with a server error (500) rather than a
   validation message. Nothing is saved when that happens.
 
+- Certificate 2 was revoked on 5 December 2026 to check the revoke action, and is left revoked as an example.
+
 Not added: student feedback and documents.

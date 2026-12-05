@@ -362,7 +362,24 @@ Checked on Gippsland on 5 December 2026 against sample outcome 42: the result wa
 the only other field that differed afterwards was the time it was last modified. A result the server does not
 know was refused with a reason and changed nothing.
 
-Not yet built: creating, issuing and revoking a certificate. Each is its own step.
+Not yet built at that point: creating, issuing and revoking a certificate. Decision 26 covers revoking.
+
+## 26. Revoking a certificate
+
+The second change to a training record, and the first that cannot be undone from this client.
+
+- "Revoke this certificate" opens a form that says, before anything is sent, what will happen: the certificate
+  is marked revoked from today, its verification page stops confirming it, and the reason, the date and the
+  person's sign-in are added to the staff notes. That is exactly what the server does.
+- A written reason is required. The button that sends it is worded and coloured differently from every other
+  button in the client.
+- One certificate is revoked at a time. The service accepts several; this client never sends more than one.
+- After revoking, the certificate is read back from the server so the page shows what was recorded.
+- A certificate already revoked offers nothing to revoke.
+
+Checked on Gippsland on 5 December 2026 against sample certificate 2: an empty reason was refused and changed
+nothing; a reason revoked it and was written to the staff notes; a second attempt was refused. Sample
+certificate 2 is now revoked on the demo and stays that way as an example.
 
 ## Open questions
 

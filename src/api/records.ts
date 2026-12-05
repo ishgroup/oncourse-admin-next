@@ -519,3 +519,10 @@ export const setOutcomeResult = async (id: string, result: string, signal?: Abor
   const current = await apiRequest<Record<string, unknown>>(path, { signal });
   await apiRequest<void>(path, { method: 'PUT', body: { ...current, status: result }, noAnswer: true, signal });
 };
+
+/**
+ * Revokes one certificate. The server records today's date, and adds the reason, the date and who did it to the
+ * top of the certificate's staff notes. There is no service to undo it.
+ */
+export const revokeCertificate = (id: number, reason: string, signal?: AbortSignal): Promise<void> =>
+  apiRequest<void>('/list/entity/certificate/revoke', { method: 'POST', body: { ids: [id], revokeReason: reason }, noAnswer: true, signal });
