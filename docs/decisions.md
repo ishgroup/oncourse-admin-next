@@ -578,3 +578,41 @@ opens with that work for every role, not only the front-line one.
   as "This could not be loaded" on that card only.
 - The order of tasks is a judgement from two colleges. It is one list, `TASKS` in `todayRules.ts`.
 
+## 38. The timetable is for running the day
+
+A review of the timetable page found it listed sessions without helping anyone act on them.
+
+- Every day uses the same columns, and the headings are shown once. They stay in each table for screen readers.
+- Each row says how full its class is, with the same notes as Today (full, under the minimum, over the maximum).
+- A session of today is placed against the clock: on now, starts in, finished.
+- A session that has started says whether its roll is marked, from the class's attendance lines. Marking the
+  roll itself is still done in the existing screens; this client does not write attendance yet.
+- A missing room or tutor is marked for attention on the row and counted at the top of the page.
+- The menu now shows the area for screens that are not lists (timetable, users, front desk, pricing).
+
+The cost: one request per class in view for its places, and one per class with a started session for its marks,
+six at a time, after the timetable is on screen. Filters by site, room and tutor, a date jump and a week grid
+are not built; they should be designed against a busy college's volumes.
+
+## 39. The new client has its own sign-in, for the everyday path only
+
+A signed-out person now sees a sign-in page in this client, in place of a link to the existing one. It posts to
+the existing sign-in service; nothing on the server changes.
+
+- Handled here: email and password, the six-digit code from an authenticator app, taking over from another
+  session, accepting the licence agreement, and carrying on without two-step sign-in when it is only offered.
+- Handed to the existing sign-in page, with the reason: a forced, expired or weak password, and two-step
+  sign-in that must be set up. Single sign-on (Okta) also stays there. This client never sends a new password
+  or a two-step secret.
+- The password goes to the sign-in service and nowhere else. It is held in memory only while a sign-in is under
+  way; it is cleared on success, on refusal and on hand-off; it is never put in storage, an address or a log.
+  A test holds this.
+- Only an explicit success from the server counts as signed in. Any answer that is not understood is shown as
+  "could not be reached".
+- Nothing is done on the person's behalf: another session is signed out, the licence accepted, and two-step
+  sign-in skipped only when they choose it.
+- The menu has Sign out, which ends the session on the server.
+
+Before a college uses this: a developer should read `src/session/signIn.ts` and `SignInPage.tsx`. It has been
+built against tests of the service's documented answers, not yet against a live sign-in.
+

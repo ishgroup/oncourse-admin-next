@@ -103,7 +103,8 @@ describe('wayfinding', () => {
     await userEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Programs' }));
     await userEvent.click(await screen.findByRole('link', { name: 'Classes' }));
     expect(await screen.findByRole('heading', { name: 'Your session has ended' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Sign in to onCourse' }).getAttribute('href')).toBe('/login');
+    expect(screen.getByLabelText('Password')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Use the existing onCourse sign-in page' }).getAttribute('href')).toBe('/login');
   });
 
   describe('for a front-line role, which may enrol and may not see the accounts', () => {

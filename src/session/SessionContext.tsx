@@ -4,6 +4,7 @@ import { API_ROOT } from '../api/http';
 import { withRetry } from '../api/retry';
 import { ApiError, SIGNED_OUT_EVENT } from '../api/http';
 import { getCurrentUser, type CurrentUser } from '../api/session';
+import { signOut } from './signIn';
 import { LIST_ENTITY } from '../registry/functions.access';
 import type { FunctionEntry } from '../registry';
 
@@ -17,6 +18,8 @@ export type SessionState =
 interface SessionValue {
   state: SessionState;
   retry: () => void;
+  /** Ends the session on the server, then shows the sign-in page. Says so if the server could not be reached. */
+  leave: () => Promise<boolean>;
   /** False only when the server has said the user may not list the record type behind a function. */
   canOpen: (entry: FunctionEntry) => boolean;
   /** Whether the server says this person may enrol. Undefined until it has answered. */
@@ -107,10 +110,16 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const retry = useCallback(() => setAttempt(value => value + 1), []);
+  const leave = useCallback(async () => {
+    const left = await signOut();
+    if (left) { forgetAccess(); setState({ status: 'signed-out' }); }
+    return left;
+  }, []);
 
   const value = useMemo<SessionValue>(() => ({
     state,
     retry,
+    leave,
     canOpen: entry => {
       if (state.status !== 'signed-in') return false;
       const entity = LIST_ENTITY[entry.key];
@@ -118,7 +127,7 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
     },
     canEnrol: state.status === 'signed-in' ? state.listAccess[ENROL] : undefined,
     deskFirst: state.status === 'signed-in' && state.listAccess[ENROL] === true && state.listAccess.Account === false
-  }), [state, retry]);
+  }), [state, retry, leave]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 };

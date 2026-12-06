@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useSession } from './SessionContext';
+import { SignInPage } from './SignInPage';
 
 const Notice = ({ title, children }: { title: string; children: ReactNode }) => (
   <div className="gate">
@@ -18,14 +19,7 @@ export const SessionGate = ({ children }: { children: ReactNode }) => {
   if (state.status === 'checking') {
     return <Notice title="Checking your sign-in"><p className="muted" role="status">One moment.</p></Notice>;
   }
-  if (state.status === 'signed-out') {
-    return (
-      <Notice title={state.ended ? 'Your session has ended' : 'You are not signed in'}>
-        <p className="muted">{state.ended ? 'onCourse signed you out after a period without activity. Nothing was lost. Sign in again, then come back to this page.' : 'Sign in to onCourse, then come back to this page.'}</p>
-        <a className="button" href="/login">Sign in to onCourse</a>
-      </Notice>
-    );
-  }
+  if (state.status === 'signed-out') return <SignInPage ended={state.ended === true} onSignedIn={retry} />;
   if (state.status === 'unavailable') {
     return (
       <Notice title="onCourse could not be reached">

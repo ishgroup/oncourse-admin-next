@@ -40,6 +40,11 @@ export interface FakeServer {
   users?: object[];
   /** How adding a user goes wrong: 'forbidden' for a role without the right, 'lost' when no answer comes, or the server's sentence. */
   userTrouble?: string;
+  /**
+   * For signing in on the new client's own page: the password that is right, and what the server asks for
+   * before it lets the person in, in the server's own order. `code` is the six digits it accepts.
+   */
+  signIn?: { password: string; asks?: readonly ('licence' | 'change' | 'elsewhere' | 'offer' | 'setup' | 'code')[]; code?: number; refuses?: string };
   /** True when saving a layout is refused. */
   refuseLayout?: boolean;
   /** After the first permission answer, the rest never arrive: a server that is slow to answer. */
@@ -61,8 +66,9 @@ const json = (body: unknown, status = 200) =>
  * Stands in for the onCourse server: in tests, and in the clickable preview. Returns the function to answer
  * requests with, and the list of calls made.
  */
-export const fakeAnswers = ({ session = 'in', user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false, readOnly = [], gets = {}, sessions = [], fees = {}, refusals = {}, getsStartingWith = {}, offers = {}, uncounted = [], saveFails = false, saveRefused, users, userTrouble }: FakeServer = {}) => {
+export const fakeAnswers = ({ session: startsAs = 'in', signIn, user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false, readOnly = [], gets = {}, sessions = [], fees = {}, refusals = {}, getsStartingWith = {}, offers = {}, uncounted = [], saveFails = false, saveRefused, users, userTrouble }: FakeServer = {}) => {
   const staff = [...(users ?? [])];
+  let session = startsAs;
   let accessAsked = 0;
   // Each person's saved layout per record type; the list comes back in its order, as on the real server.
   const layouts: Record<string, { sortings?: { attribute: string; ascending: boolean }[] }> = {};
@@ -79,6 +85,26 @@ export const fakeAnswers = ({ session = 'in', user, denied = [], records = {}, f
       const name = session === 'in' ? user ?? { firstName: 'Alex', lastName: 'Nguyen' } : { firstName: null, lastName: null };
       return json({ id: null, login: null, email: null, ...name });
     }
+    // Signing in, as the existing service does it: every refusal is a 401 that names what is needed next.
+    if (url === '/a/v1/login' && method === 'PUT' && signIn) {
+      const sent = (body ?? {}) as { login?: string; password?: string; eulaAccess?: boolean; kickOut?: boolean; skipTfa?: boolean; token?: number };
+      const no = (loginStatus: string, errorMessage: string | null = null, more: object = {}) => json({ loginStatus, errorMessage, ...more }, 401);
+      const asks = signIn.asks ?? [];
+      if (!sent.login || !sent.password) return json({ loginStatus: 'Invalid credentials', errorMessage: 'Email / password data must be specified' }, 400);
+      if (signIn.refuses) return no('Invalid credentials', signIn.refuses);
+      // The clickable preview lets anything in ('*'): there is no real account behind it.
+      if (signIn.password !== '*' && sent.password !== signIn.password) return no('Invalid credentials', 'Invalid email / password');
+      if (asks.includes('licence') && !sent.eulaAccess) return no('Eula required', 'Eula required', { eulaUrl: 'https://www.ish.com.au/licence' });
+      if (asks.includes('change')) return no('Forced password update');
+      if (asks.includes('elsewhere') && !sent.kickOut) return no('Concurrent sessions found', 'You are currently logged in from another session.');
+      if (asks.includes('offer') && !sent.skipTfa) return no('TFA optional', '', { totpUrl: 'otpauth://totp/x' });
+      if (asks.includes('setup')) return no('TFA required', 'Two factor authentication required for this user.');
+      if (asks.includes('code') && sent.token === undefined) return no('Token required', 'Auth Token required');
+      if (asks.includes('code') && sent.token !== (signIn.code ?? 123456)) return no('Invalid or expired token', 'Invalid token');
+      session = 'in';
+      return json({ loginStatus: 'Login successful', errorMessage: null, lastLoginOn: '2026-12-01T00:00:00.000Z' });
+    }
+    if (url === '/a/v1/logout' && method === 'PUT') { session = 'out'; return new Response(null, { status: 204 }); }
     if (session === 'out') return json({ message: 'Unauthorized', status: '401' }, 401);
     if (url === '/a/v1/access' && method === 'POST') {
       accessAsked++;

@@ -18,11 +18,11 @@ describe('sign-in and permissions', () => {
     expect(await screen.findByText('Alex Nguyen')).toBeTruthy();
   });
 
-  it('sends a signed-out person to the existing onCourse sign-in', async () => {
+  it('shows a signed-out person the sign-in page and nothing of the client', async () => {
     fakeServer({ session: 'out' });
     renderAt('/areas');
-    const link = await screen.findByRole('link', { name: 'Sign in to onCourse' });
-    expect(link.getAttribute('href')).toBe('/login');
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Use the existing onCourse sign-in page' }).getAttribute('href')).toBe('/login');
     expect(screen.queryByRole('navigation')).toBeNull();
   });
 
