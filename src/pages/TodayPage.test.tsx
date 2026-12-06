@@ -1,9 +1,17 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { fakeServer, type FakeList } from '../test-server';
 import { attention, dayAhead } from './todayRules';
+
+const enrolments: FakeList = {
+  columns: [{ title: 'Student', attribute: 'student.contact.fullName', visible: true }, { title: 'Course', attribute: 'courseClass.course.name', visible: true }],
+  rows: [{ id: '31', values: ['Sam Lee', 'Barista Basics'] }, { id: '32', values: ['Kim Tran', 'First Aid'] }, { id: '33', values: ['Ari Cole', 'First Aid'] }],
+  selects: { 'createdOn >= today': ['31', '32'], 'status in (FAILED': ['33'] }
+};
+const payments: FakeList = { columns: [{ title: 'Payer', attribute: 'payer.fullName', visible: true }, { title: 'Amount', attribute: 'amount', visible: true }], rows: [{ id: '54', values: ['Sam Lee', '165.00'] }], selects: { 'createdOn >= today': ['54'] } };
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -20,8 +28,8 @@ const applications: FakeList = {
 };
 const invoices: FakeList = { columns: [column('Invoice number', 'invoiceNumber'), column('Name', 'contact.fullName')], rows: [{ id: '9', values: ['1009', 'Sam Lee'] }], selects: { 'overdue > 0': ['9'] } };
 const record = (id: number, enrolled: number) => ({ record: { id, code: '3', courseCode: 'BAR', courseName: 'Barista Basics', successAndQueuedEnrolmentsCount: enrolled, maximumPlaces: 12, minimumPlaces: 6, isCancelled: false } });
-const open = (denied: string[] = []) => {
-  const calls = fakeServer({ denied, records: { CourseClass: classes, Application: applications, AbstractInvoice: invoices }, classes: { '200': record(200, 2), '201': record(201, 12) } });
+const open = (denied: string[] = [], more: object = {}) => {
+  const calls = fakeServer({ denied, ...more, records: { CourseClass: classes, Application: applications, AbstractInvoice: invoices, Enrolment: enrolments, PaymentIn: payments, Contact: { columns: [], rows: [] } }, classes: { '200': record(200, 2), '201': record(201, 12) } });
   render(<MemoryRouter initialEntries={['/']}><App /></MemoryRouter>);
   return calls;
 };
@@ -61,6 +69,38 @@ describe('Today', () => {
     await card(/classes start in the next two weeks/);
     expect(screen.queryByRole('region', { name: /overdue/ })).toBeNull();
     expect(calls.filter(call => call.url.includes('entity=AbstractInvoice') && call.url.startsWith('/a/v1/list?'))).toHaveLength(0);
+  });
+
+  it('puts the work done most days first: enrol, price, the timetable, payments and invoices', async () => {
+    open();
+    const tasks = await screen.findByRole('region', { name: 'Common tasks' });
+    expect(within(tasks).getAllByRole('link').map(link => [link.querySelector('.task-title')?.textContent, link.getAttribute('href')])).toEqual([
+      ['Enrol someone', '/desk'], ['Price an enrolment', '/quote'], ["See today's timetable", '/timetable'], ['Check a payment', '/list/paymentsIn'], ['Find an invoice', '/list/invoices']
+    ]);
+  });
+
+  it('finds a person from the page, by taking what was typed to the contacts list', async () => {
+    open();
+    const find = await screen.findByRole('search', { name: 'Find a person' });
+    await userEvent.type(within(find).getByLabelText('Find a person'), 'lee');
+    await userEvent.click(within(find).getByRole('button', { name: 'Find' }));
+    expect(await screen.findByRole('heading', { name: 'Contacts', level: 1 })).toBeTruthy();
+    expect((screen.getAllByRole('searchbox')[0] as HTMLInputElement).value).toBe('lee');
+  });
+
+  it('counts the enrolments and payments taken today and the enrolments that failed this week', async () => {
+    open();
+    expect(await within(await card(/enrolments taken today/)).findByText('2')).toBeTruthy();
+    expect(await within(await card(/payment received today/)).findByText('1')).toBeTruthy();
+    expect(await within(await card(/enrolment failed in the last week/)).findByText('Ari Cole')).toBeTruthy();
+  });
+
+  it('offers no task a role cannot do', async () => {
+    open(['PaymentIn', 'Contact'], { readOnly: ['Enrolment'] });
+    const tasks = await screen.findByRole('region', { name: 'Common tasks' });
+    await card(/classes start in the next two weeks/);
+    await vi.waitFor(() => expect(within(tasks).getAllByRole('link').map(link => link.querySelector('.task-title')?.textContent)).toEqual(["See today's timetable", 'Find an invoice']));
+    expect(screen.queryByRole('search', { name: 'Find a person' })).toBeNull();
   });
 
   it('keeps the nine areas one step away', async () => {

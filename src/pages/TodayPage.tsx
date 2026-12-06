@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { useMemo, useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { getClass } from '../api/classes';
 import { getList, type ListResponse } from '../api/list';
 import { recordAddress } from '../lists/definitions';
@@ -8,7 +8,7 @@ import { classPlaces } from '../records/classRules';
 import { useListFor, usePart } from '../records/kit';
 import { areaNumber, AREAS, FUNCTIONS } from '../registry';
 import { useSession } from '../session/SessionContext';
-import { attention, type Attention } from './todayRules';
+import { attention, TASKS, type Attention, type Task } from './todayRules';
 
 const today = new Intl.DateTimeFormat('en-AU', { weekday: 'long', day: 'numeric', month: 'long' });
 const SHOWN = 5;
@@ -80,6 +80,38 @@ const Answer = ({ item, list }: { item: Attention; list: NonNullable<ReturnType<
   );
 };
 
+/** One common task. It is left out for a person whose role does not open what it leads to. */
+const TaskLink = ({ task, first }: { task: Task; first: boolean }) => {
+  const { canEnrol } = useSession();
+  const list = useListFor(task.needs === 'enrol' ? '' : task.needs);
+  if (task.needs === 'enrol' ? canEnrol === false : !list) return null;
+  const to = task.to.startsWith('list:') ? `/list/${list?.key ?? ''}` : task.to;
+  return (
+    <li>
+      <Link to={to} className={first ? 'task task-first' : 'task'}>
+        <span className="task-title">{task.title}</span>
+        <span className="task-about">{task.about}</span>
+      </Link>
+    </li>
+  );
+};
+
+/** Looking someone up is the start of most desk work, so it is on the page rather than a menu away. */
+const FindPerson = () => {
+  const contacts = useListFor('Contact');
+  const navigate = useNavigate();
+  const [typed, setTyped] = useState('');
+  if (!contacts) return null;
+  const find = (event: FormEvent) => { event.preventDefault(); navigate(typed.trim() ? `/list/${contacts.key}?q=${encodeURIComponent(typed.trim())}` : `/list/${contacts.key}`); };
+  return (
+    <form className="list-search today-find" role="search" aria-label="Find a person" onSubmit={find}>
+      <label htmlFor="today-find">Find a person</label>
+      <input id="today-find" type="search" value={typed} onChange={event => setTyped(event.target.value)} placeholder="Name or email" autoComplete="off" />
+      <button type="submit" className="button">Find</button>
+    </form>
+  );
+};
+
 export const TodayPage = () => {
   const { canOpen, state } = useSession();
   const firstName = state.status === 'signed-in' ? state.user.firstName : '';
@@ -92,8 +124,16 @@ export const TodayPage = () => {
       <header>
         <p className="location">You are here: Today</p>
         <h1>{today.format(now)}</h1>
-        <p className="lede">{firstName ? `Good to see you, ${firstName}. ` : ''}This is what is on and what is waiting, from the live records.</p>
+        <p className="lede">{firstName ? `Good to see you, ${firstName}. ` : ''}Start a common task, or see what is on and what is waiting, from the live records.</p>
       </header>
+
+      <section className="today-tasks" aria-labelledby="today-tasks">
+        <h2 id="today-tasks">Common tasks</h2>
+        <FindPerson />
+        <ul className="task-list">
+          {TASKS.map((task, index) => <TaskLink key={task.key} task={task} first={index === 0} />)}
+        </ul>
+      </section>
 
       <div className="attention-grid" aria-label="What needs attention">
         {items.map(item => <AttentionCard key={item.key} item={item} />)}
