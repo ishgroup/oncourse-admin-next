@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -105,4 +105,39 @@ describe('wayfinding', () => {
     expect(await screen.findByRole('heading', { name: 'Your session has ended' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Sign in to onCourse' }).getAttribute('href')).toBe('/login');
   });
+
+  describe('for a front-line role, which may enrol and may not see the accounts', () => {
+    const titles = () => [...screen.getByRole('navigation', { name: 'Main' }).querySelectorAll('a')].map(link => link.textContent);
+
+    it('opens on the front desk with a short menu', async () => {
+      fakeServer({ denied: ['Account', 'AccountTransaction', 'Banking'] });
+      renderAt('/');
+      expect(await screen.findByRole('heading', { level: 1, name: 'Front desk' })).toBeTruthy();
+      await waitFor(() => expect(titles()).toEqual(['Front desk', 'Today', 'Contacts', 'Classes', 'Enrolments', 'All areas', 'Existing onCourse']));
+    });
+
+    it('still reaches Today when it is chosen from the menu', async () => {
+      fakeServer({ denied: ['Account'] });
+      renderAt('/');
+      await screen.findByRole('heading', { level: 1, name: 'Front desk' });
+      await userEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Today' }));
+      expect(await screen.findByText(/This is what is on and what is waiting/)).toBeTruthy();
+    });
+
+    it('leaves out a list the role may not open', async () => {
+      fakeServer({ denied: ['Account', 'Enrolment'] });
+      renderAt('/areas');
+      await screen.findByRole('heading', { level: 1, name: 'All areas' });
+      // Without Enrolment the role cannot enrol either, so it is not a front-line role and keeps the full menu.
+      await waitFor(() => expect(titles()).not.toContain('Front desk'));
+      expect(titles()).toContain('Programs');
+    });
+  });
+
+  it('opens on Today for a role that sees the accounts, with the front desk one entry down', async () => {
+    renderAt('/');
+    expect(await screen.findByText(/This is what is on and what is waiting/)).toBeTruthy();
+    expect(screen.queryByRole('heading', { level: 1, name: 'Front desk' })).toBeNull();
+  });
 });
+

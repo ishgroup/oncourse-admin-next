@@ -4,6 +4,7 @@ import { ApiError } from '../api/http';
 import { formatMoney } from '../lists/rules';
 import { RecordLink, When } from '../records/kit';
 import { areaByKey } from '../registry';
+import { useSession } from '../session/SessionContext';
 import { Band } from '../shell/Band';
 import { deskPayments, findClasses, findPeople, lineKey, saveEnrolment, type DeskPayment, type QuoteClass, type QuotePerson, type Saved } from './api';
 import { DiscountChoice, Finder, useCart } from './QuotePage';
@@ -31,6 +32,7 @@ const listed = (names: readonly string[]): string => names.length <= 1 ? names[0
  */
 export const DeskPage = () => {
   const area = areaByKey('enrolments');
+  const { canEnrol } = useSession();
   const { people, setPeople, classes, setClasses, priced, ready, applied, setPicked, reset } = useCart();
   const [methods, setMethods] = useState<Methods>({ status: 'loading' });
   const [how, setHow] = useState<string>('');
@@ -70,6 +72,17 @@ export const DeskPage = () => {
       }
     );
   };
+
+  if (canEnrol === false) {
+    return (
+      <>
+        <Band area={area} title="Front desk" />
+        <div className="page desk">
+          <p className="banner" role="alert">Your role does not include enrolling, so the front desk is not open to you. Ask whoever manages onCourse at your college to change your role.</p>
+        </div>
+      </>
+    );
+  }
 
   if (step.at === 'done') {
     const { saved, summary } = step;

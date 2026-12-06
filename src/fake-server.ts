@@ -30,6 +30,8 @@ export interface FakeServer {
   gets?: Record<string, unknown>;
   /** Record types this person may read but not change: a save is answered 403. */
   readOnly?: string[];
+  /** A reason the checkout's save refuses with, though pricing accepted the cart. */
+  saveRefused?: string;
   /** True when the checkout's save does not answer, so the outcome is unknown. */
   saveFails?: boolean;
   /** Record types the service does not count: their list answers carry no total, as the audit trail's does. */
@@ -55,7 +57,7 @@ const json = (body: unknown, status = 200) =>
  * Stands in for the onCourse server: in tests, and in the clickable preview. Returns the function to answer
  * requests with, and the list of calls made.
  */
-export const fakeAnswers = ({ session = 'in', user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false, readOnly = [], gets = {}, sessions = [], fees = {}, refusals = {}, getsStartingWith = {}, offers = {}, uncounted = [], saveFails = false }: FakeServer = {}) => {
+export const fakeAnswers = ({ session = 'in', user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false, readOnly = [], gets = {}, sessions = [], fees = {}, refusals = {}, getsStartingWith = {}, offers = {}, uncounted = [], saveFails = false, saveRefused }: FakeServer = {}) => {
   let accessAsked = 0;
   // Each person's saved layout per record type; the list comes back in its order, as on the real server.
   const layouts: Record<string, { sortings?: { attribute: string; ascending: boolean }[] }> = {};
@@ -76,6 +78,7 @@ export const fakeAnswers = ({ session = 'in', user, denied = [], records = {}, f
     if (url === '/a/v1/access' && method === 'POST') {
       accessAsked++;
       if (stallAccess && accessAsked > 1) return new Promise<Response>(() => { /* never answers */ });
+      if ((body?.path ?? '').includes('/checkout/')) return json({ hasAccess: !readOnly.includes('Enrolment') && !denied.includes('Enrolment'), cause: '' });
       const entity = /entity=(\w+)/.exec(body?.path ?? '')?.[1] ?? '';
       return json({ hasAccess: !denied.includes(entity), cause: '' });
     }
@@ -156,6 +159,7 @@ export const fakeAnswers = ({ session = 'in', user, denied = [], records = {}, f
       const sent = (body ?? {}) as { paymentMethodId?: number | null; payNow?: number; contactNodes?: { contactId: number; enrolments: { classId: number }[] }[] };
       if (readOnly.includes('Enrolment')) return json({ errorMessage: 'Sorry, you have no permissions to make checkout. Please contact your administrator' }, 403);
       if (saveFails) return json({ message: 'unavailable' }, 503);
+      if (saveRefused) return json([{ nodeId: null, itemId: null, propertyName: null, error: saveRefused }], 400);
       const refused = [...new Set((sent.contactNodes ?? []).flatMap(node => node.enrolments.map(enrolment => refusals[String(enrolment.classId)])).filter(Boolean))];
       if (refused.length > 0) return json(refused.map(error => ({ nodeId: null, itemId: null, propertyName: null, error })), 400);
       const types = (gets['/preference/payment/type'] ?? []) as { id: number | null; type: string | null }[];

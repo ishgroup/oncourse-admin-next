@@ -527,3 +527,23 @@ enrolments at the counter, 13 to 15 on a working day; a second, website-led coll
 
 Still to settle: whether card at the desk goes through onCourse at the colleges this is for (their records
 suggest it does); a reduced menu for someone whose role is only the desk; adding a new contact from here.
+
+## 35. A front-line role opens on the front desk
+
+onCourse's roles can already grant enrolling without the ledger: the Gippsland demo's "Enrolment Officer" role
+holds Enrolment at create and has no accounts, transactions, banking or reports. Nothing on the server changes.
+
+- The client asks the server one more question when it opens: may this person save a checkout?
+- A role that may enrol and may not list the accounts is treated as front-line. It opens on the front desk and
+  gets a short menu: Front desk, Today, then Contacts, Classes and Enrolments where its role allows them, then
+  All areas. Any other role opens on Today with the full menu, and Front desk one entry down.
+- A role that may not enrol has no Front desk entry, and the screen itself says why if it is opened.
+- "May not list the accounts" is a stand-in for "not a manager or finance role". It is a rule about the menu
+  only. If a college's front-line roles do see the accounts, the rule to change is `deskFirst` in the session.
+
+The limit: this shapes what is offered, not what is allowed. The server lets every signed-in user view contacts,
+classes, courses, sites, rooms and products whatever their role, so a front-line login can still open any
+person's record. Making the desk safe for casual staff or volunteers needs the server to be able to withhold
+or narrow contact viewing, which is a question for a developer.
+
+Not yet seen with a real restricted login: both logins used so far on the demo have full access.

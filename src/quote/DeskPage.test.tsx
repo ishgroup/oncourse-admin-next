@@ -122,14 +122,14 @@ describe('the front desk', () => {
   });
 
   it('says plainly that nothing was saved when onCourse refuses', async () => {
-    open({ readOnly: ['Enrolment'] });
+    open({ saveRefused: 'No places available for class BAR-3' });
     const step = await pay();
     await userEvent.click(within(step).getByRole('radio', { name: /Pay later/ }));
     await userEvent.click(within(step).getByRole('button', { name: 'Enrol, to pay later' }));
     await userEvent.click(within(step).getByRole('button', { name: 'Confirm' }));
     const alert = await within(step).findByRole('alert');
     expect(alert.textContent).toContain('Nothing was saved.');
-    expect(alert.textContent).toContain('you have no permissions to make checkout');
+    expect(alert.textContent).toContain('No places available for class BAR-3');
   });
 
   it('does not invite a second save when the outcome of the first is unknown', async () => {
@@ -152,4 +152,12 @@ describe('the front desk', () => {
     expect(screen.queryByRole('region', { name: /How are they paying/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Enrol/ })).toBeNull();
   });
+
+  it('is closed, with the reason, to a role that does not include enrolling', async () => {
+    const calls = open({ readOnly: ['Enrolment'] });
+    expect((await screen.findByRole('alert')).textContent).toContain('Your role does not include enrolling');
+    expect(screen.queryByLabelText('Find the person')).toBeNull();
+    expect(saves(calls)).toHaveLength(0);
+  });
 });
+
