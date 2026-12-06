@@ -355,6 +355,16 @@ const gets: NonNullable<FakeServer['gets']> = {
 
 // The timetable: every class's sessions. The preview's classes sit on fixed dates, so the two weeks from today may be quiet.
 const sessions = CLASSES.filter(item => !item.cancelled).flatMap(item => sessionsOf(item).map(session => ({ ...session, code: uniqueCode(item), classId: item.id })));
+// So that Today always has something on: two sessions on whatever day the preview is opened, one in the
+// morning and one in the evening, borrowed from the first two classes that are running.
+{
+  const day = new Date();
+  const todayAt = (hour: number) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour).toISOString();
+  CLASSES.filter(item => !item.cancelled).slice(0, 2).forEach((item, index) => sessions.push({
+    id: 900000 + index, name: item.course.name, start: todayAt(index === 0 ? 9 : 18), end: todayAt(index === 0 ? 12 : 21),
+    room: index === 0 ? item.room.name : null as unknown as string, site: index === 0 ? roomSite(item.room) : null as unknown as string, tutors: [item.tutor.name], code: uniqueCode(item), classId: item.id
+  }));
+}
 Object.assign(gets, {
   '/tag/list': [{ id: 1, name: 'Delivery mode', status: 'Private', childrenCount: 3, taggedRecordsCount: 7, requirements: [{ type: 'Course' }, { type: 'CourseClass' }] }, { id: 2, name: 'Interests', status: 'Show on website', childrenCount: 6, taggedRecordsCount: 31, requirements: [{ type: 'Contact' }] }],
   '/tag/checklist': [{ id: 3, name: 'Before a class runs', status: 'Private', childrenCount: 5, taggedRecordsCount: 4, requirements: [{ type: 'CourseClass' }] }],

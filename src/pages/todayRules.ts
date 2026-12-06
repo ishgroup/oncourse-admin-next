@@ -15,6 +15,8 @@ export interface Attention {
   entity: string;
   /** In the server's own filter language, as the existing client's built-in filters write it. */
   filter: string;
+  /** Where it sits on the page: counted for today, waiting on someone, or coming up. */
+  group: 'so-far' | 'waiting' | 'ahead';
   /** For classes, each row also says how full it is. */
   places?: boolean;
   /** The column that names the record, and the one worth saying beside it, where the usual guess would pick poorly. */
@@ -24,16 +26,15 @@ export interface Attention {
 
 /** What Today asks about, in the order it is shown. Each is one question to a list the person can already open. */
 export const attention = (now: Date): Attention[] => [
-  { key: 'on-today', one: 'class is on today', many: 'classes are on today', clear: 'No classes are on today.', entity: 'CourseClass', name: 'course.name', detail: 'uniqueCode', filter: 'startDateTime < tomorrow and endDateTime >= today and isCancelled is false', places: true },
   // The daily work seen at two colleges: enrolments and payments taken by the office, and web enrolments that fail.
-  { key: 'enrolled-today', one: 'enrolment taken today', many: 'enrolments taken today', clear: 'No enrolments yet today.', entity: 'Enrolment', name: 'student.contact.fullName', detail: 'courseClass.course.name', filter: 'createdOn >= today' },
-  { key: 'paid-today', one: 'payment received today', many: 'payments received today', clear: 'No payments yet today.', entity: 'PaymentIn', filter: 'createdOn >= today' },
-  { key: 'failed', one: 'enrolment failed in the last week', many: 'enrolments failed in the last week', clear: 'No enrolments have failed in the last week.', entity: 'Enrolment', name: 'student.contact.fullName', detail: 'courseClass.course.name', filter: `status in (FAILED, FAILED_NO_PLACES, FAILED_CARD_DECLINED, CORRUPTED) and createdOn >= ${dayAhead(now, -7)}` },
-  { key: 'starting', one: 'class starts in the next two weeks', many: 'classes start in the next two weeks', clear: 'No classes start in the next two weeks.', entity: 'CourseClass', name: 'course.name', detail: 'uniqueCode', filter: `startDateTime >= tomorrow and startDateTime < ${dayAhead(now, 15)} and isCancelled is false`, places: true },
-  { key: 'applications', one: 'application is waiting for an answer', many: 'applications are waiting for an answer', clear: 'No applications are waiting.', entity: 'Application', name: 'student.contact.fullName', detail: 'course.name', filter: '((status == NEW) or (status == IN_PROGRESS)) and ((enrolBy >= today) or (enrolBy == null))' },
-  { key: 'marking', one: 'submission is waiting to be marked', many: 'submissions are waiting to be marked', clear: 'Nothing is waiting to be marked.', entity: 'AssessmentSubmission', name: 'studentName', detail: 'assessmentName', filter: 'markedOn is null' },
-  { key: 'overdue', one: 'invoice is overdue', many: 'invoices are overdue', clear: 'No invoices are overdue.', entity: 'AbstractInvoice', name: 'invoiceNumber', detail: 'contact.fullName', filter: 'overdue > 0 and amountOwing > 0 and dateDue < today and type == 1' },
-  { key: 'leads', one: 'lead is open', many: 'leads are open', clear: 'No leads are open.', entity: 'Lead', name: 'customer.fullName', detail: 'nextActionOn', filter: '(status == OPEN)' }
+  { key: 'enrolled-today', group: 'so-far', one: 'enrolment taken today', many: 'enrolments taken today', clear: 'No enrolments yet today.', entity: 'Enrolment', name: 'student.contact.fullName', detail: 'courseClass.course.name', filter: 'createdOn >= today' },
+  { key: 'paid-today', group: 'so-far', one: 'payment received today', many: 'payments received today', clear: 'No payments yet today.', entity: 'PaymentIn', filter: 'createdOn >= today' },
+  { key: 'failed', group: 'waiting', one: 'enrolment failed in the last week', many: 'enrolments failed in the last week', clear: 'No enrolments have failed in the last week.', entity: 'Enrolment', name: 'student.contact.fullName', detail: 'courseClass.course.name', filter: `status in (FAILED, FAILED_NO_PLACES, FAILED_CARD_DECLINED, CORRUPTED) and createdOn >= ${dayAhead(now, -7)}` },
+  { key: 'starting', group: 'ahead', one: 'class starts in the next two weeks', many: 'classes start in the next two weeks', clear: 'No classes start in the next two weeks.', entity: 'CourseClass', name: 'course.name', detail: 'uniqueCode', filter: `startDateTime >= tomorrow and startDateTime < ${dayAhead(now, 15)} and isCancelled is false`, places: true },
+  { key: 'applications', group: 'waiting', one: 'application is waiting for an answer', many: 'applications are waiting for an answer', clear: 'No applications are waiting.', entity: 'Application', name: 'student.contact.fullName', detail: 'course.name', filter: '((status == NEW) or (status == IN_PROGRESS)) and ((enrolBy >= today) or (enrolBy == null))' },
+  { key: 'marking', group: 'waiting', one: 'submission is waiting to be marked', many: 'submissions are waiting to be marked', clear: 'Nothing is waiting to be marked.', entity: 'AssessmentSubmission', name: 'studentName', detail: 'assessmentName', filter: 'markedOn is null' },
+  { key: 'overdue', group: 'waiting', one: 'invoice is overdue', many: 'invoices are overdue', clear: 'No invoices are overdue.', entity: 'AbstractInvoice', name: 'invoiceNumber', detail: 'contact.fullName', filter: 'overdue > 0 and amountOwing > 0 and dateDue < today and type == 1' },
+  { key: 'leads', group: 'waiting', one: 'lead is open', many: 'leads are open', clear: 'No leads are open.', entity: 'Lead', name: 'customer.fullName', detail: 'nextActionOn', filter: '(status == OPEN)' }
 ];
 
 export interface Task {
@@ -57,3 +58,18 @@ export const TASKS: readonly Task[] = [
   { key: 'payments', title: 'Check a payment', about: 'Payments received, newest first.', to: 'list:PaymentIn', needs: 'PaymentIn' },
   { key: 'invoices', title: 'Find an invoice', about: 'Look up what someone owes or has paid.', to: 'list:AbstractInvoice', needs: 'AbstractInvoice' }
 ];
+
+/**
+ * The day in one or two sentences, from what has been counted so far. It says nothing it has not been told:
+ * a count still loading or refused is left out, not guessed.
+ */
+export const brief = (onToday: number | undefined, waiting: readonly { count: number | undefined; one: string; many: string }[]): string => {
+  const parts: string[] = [];
+  if (onToday !== undefined) parts.push(onToday === 0 ? 'No classes are on today.' : `${onToday} ${onToday === 1 ? 'class session is' : 'class sessions are'} on today.`);
+  const known = waiting.filter(item => item.count !== undefined);
+  const open = known.filter(item => (item.count ?? 0) > 0);
+  if (open.length > 0) {
+    parts.push(open.length === 1 ? `${open[0]?.count} ${open[0]?.count === 1 ? open[0]?.one : open[0]?.many}.` : `${open.length} things need attention.`);
+  } else if (known.length > 0 && known.length === waiting.length) parts.push('Nothing is waiting on you.');
+  return parts.map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(' ');
+};

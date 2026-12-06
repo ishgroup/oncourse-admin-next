@@ -616,3 +616,19 @@ the existing sign-in service; nothing on the server changes.
 Before a college uses this: a developer should read `src/session/signIn.ts` and `SignInPage.tsx`. It has been
 built against tests of the service's documented answers, not yet against a live sign-in.
 
+## 40. Today reads as a day, not a wall of cards
+
+Today had grown to nine equal cards under the common tasks, each the same size whether it held nothing or
+seventy records, with the area tiles repeated beneath. A design review found no order of importance in it.
+
+- A sentence under the date sums the day up from what has been counted: how many sessions are on, and how many
+  things need attention. It says only what it has been told; a count still loading is left out.
+- Finding a person and the common tasks stay first. The find box is the largest control on the page.
+- Enrolments and payments taken today are two plain figures, each a link to its list.
+- "On today" shows today's sessions in the timetable's own rows: on now, how full, where, roll status.
+- "Needs attention" is one list, a row each, the count in its area's colour. Anything with nothing waiting is
+  folded into one quiet line beneath, so the list is only what needs someone.
+- "Coming up" keeps the classes starting in two weeks, with how full each is.
+- The area tiles are gone from Today. The menu already carries the nine areas on every page.
+- The session rows are one shared component, used by Today and the timetable.
+

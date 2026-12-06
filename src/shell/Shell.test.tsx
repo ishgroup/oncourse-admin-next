@@ -51,13 +51,11 @@ describe('shell', () => {
 });
 
 describe('wayfinding', () => {
-  it('numbers the nine areas in a fixed order, the same everywhere', async () => {
-    renderAt('/');
+  it('numbers the nine areas in a fixed order in the menu', async () => {
+    renderAt('/areas');
     const nav = await screen.findByRole('navigation', { name: 'Main' });
     const numbers = [...nav.querySelectorAll('a[data-number]')].map(link => link.getAttribute('data-number'));
     expect(numbers).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9']);
-    const board = screen.getByRole('region', { name: 'Areas' });
-    expect([...board.querySelectorAll('.tile-number')].map(node => node.textContent)).toEqual(numbers);
   });
 
   it('says where you are on an area page, in that area\'s colour', async () => {
@@ -122,7 +120,7 @@ describe('wayfinding', () => {
       renderAt('/');
       await screen.findByRole('heading', { level: 1, name: 'Front desk' });
       await userEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Today' }));
-      expect(await screen.findByText(/see what is on and what is waiting/)).toBeTruthy();
+      expect(await screen.findByRole('region', { name: 'Needs attention' })).toBeTruthy();
     });
 
     it('leaves out a list the role may not open', async () => {
@@ -137,7 +135,7 @@ describe('wayfinding', () => {
 
   it('opens on Today for a role that sees the accounts, with the front desk one entry down', async () => {
     renderAt('/');
-    expect(await screen.findByText(/see what is on and what is waiting/)).toBeTruthy();
+    expect(await screen.findByRole('region', { name: 'Needs attention' })).toBeTruthy();
     expect(screen.queryByRole('heading', { level: 1, name: 'Front desk' })).toBeNull();
   });
 });

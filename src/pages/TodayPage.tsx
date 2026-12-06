@@ -1,14 +1,16 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { getClass } from '../api/classes';
 import { getList, type ListResponse } from '../api/list';
-import { recordAddress } from '../lists/definitions';
+import { LISTS, recordAddress, type ListDefinition } from '../lists/definitions';
 import { cellView, linkColumn, shownColumns } from '../lists/rules';
 import { classPlaces } from '../records/classRules';
-import { useListFor, usePart } from '../records/kit';
-import { areaNumber, AREAS, FUNCTIONS } from '../registry';
+import { useListFor, usePart, type Part } from '../records/kit';
+import { FUNCTIONS } from '../registry';
 import { useSession } from '../session/SessionContext';
-import { attention, TASKS, type Attention, type Task } from './todayRules';
+import { loadSessions, SessionTable, useSessionExtras } from '../timetable/SessionTable';
+import type { TimetableSession } from '../timetable/rules';
+import { attention, brief, TASKS, type Attention, type Task } from './todayRules';
 
 const today = new Intl.DateTimeFormat('en-AU', { weekday: 'long', day: 'numeric', month: 'long' });
 const SHOWN = 5;
@@ -26,7 +28,7 @@ const Places = ({ id }: { id: string }) => {
   );
 };
 
-const Rows = ({ answer, list, item }: { answer: ListResponse; list: NonNullable<ReturnType<typeof useListFor>>; item: Attention }) => {
+const Rows = ({ answer, list, item }: { answer: ListResponse; list: ListDefinition; item: Attention }) => {
   const columns = shownColumns(answer.columns);
   const named = columns.findIndex(column => column.attribute === item.name);
   const linked = named >= 0 ? named : Math.max(0, linkColumn(columns, answer.rows));
@@ -53,29 +55,72 @@ const Rows = ({ answer, list, item }: { answer: ListResponse; list: NonNullable<
   );
 };
 
-// Someone who cannot open the list is not asked about it, and the server is not asked on their behalf.
-const AttentionCard = ({ item }: { item: Attention }) => {
-  const list = useListFor(item.entity);
-  return list ? <Answer item={item} list={list} /> : null;
+type Answers = Readonly<Record<string, Part<ListResponse>>>;
+const countOf = (part: Part<ListResponse> | undefined): number | undefined => part?.status === 'ready' ? part.value.filteredCount ?? part.value.rows.length : undefined;
+
+/**
+ * Asks each question once. Someone who cannot open a list is not asked about it, and the server is not asked
+ * on their behalf. Each answer arrives on its own, so a slow or refused one holds nothing else back.
+ */
+const useAnswers = (items: readonly Attention[], lists: Readonly<Record<string, ListDefinition | undefined>>): Answers => {
+  const [answers, setAnswers] = useState<Answers>({});
+  const asked = items.filter(item => lists[item.entity]).map(item => item.key).join(',');
+  useEffect(() => {
+    const controller = new AbortController();
+    setAnswers(Object.fromEntries(items.filter(item => lists[item.entity]).map(item => [item.key, { status: 'loading' } as const])));
+    for (const item of items.filter(candidate => lists[candidate.entity])) {
+      getList({ entity: item.entity, filter: item.filter, pageSize: SHOWN, offset: 0 }, controller.signal).then(
+        value => { if (!controller.signal.aborted) setAnswers(current => ({ ...current, [item.key]: { status: 'ready', value } })); },
+        () => { if (!controller.signal.aborted) setAnswers(current => ({ ...current, [item.key]: { status: 'failed' } })); }
+      );
+    }
+    return () => controller.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asked]);
+  return answers;
 };
 
-const Answer = ({ item, list }: { item: Attention; list: NonNullable<ReturnType<typeof useListFor>> }) => {
-  const part = usePart<ListResponse>(signal => getList({ entity: item.entity, filter: item.filter, pageSize: SHOWN, offset: 0 }, signal), `today:${item.key}`);
+/** One thing that is waiting: how many, what, who, and the way to all of them. */
+const Waiting = ({ item, list, part }: { item: Attention; list: ListDefinition; part: Part<ListResponse> | undefined }) => {
   const area = FUNCTIONS.find(entry => entry.key === list.key)?.area ?? '';
-  const count = part.status === 'ready' ? part.value.filteredCount ?? undefined : undefined;
+  const count = countOf(part);
   return (
-    <section className="card attention" data-area={area} aria-labelledby={`today-${item.key}`}>
-      <h2 id={`today-${item.key}`}>
-        <span className="attention-count" data-clear={count === 0}>{count ?? '–'}</span>{' '}
-        <span className="attention-what">{count === 1 ? item.one : item.many}</span>
-      </h2>
-      {part.status === 'loading' && <p className="muted" role="status">Loading…</p>}
-      {part.status === 'failed' && <p className="muted">This could not be loaded. The rest of the page is unaffected.</p>}
-      {part.status === 'ready' && (count === 0 ? <p className="muted">{item.clear}</p> : <Rows answer={part.value} list={list} item={item} />)}
-      <p className="attention-foot">
+    <section className={item.places ? 'waiting waiting-stacked' : 'waiting'} data-area={area} aria-labelledby={`today-${item.key}`}>
+      <h3 id={`today-${item.key}`}>
+        <span className="waiting-count">{count ?? '–'}</span>{' '}
+        <span className="waiting-what">{count === 1 ? item.one : item.many}</span>
+      </h3>
+      <div className="waiting-who">
+        {(!part || part.status === 'loading') && <p className="muted" role="status">Loading…</p>}
+        {part?.status === 'failed' && <p className="muted">This could not be loaded. The rest of the page is unaffected.</p>}
+        {part?.status === 'ready' && <Rows answer={part.value} list={list} item={item} />}
+      </div>
+      <p className="waiting-foot">
         {count !== undefined && count > SHOWN && <span className="muted">Showing {SHOWN} of {count}. </span>}
         <Link to={`/list/${list.key}`}>Open {list.title}</Link>
       </p>
+    </section>
+  );
+};
+
+/** Today's sessions, in the timetable's own rows: on now, how full, where, and whether the roll is marked. */
+const OnToday = ({ now, onCount }: { now: Date; onCount: (count: number | undefined) => void }) => {
+  const from = useMemo(() => new Date(now.getFullYear(), now.getMonth(), now.getDate()), [now]);
+  const to = useMemo(() => new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), [now]);
+  const part = usePart<TimetableSession[]>(signal => loadSessions(from, to, signal), 'today:sessions');
+  const sessions = useMemo(() => part.status === 'ready' ? [...part.value].sort((a, b) => a.start.localeCompare(b.start)) : undefined, [part]);
+  const { classes, marks } = useSessionExtras(sessions, now);
+  useEffect(() => { onCount(sessions?.length); }, [sessions, onCount]);
+  return (
+    <section className="today-block" aria-labelledby="today-on">
+      <div className="today-block-head">
+        <h2 id="today-on">On today</h2>
+        <Link to="/timetable">The next two weeks</Link>
+      </div>
+      {part.status === 'loading' && <p className="muted" role="status">Loading…</p>}
+      {part.status === 'failed' && <p className="muted">Today's classes could not be loaded. The rest of the page is unaffected.</p>}
+      {sessions && sessions.length === 0 && <p className="today-empty">No classes are on today.</p>}
+      {sessions && sessions.length > 0 && <div className="card today-sessions"><SessionTable sessions={sessions} now={now} classes={classes} marks={marks} showHead /></div>}
     </section>
   );
 };
@@ -115,39 +160,86 @@ const FindPerson = () => {
 export const TodayPage = () => {
   const { canOpen, state } = useSession();
   const firstName = state.status === 'signed-in' ? state.user.firstName : '';
-  const open = FUNCTIONS.filter(canOpen);
   const now = useMemo(() => new Date(), []);
   const items = useMemo(() => attention(now), [now]);
+  // The list each question is asked of, for this person. A question about a list they cannot open is dropped.
+  const lists = useMemo(() => Object.fromEntries(items.map(item => {
+    const open = LISTS.filter(list => list.entity === item.entity && FUNCTIONS.some(entry => entry.key === list.key && canOpen(entry)));
+    return [item.entity, open.find(list => !list.legacyListPath.includes('?')) ?? open[0]];
+  })), [items, canOpen]);
+  const answers = useAnswers(items, lists);
+  const [onToday, setOnToday] = useState<number | undefined>(undefined);
+  const timetable = FUNCTIONS.find(entry => entry.key === 'timetable');
+  const seesTimetable = timetable !== undefined && canOpen(timetable);
+
+  const asked = items.filter(item => lists[item.entity]);
+  const soFar = asked.filter(item => item.group === 'so-far');
+  const waiting = asked.filter(item => item.group === 'waiting');
+  const ahead = asked.filter(item => item.group === 'ahead');
+  const open = waiting.filter(item => countOf(answers[item.key]) !== 0);
+  const clear = waiting.filter(item => countOf(answers[item.key]) === 0);
+  const said = brief(seesTimetable ? onToday : undefined, waiting.map(item => ({ count: countOf(answers[item.key]), one: item.one, many: item.many })));
 
   return (
-    <div className="page page-wide">
-      <header>
+    <div className="page page-wide today-page">
+      <header className="today-head">
         <p className="location">You are here: Today</p>
         <h1>{today.format(now)}</h1>
-        <p className="lede">{firstName ? `Good to see you, ${firstName}. ` : ''}Start a common task, or see what is on and what is waiting, from the live records.</p>
+        <p className="today-brief" aria-live="polite">{firstName ? `Good to see you, ${firstName}. ` : ''}{said}</p>
       </header>
 
       <section className="today-tasks" aria-labelledby="today-tasks">
-        <h2 id="today-tasks">Common tasks</h2>
+        <h2 id="today-tasks" className="visually-hidden">Common tasks</h2>
         <FindPerson />
         <ul className="task-list">
           {TASKS.map((task, index) => <TaskLink key={task.key} task={task} first={index === 0} />)}
         </ul>
       </section>
 
-      <div className="attention-grid" aria-label="What needs attention">
-        {items.map(item => <AttentionCard key={item.key} item={item} />)}
-      </div>
+      {soFar.length > 0 && (
+        <ul className="today-figures" aria-label="So far today">
+          {soFar.map(item => {
+            const list = lists[item.entity];
+            const count = countOf(answers[item.key]);
+            return list && (
+              <li key={item.key}>
+                <Link to={`/list/${list.key}`} className="today-figure" data-clear={count === 0}>
+                  <span className="today-figure-count">{count ?? '–'}</span> <span>{count === 1 ? item.one : item.many}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
-      <section className="areas-strip" aria-label="Areas">
-        {AREAS.map(area => (
-          <Link key={area.key} to={`/area/${area.key}`} className="tile tile-small" data-area={area.key}>
-            <span className="tile-number" aria-hidden="true">{areaNumber(area.key)}</span>
-            <span className="tile-name">{area.title}</span>
-          </Link>
-        ))}
-        {open.length === 0 && <p className="muted">Your role does not open any list here yet.</p>}
-      </section>
+      {seesTimetable && <OnToday now={now} onCount={setOnToday} />}
+
+      {waiting.length > 0 && (
+        <section className="today-block" aria-labelledby="today-waiting">
+          <div className="today-block-head"><h2 id="today-waiting">Needs attention</h2></div>
+          {open.length > 0 && (
+            <div className="card waiting-list">
+              {open.map(item => { const list = lists[item.entity]; return list && <Waiting key={item.key} item={item} list={list} part={answers[item.key]} />; })}
+            </div>
+          )}
+          {clear.length > 0 && <p className="today-empty">{open.length === 0 ? 'Nothing is waiting on you. ' : ''}{clear.map(item => item.clear).join(' ')}</p>}
+        </section>
+      )}
+
+      {ahead.length > 0 && (
+        <section className="today-block" aria-labelledby="today-ahead">
+          <div className="today-block-head"><h2 id="today-ahead">Coming up</h2></div>
+          <div className="card waiting-list">
+            {ahead.map(item => {
+              const list = lists[item.entity];
+              if (!list) return null;
+              return countOf(answers[item.key]) === 0 ? <p key={item.key} className="muted waiting-none">{item.clear}</p> : <Waiting key={item.key} item={item} list={list} part={answers[item.key]} />;
+            })}
+          </div>
+        </section>
+      )}
+
+      {FUNCTIONS.filter(canOpen).length === 0 && <p className="muted">Your role does not open any list here yet.</p>}
     </div>
   );
 };
