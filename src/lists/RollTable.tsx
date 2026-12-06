@@ -65,7 +65,7 @@ export const RollTable = ({ columns: allColumns, rows, recordHref, inApp = false
                 </td>
               )}
               {columns.map((column, index) => {
-                const view = cellView(row.values[column.valueIndex], column.type);
+                const view = cellView(row.values[column.valueIndex], column.type, column.title);
                 const classes = [isFigure(column) ? 'figure' : '', view.quiet ? 'quiet' : '', view.detail ? 'when' : '', index !== linked && view.text.length <= 24 ? 'short' : '', index === linked ? 'link' : ''].filter(Boolean).join(' ');
                 const text = view.text || 'Open';
                 return (

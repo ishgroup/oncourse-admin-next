@@ -102,7 +102,7 @@ export const ListPage = () => {
 
   // On a phone the filters fold away so the records come first. On a wide screen they are always shown.
   const data = load.status === 'ready' ? load.data : undefined;
-  const summary = data ? pageSummary(data) : undefined;
+  const summary = data ? pageSummary(data, PAGE_SIZE) : undefined;
 
   return (
     <>
@@ -127,8 +127,9 @@ export const ListPage = () => {
         <p className="list-status" role="status">
           {load.status === 'loading' && 'Loading…'}
           {summary && (summary.total === 0
-            ? (typed ? `Nothing matches “${typed}”.` : active.length > 0 ? 'Nothing matches these filters.' : 'There are no records yet.')
-            : `Showing ${summary.from} to ${summary.to} of ${summary.total}${typed ? ` matching “${typed}”` : ''}.`)}
+            ? (typed ? `Nothing matches “${typed}”.` : active.length > 0 ? `Nothing matches the ${active.length === 1 ? 'filter that is' : 'filters that are'} on: ${active.join(', ')}.` : 'There are no records yet.')
+            : `Showing ${summary.from} to ${summary.to}${summary.total === undefined ? '' : ` of ${summary.total}`}${typed ? ` matching “${typed}”` : ''}.`)}
+          {summary?.total === 0 && !typed && active.length > 0 && <> <button type="button" className="link-button" onClick={() => setParams(address({ filters: [] }))}>Show everything</button></>}
         </p>
       </div>
 
