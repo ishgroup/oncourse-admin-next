@@ -323,6 +323,9 @@ invoiceList.selects = {
   'amountOwing == 0 and type == 1': ENROLMENTS.filter(row => row.paid).map(row => String(row.invoice)),
   'overdue > 0 and amountOwing > 0': unpaid.filter(started).map(row => String(row.invoice))
 };
+// Today's cards: a handful taken today, and two that failed this week. Other filters on these lists select nothing here.
+enrolmentList.selects = { ...enrolmentList.selects, 'createdOn >= today': enrolmentList.rows.slice(0, 6).map(row => row.id), 'status in (FAILED': enrolmentList.rows.slice(6, 8).map(row => row.id) };
+paymentList.selects = { ...paymentList.selects, 'createdOn >= today': paymentList.rows.slice(0, 4).map(row => row.id) };
 (records.AssessmentSubmission as FakeList).selects = { 'markedOn is null': SUBMITTERS.map((_, index) => String(index + 1)).slice(4), 'markedOn not is null': SUBMITTERS.map((_, index) => String(index + 1)).slice(0, 4) };
 
 

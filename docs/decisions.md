@@ -563,3 +563,18 @@ kept narrow.
   and why, and a lost answer says the outcome is not known and offers no second confirm.
 - A role without the right to manage users gets a plain message. The server decides; the client asks nothing first.
 
+## 37. Today leads with the work done most days
+
+Six weeks of two colleges' own records (counts only) showed what office staff do daily: enrolments and payments
+taken at the desk or by phone, looking people up, and at the web-heavy college, enrolments that fail. Today now
+opens with that work for every role, not only the front-line one.
+
+- Common tasks sit above the cards: find a person, enrol someone, price an enrolment, today's timetable, check
+  a payment, find an invoice. A task is left out when the role cannot do it.
+- Three cards were added: enrolments taken today, payments received today, and enrolments that failed in the
+  last week. They use the list service and the existing client's own filter language.
+- `createdOn >= today` on enrolments and payments follows the form of filters the existing client uses on other
+  dates, but had not been run against a live server when this was written. A filter the server refuses shows
+  as "This could not be loaded" on that card only.
+- The order of tasks is a judgement from two colleges. It is one list, `TASKS` in `todayRules.ts`.
+

@@ -106,6 +106,18 @@ a { color: var(--primary-on-tint); }
 .attention-places { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
 .attention-foot { margin-top: auto; padding-top: 4px; font-size: 14px; }
 .attention-foot a { font-weight: 600; }
+/* Today's common tasks: the first is the one done most, so it carries the colour. */
+.today-tasks { display: grid; gap: 14px; }
+.today-tasks h2 { margin: 0; }
+.today-find { flex-wrap: wrap; flex: none; }
+.today-find label { flex-basis: 100%; font-weight: 600; }
+.task-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.task { display: grid; gap: 4px; height: 100%; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); color: var(--ink); text-decoration: none; }
+.task:hover { border-color: var(--primary); }
+.task-title { font-family: var(--font-heading); font-size: 20px; font-weight: 700; line-height: 1.2; }
+.task-about { color: var(--muted); font-size: 14px; }
+.task-first { background: var(--primary); border-color: var(--primary); color: var(--on-colour); }
+.task-first .task-about { color: inherit; opacity: .9; }
 .areas-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; }
 .tile-small { min-height: 0; flex-direction: row; align-items: center; gap: 8px; padding: 10px; }
 .tile-small .tile-number { font-size: 22px; }

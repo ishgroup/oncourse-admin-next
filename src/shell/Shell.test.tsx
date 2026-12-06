@@ -121,7 +121,7 @@ describe('wayfinding', () => {
       renderAt('/');
       await screen.findByRole('heading', { level: 1, name: 'Front desk' });
       await userEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Today' }));
-      expect(await screen.findByText(/This is what is on and what is waiting/)).toBeTruthy();
+      expect(await screen.findByText(/see what is on and what is waiting/)).toBeTruthy();
     });
 
     it('leaves out a list the role may not open', async () => {
@@ -136,7 +136,7 @@ describe('wayfinding', () => {
 
   it('opens on Today for a role that sees the accounts, with the front desk one entry down', async () => {
     renderAt('/');
-    expect(await screen.findByText(/This is what is on and what is waiting/)).toBeTruthy();
+    expect(await screen.findByText(/see what is on and what is waiting/)).toBeTruthy();
     expect(screen.queryByRole('heading', { level: 1, name: 'Front desk' })).toBeNull();
   });
 });
