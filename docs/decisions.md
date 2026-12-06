@@ -547,3 +547,19 @@ person's record. Making the desk safe for casual staff or volunteers needs the s
 or narrow contact viewing, which is a question for a developer.
 
 Not yet seen with a real restricted login: both logins used so far on the demo have full access.
+
+## 36. Users: see who can sign in, and add one
+
+Setup has a Users screen at `/users`. It lists the people who can sign in, with role, last sign-in and whether
+they are turned off, and it adds a new user. It is the first screen here that changes who has access, so it is
+kept narrow.
+
+- Adding sends first name, last name, email, role and the site the person banks to. onCourse emails the
+  invitation and the person sets their own password. No password is read, shown or sent by this client.
+- A user added here is never an administrator. That flag, changing a role, turning a user off, resetting a
+  password, two-step sign-in and the roles themselves stay on the existing Security screen, which is linked.
+- No sign-in name is sent. The existing screen does not send one either; people sign in with their email.
+- As on the front desk: the details are read back before anything is sent, a refusal says nothing was saved
+  and why, and a lost answer says the outcome is not known and offers no second confirm.
+- A role without the right to manage users gets a plain message. The server decides; the client asks nothing first.
+

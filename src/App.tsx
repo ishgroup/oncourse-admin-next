@@ -8,6 +8,7 @@ import { RecordRoute } from './records/RecordRoute';
 import { ReferencePage } from './reference/ReferencePage';
 import { TimetablePage } from './timetable/TimetablePage';
 import { TodayPage } from './pages/TodayPage';
+import { UsersPage } from './users/UsersPage';
 import { SessionProvider, useSession } from './session/SessionContext';
 import { SessionGate } from './session/SessionGate';
 import { Shell } from './shell/Shell';
@@ -37,6 +38,7 @@ export const App = () => (
           <Route path="/timetable" element={<TimetablePage />} />
           <Route path="/quote" element={<QuotePage />} />
           <Route path="/desk" element={<DeskPage />} />
+          <Route path="/users" element={<UsersPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Shell>

@@ -42,6 +42,13 @@ export const AreaPage = () => {
           </section>
           </>
         )}
+        {area.key === 'setup' && (
+          <section className="card" aria-label="Users">
+            <h2>Users</h2>
+            <p className="muted">See who can sign in to onCourse and add a new person with a role. onCourse emails them an invitation.</p>
+            <p><Link to="/users">Open users</Link></p>
+          </section>
+        )}
         {existing.length > 0 && (
           <section className="card" aria-label={`${area.title} existing screens`}>
             <h2>Existing screens</h2>

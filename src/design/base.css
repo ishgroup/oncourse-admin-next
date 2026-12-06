@@ -307,3 +307,16 @@ a { color: var(--primary-on-tint); }
 .desk-done h2 { font-size: 34px; margin: 0 0 6px; }
 .desk-lead { font-size: 20px; margin: 0 0 16px; }
 .desk-foot { margin-top: 18px; font-size: 15px; }
+
+/* Users: a short form, each field with its label above and its problem beneath. */
+.user-form { display: grid; gap: 14px; max-width: 480px; margin-top: 12px; }
+.user-form fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 14px; min-width: 0; }
+.user-field { display: grid; gap: 4px; }
+.user-field label { font-weight: 600; }
+.user-field input, .user-field select { min-height: 44px; padding: 0 12px; border: 1px solid var(--control-border); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); font: inherit; max-width: 100%; }
+.user-field [aria-invalid="true"] { border-color: var(--attention-border); border-width: 2px; }
+.user-problem { color: var(--attention-text); font-weight: 600; }
+.users > * { min-width: 0; }
+.users-list h2 { margin-bottom: 12px; }
+.users .roll-table th[scope="row"] { position: static; text-align: left; font-size: inherit; font-weight: 600; color: inherit; padding: 11px 16px; border-bottom: 1px solid var(--line-soft); background: none; }
+.users-table { overflow-x: auto; }

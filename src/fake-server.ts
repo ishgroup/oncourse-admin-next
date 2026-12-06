@@ -36,6 +36,10 @@ export interface FakeServer {
   saveFails?: boolean;
   /** Record types the service does not count: their list answers carry no total, as the audit trail's does. */
   uncounted?: string[];
+  /** The people who can sign in, as the user service lists them. A user that is added joins them. */
+  users?: object[];
+  /** How adding a user goes wrong: 'forbidden' for a role without the right, 'lost' when no answer comes, or the server's sentence. */
+  userTrouble?: string;
   /** True when saving a layout is refused. */
   refuseLayout?: boolean;
   /** After the first permission answer, the rest never arrive: a server that is slow to answer. */
@@ -57,7 +61,8 @@ const json = (body: unknown, status = 200) =>
  * Stands in for the onCourse server: in tests, and in the clickable preview. Returns the function to answer
  * requests with, and the list of calls made.
  */
-export const fakeAnswers = ({ session = 'in', user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false, readOnly = [], gets = {}, sessions = [], fees = {}, refusals = {}, getsStartingWith = {}, offers = {}, uncounted = [], saveFails = false, saveRefused }: FakeServer = {}) => {
+export const fakeAnswers = ({ session = 'in', user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false, readOnly = [], gets = {}, sessions = [], fees = {}, refusals = {}, getsStartingWith = {}, offers = {}, uncounted = [], saveFails = false, saveRefused, users, userTrouble }: FakeServer = {}) => {
+  const staff = [...(users ?? [])];
   let accessAsked = 0;
   // Each person's saved layout per record type; the list comes back in its order, as on the real server.
   const layouts: Record<string, { sortings?: { attribute: string; ascending: boolean }[] }> = {};
@@ -145,6 +150,20 @@ export const fakeAnswers = ({ session = 'in', user, denied = [], records = {}, f
     if (url.startsWith('/a/v1/timetable/session?ids=') && method === 'GET') {
       const wanted = url.slice(url.indexOf('=') + 1).split(',');
       return json(sessions.filter(session => wanted.includes(String(session.id))));
+    }
+    // The user service. Only a role with the right may read or add; an email can be used once.
+    if (url === '/a/v1/user' && users) {
+      if (userTrouble === 'forbidden') return json({ errorMessage: 'Sorry, you have no permissions to view this entity.' }, 403);
+      if (method === 'GET') return json(staff);
+      if (method === 'POST') {
+        const sent = (body ?? {}) as { email?: string; password?: string };
+        if (userTrouble === 'lost') return json({ message: 'unavailable' }, 503);
+        if (userTrouble) return json({ id: null, propertyName: 'email', errorMessage: userTrouble }, 400);
+        if (sent.password) return json({ id: null, propertyName: 'password', errorMessage: 'Password cannot be created for new users.' }, 400);
+        if (staff.some(user => (user as { email?: string }).email === sent.email)) return json({ id: null, propertyName: 'email', errorMessage: 'Email should be unique.' }, 400);
+        staff.push({ id: 900 + staff.length, lastLoggedIn: null, ...sent });
+        return new Response(null, { status: 204 });
+      }
     }
     if (method === 'GET' && url.startsWith('/a/v1') && url.slice(5) in gets) return json(gets[url.slice(5)]);
     if (method === 'GET') { const key = Object.keys(getsStartingWith).find(start => url.startsWith(`/a/v1${start}`)); if (key && !(url.slice(5) in gets)) return json(getsStartingWith[key]); }
