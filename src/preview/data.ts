@@ -327,7 +327,17 @@ invoiceList.selects = {
 
 
 // Reference tables, read whole.
+// Invented staff, for the users screen.
+const users = [
+  { id: 1, firstName: 'Alex', lastName: 'Nguyen', email: 'alex@riverbend.example', role: null, admin: true, active: true, lastLoggedIn: '2026-12-07T08:10:00.000Z' },
+  { id: 2, firstName: 'Priya', lastName: 'Raman', email: 'priya@riverbend.example', role: 200, admin: false, active: true, lastLoggedIn: '2026-12-04T03:30:00.000Z' },
+  { id: 3, firstName: 'Tom', lastName: 'Fischer', email: 'tom@riverbend.example', role: 201, admin: false, active: true, lastLoggedIn: null },
+  { id: 4, firstName: 'Mele', lastName: 'Tupou', email: 'mele@riverbend.example', role: 201, admin: false, active: false, lastLoggedIn: '2026-06-18T01:00:00.000Z' }
+];
+
 const gets: NonNullable<FakeServer['gets']> = {
+  '/role': [{ id: 200, name: 'Financial Manager', rights: {} }, { id: 201, name: 'Enrolment Officer', rights: {} }, { id: 202, name: 'Course Manager', rights: {} }],
+  [`/list/plain?entity=Site&columns=name&search=${encodeURIComponent('isAdministrationCentre == true')}&pageSize=50`]: { rows: [{ id: '1', values: ['Riverbend campus'] }] },
   '/holiday': [{ id: '1', description: 'Summer closure', startDate: '2026-12-21', endDate: '2027-01-08', repeat: 'year' }, { id: '2', description: 'Riverbend show day', startDate: '2027-03-12', endDate: '2027-03-12', repeat: 'none' }],
   '/preference/payment/type': [['Cash', 'Other', false, 1], ['Credit card', 'Credit card', true, 1], ['EFTPOS', 'EFTPOS', true, 1], ['Cheque', 'Cheque', false, 1]].map(([name, type, auto, account], index) => ({ id: index + 1, name, type, active: true, bankedAuto: auto, reconcilable: true, accountId: account })),
   '/preference/tax': [{ id: 1, code: 'GST', description: 'Australian GST', rate: 0.1, gst: true, payableAccountId: 4, receivableAccountId: 4 }, { id: 2, code: 'N', description: 'GST exempt', rate: 0, gst: false, payableAccountId: 4, receivableAccountId: 4 }],
@@ -384,4 +394,4 @@ const quoteClasses = { rows: future.slice(0, 5).map(item => ({ id: String(item.i
 const fees = Object.fromEntries(CLASSES.map(item => [String(item.id), item.course.fee]));
 const refusals = Object.fromEntries(CLASSES.filter(item => item.students >= item.max).map(item => [String(item.id), `No places available for class ${uniqueCode(item)}`]));
 
-export const PREVIEW_SERVER: FakeServer = { session: 'in', user: { firstName: 'Alex', lastName: 'Nguyen' }, records, classes, single, gets, sessions, fees, refusals, offers: Object.fromEntries(CLASSES.slice(0, 4).map(item => [String(item.id), [{ id: 1, name: 'Early bird', percent: 0.1 }, { id: 2, name: 'Concession', percent: 0.1667 }]])), getsStartingWith: { '/list/plain?entity=Contact&columns=firstName,lastName,email': quotePeople, '/list/plain?entity=CourseClass&columns=course.name,uniqueCode,startDateTime,feeIncGst,placesLeft': quoteClasses } };
+export const PREVIEW_SERVER: FakeServer = { session: 'in', user: { firstName: 'Alex', lastName: 'Nguyen' }, records, classes, single, gets, users, sessions, fees, refusals, offers: Object.fromEntries(CLASSES.slice(0, 4).map(item => [String(item.id), [{ id: 1, name: 'Early bird', percent: 0.1 }, { id: 2, name: 'Concession', percent: 0.1667 }]])), getsStartingWith: { '/list/plain?entity=Contact&columns=firstName,lastName,email': quotePeople, '/list/plain?entity=CourseClass&columns=course.name,uniqueCode,startDateTime,feeIncGst,placesLeft': quoteClasses } };

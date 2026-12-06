@@ -34,5 +34,7 @@ Known differences from what was asked for:
 - Jade Tran (contact 86) was enrolled in Temporary Traffic Management, class TTM-1, on 6 December 2026 to prove
   the front desk's save: enrolment 46, invoice 242 for $135.00 with the Early bird discount, and payment 54 of
   $135.00 recorded as cash. No emails were sent. Left in place as an example.
+- User 6, "Demo Front Desk", was added on 7 December 2026 with the Enrolment Officer role and Peter's RedFig
+  email, to see the client as a front-line role sees it. Not an administrator. Peter set its password himself.
 
 Not added: student feedback and documents.
