@@ -578,3 +578,19 @@ opens with that work for every role, not only the front-line one.
   as "This could not be loaded" on that card only.
 - The order of tasks is a judgement from two colleges. It is one list, `TASKS` in `todayRules.ts`.
 
+## 38. The timetable is for running the day
+
+A review of the timetable page found it listed sessions without helping anyone act on them.
+
+- Every day uses the same columns, and the headings are shown once. They stay in each table for screen readers.
+- Each row says how full its class is, with the same notes as Today (full, under the minimum, over the maximum).
+- A session of today is placed against the clock: on now, starts in, finished.
+- A session that has started says whether its roll is marked, from the class's attendance lines. Marking the
+  roll itself is still done in the existing screens; this client does not write attendance yet.
+- A missing room or tutor is marked for attention on the row and counted at the top of the page.
+- The menu now shows the area for screens that are not lists (timetable, users, front desk, pricing).
+
+The cost: one request per class in view for its places, and one per class with a started session for its marks,
+six at a time, after the timetable is on screen. Filters by site, room and tutor, a date jump and a week grid
+are not built; they should be designed against a busy college's volumes.
+

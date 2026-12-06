@@ -217,6 +217,14 @@ a { color: var(--primary-on-tint); }
 .banner ul { margin: 6px 0; padding-left: 20px; }
 .timetable-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .timetable-today { margin-left: 10px; vertical-align: middle; }
+/* One set of columns for every day. Below the width they need, the table scrolls inside its card. */
+.timetable-table { table-layout: fixed; min-width: 760px; }
+.timetable-time { width: 20%; } .timetable-class { width: 28%; } .timetable-places { width: 20%; } .timetable-where { width: 17%; } .timetable-tutors { width: 15%; }
+.timetable-table td { overflow-wrap: anywhere; }
+.timetable-table .detail { margin-top: 4px; }
+.timetable-gaps { margin: 0; }
+.timetable-clock { white-space: nowrap; }
+.page-wide > * { min-width: 0; }
 .reference-roll { max-height: none; min-height: 0; }
 .reference-name { font-weight: 600; }
 /* A change that is saved to onCourse: plainly a form, with its consequence said beside the button. */
