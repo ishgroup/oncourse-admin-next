@@ -47,7 +47,9 @@ export const apiRequest = async <T>(path: string, { method = 'GET', body, signal
     // Any 401 means the session is over, whichever screen asked. The session listens for this.
     if (response.status === 401) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
     const refusal: unknown = await response.json().catch(() => null);
-    const detail = refusal && typeof refusal === 'object' && 'errorMessage' in refusal && typeof refusal.errorMessage === 'string' ? refusal.errorMessage : undefined;
+    // A refusal is one sentence in `errorMessage`, or (from the checkout's save) a list of `{ error }`.
+    const listed = Array.isArray(refusal) ? refusal.flatMap(item => item && typeof item === 'object' && 'error' in item && typeof item.error === 'string' ? [item.error] : []).join(' ; ') : '';
+    const detail = listed || (refusal && typeof refusal === 'object' && 'errorMessage' in refusal && typeof refusal.errorMessage === 'string' ? refusal.errorMessage : undefined);
     throw new ApiError(failureFor(response.status), response.status, `onCourse answered ${response.status}`, detail);
   }
 

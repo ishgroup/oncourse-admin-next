@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { checkAccess, checkListAccess, listPathFor } from '../api/access';
+import { API_ROOT } from '../api/http';
 import { withRetry } from '../api/retry';
 import { ApiError, SIGNED_OUT_EVENT } from '../api/http';
 import { getCurrentUser, type CurrentUser } from '../api/session';
@@ -18,7 +19,17 @@ interface SessionValue {
   retry: () => void;
   /** False only when the server has said the user may not list the record type behind a function. */
   canOpen: (entry: FunctionEntry) => boolean;
+  /** Whether the server says this person may enrol. Undefined until it has answered. */
+  canEnrol: boolean | undefined;
+  /**
+   * True for a front-line role: it may enrol and may not see the accounts. Such a person lands on the front
+   * desk and gets a short menu. It only shapes the menu; the server decides what they may actually do.
+   */
+  deskFirst: boolean;
 }
+
+/** Where the answer about enrolling is kept among the remembered answers. It is not a record type. */
+const ENROL = 'checkout:save';
 
 // Which lists the server last said this person may open. Kept for the browser session only, to avoid a blank
 // wait on every page load. It affects what the menu shows, never what the server allows.
@@ -65,9 +76,12 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
 
         // The remaining answers only decide which menu entries to hide, and the server judges every real
         // request anyway, so they are fetched without holding the screen back.
-        const rest = await checkListAccess(entities.slice(1), controller.signal);
+        const [rest, enrol] = await Promise.all([
+          checkListAccess(entities.slice(1), controller.signal),
+          withRetry(() => checkAccess(`${API_ROOT}/checkout/submitPayment`, 'POST', controller.signal)).catch(error => { if (error instanceof ApiError && error.failure === 'signed-out') throw error; return undefined; })
+        ]);
         if (controller.signal.aborted) return;
-        const listAccess = { ...remembered, ...rest };
+        const listAccess = { ...remembered, ...rest, ...(enrol === undefined ? {} : { [ENROL]: enrol }) };
         rememberAccess(listAccess);
         setState({ status: 'signed-in', user, listAccess });
       } catch (error) {
@@ -101,7 +115,9 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
       if (state.status !== 'signed-in') return false;
       const entity = LIST_ENTITY[entry.key];
       return entity === undefined || state.listAccess[entity] !== false;
-    }
+    },
+    canEnrol: state.status === 'signed-in' ? state.listAccess[ENROL] : undefined,
+    deskFirst: state.status === 'signed-in' && state.listAccess[ENROL] === true && state.listAccess.Account === false
   }), [state, retry]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

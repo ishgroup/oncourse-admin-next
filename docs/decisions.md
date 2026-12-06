@@ -505,3 +505,45 @@ changes are to the sample discount only and are listed in `docs/demo-sample-reco
 - After signing in on the existing page, the person lands in the existing client and must return to `/next/` themselves. A return address needs the existing sign-in page to support one.
 - Permissions for functions with no record type behind them (preferences, automation, security) are not yet checked.
 - Licence for this repository. The existing repository is AGPL-3.0; its client files carry an all-rights-reserved header.
+
+## 34. The front desk: the client's first save of an enrolment
+
+Built because measured use says it is the job. Over six weeks one community college keyed nine in ten of its
+enrolments at the counter, 13 to 15 on a working day; a second, website-led college still keyed five a day.
+(Counts only were taken, read-only, on the owner's word; no record was copied.)
+
+- A screen of its own at `/desk`, one column, larger type and targets, with its own entry in the menu. The
+  quote stays a quote.
+- It records a payment already taken at the desk, or leaves the invoice owing. It never takes a card: a card
+  processed by onCourse needs the gateway's form and a developer's review (checkout map, stage C). The payment
+  types offered are the college's own, in use, and not a card; the system's kinds are never offered.
+- The whole amount or nothing. Part payments, existing credit, vouchers and codes stay on the existing screen.
+- Nothing is sent until the person has read what will be created and emailed, and confirmed. The emails are
+  ticked by default, as the existing Checkout sends them, and can be unticked.
+- Three outcomes are kept apart: saved; refused, which says nothing was saved and why; and unknown, when no
+  answer came. Unknown does not offer Confirm again, because a second save could enrol and charge twice. It
+  sends the person to the record to look.
+- After a save, "Next person" clears the screen.
+
+Still to settle: whether card at the desk goes through onCourse at the colleges this is for (their records
+suggest it does); a reduced menu for someone whose role is only the desk; adding a new contact from here.
+
+## 35. A front-line role opens on the front desk
+
+onCourse's roles can already grant enrolling without the ledger: the Gippsland demo's "Enrolment Officer" role
+holds Enrolment at create and has no accounts, transactions, banking or reports. Nothing on the server changes.
+
+- The client asks the server one more question when it opens: may this person save a checkout?
+- A role that may enrol and may not list the accounts is treated as front-line. It opens on the front desk and
+  gets a short menu: Front desk, Today, then Contacts, Classes and Enrolments where its role allows them, then
+  All areas. Any other role opens on Today with the full menu, and Front desk one entry down.
+- A role that may not enrol has no Front desk entry, and the screen itself says why if it is opened.
+- "May not list the accounts" is a stand-in for "not a manager or finance role". It is a rule about the menu
+  only. If a college's front-line roles do see the accounts, the rule to change is `deskFirst` in the session.
+
+The limit: this shapes what is offered, not what is allowed. The server lets every signed-in user view contacts,
+classes, courses, sites, rooms and products whatever their role, so a front-line login can still open any
+person's record. Making the desk safe for casual staff or volunteers needs the server to be able to withhold
+or narrow contact viewing, which is a question for a developer.
+
+Not yet seen with a real restricted login: both logins used so far on the demo have full access.

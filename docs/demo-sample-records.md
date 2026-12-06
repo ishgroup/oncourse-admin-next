@@ -31,5 +31,8 @@ Known differences from what was asked for:
 - Contact 86 (Jade Tran) had her email changed on 6 December 2026 from an invented address to one of Peter's
   own mailboxes, so a portal password could be set and the new student site signed in to. Peter then enrolled
   her in the Diploma of Early Childhood Education and Care (class CH50121-1) through the existing Checkout.
+- Jade Tran (contact 86) was enrolled in Temporary Traffic Management, class TTM-1, on 6 December 2026 to prove
+  the front desk's save: enrolment 46, invoice 242 for $135.00 with the Early bird discount, and payment 54 of
+  $135.00 recorded as cash. No emails were sent. Left in place as an example.
 
 Not added: student feedback and documents.

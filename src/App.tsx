@@ -1,22 +1,34 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AllAreasPage } from './pages/AllAreasPage';
 import { ListPage } from './lists/ListPage';
 import { AreaPage } from './pages/AreaPage';
+import { DeskPage } from './quote/DeskPage';
 import { QuotePage } from './quote/QuotePage';
 import { RecordRoute } from './records/RecordRoute';
 import { ReferencePage } from './reference/ReferencePage';
 import { TimetablePage } from './timetable/TimetablePage';
 import { TodayPage } from './pages/TodayPage';
-import { SessionProvider } from './session/SessionContext';
+import { SessionProvider, useSession } from './session/SessionContext';
 import { SessionGate } from './session/SessionGate';
 import { Shell } from './shell/Shell';
+
+/**
+ * Where the client opens. A front-line role opens on the front desk, since that is its work; it can still
+ * choose Today from the menu. Everyone else opens on Today.
+ */
+const Home = () => {
+  const { deskFirst } = useSession();
+  const location = useLocation();
+  const asked = (location.state as { today?: boolean } | null)?.today === true;
+  return deskFirst && !asked ? <Navigate to="/desk" replace /> : <TodayPage />;
+};
 
 export const App = () => (
   <SessionProvider>
     <SessionGate>
       <Shell>
         <Routes>
-          <Route path="/" element={<TodayPage />} />
+          <Route path="/" element={<Home />} />
           <Route path="/areas" element={<AllAreasPage />} />
           <Route path="/area/:areaKey" element={<AreaPage />} />
           <Route path="/list/:listKey" element={<ListPage />} />
@@ -24,6 +36,7 @@ export const App = () => (
           <Route path="/reference/:key" element={<ReferencePage />} />
           <Route path="/timetable" element={<TimetablePage />} />
           <Route path="/quote" element={<QuotePage />} />
+          <Route path="/desk" element={<DeskPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Shell>

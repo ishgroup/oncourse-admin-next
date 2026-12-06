@@ -1,0 +1,249 @@
+import { useEffect, useId, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ApiError } from '../api/http';
+import { formatMoney } from '../lists/rules';
+import { RecordLink, When } from '../records/kit';
+import { areaByKey } from '../registry';
+import { useSession } from '../session/SessionContext';
+import { Band } from '../shell/Band';
+import { deskPayments, findClasses, findPeople, lineKey, saveEnrolment, type DeskPayment, type QuoteClass, type QuotePerson, type Saved } from './api';
+import { DiscountChoice, Finder, useCart } from './QuotePage';
+
+type Methods = { status: 'loading' } | { status: 'ready'; items: DeskPayment[] } | { status: 'failed' };
+type Step =
+  | { at: 'building' }
+  | { at: 'confirming' }
+  | { at: 'saving' }
+  | { at: 'done'; saved: Saved; summary: Summary }
+  | { at: 'refused'; reasons: string[] }
+  | { at: 'unknown' };
+
+interface Summary { people: string[]; classes: string[]; total: number; paidBy: string | null; emailStudents: boolean; emailInvoice: boolean }
+
+const LATER = 'later';
+
+/** "Ana Reyes", "Ana Reyes and Tom Hill", "Ana Reyes, Tom Hill and Mei Wong". */
+const listed = (names: readonly string[]): string => names.length <= 1 ? names[0] ?? '' : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+
+/**
+ * The front desk: enrol the person standing at the counter and record how they paid, in one pass.
+ * It records a payment already taken (cash, or the college's own terminal) or leaves the invoice to be paid
+ * later. It never takes a card itself. Nothing is saved until the person at the desk confirms what will happen.
+ */
+export const DeskPage = () => {
+  const area = areaByKey('enrolments');
+  const { canEnrol } = useSession();
+  const { people, setPeople, classes, setClasses, priced, ready, applied, setPicked, reset } = useCart();
+  const [methods, setMethods] = useState<Methods>({ status: 'loading' });
+  const [how, setHow] = useState<string>('');
+  const [emailStudents, setEmailStudents] = useState(true);
+  const [emailInvoice, setEmailInvoice] = useState(true);
+  const [step, setStep] = useState<Step>({ at: 'building' });
+  const group = useId();
+
+  useEffect(() => {
+    const controller = new AbortController();
+    deskPayments(controller.signal).then(items => setMethods({ status: 'ready', items })).catch(() => { if (!controller.signal.aborted) setMethods({ status: 'failed' }); });
+    return () => controller.abort();
+  }, []);
+
+  if (!area) return null;
+  const nameOf = (id: number) => people.find(person => person.id === id)?.name ?? 'Student';
+  const classOf = (id: number) => classes.find(item => item.id === id);
+  const total = priced.status === 'priced' ? priced.quote.total : 0;
+  const chosen = methods.status === 'ready' ? methods.items.find(method => String(method.id) === how) : undefined;
+  const canPay = priced.status === 'priced' && applied !== undefined && (how === LATER || chosen !== undefined);
+  const payer = people[0];
+  const action = !canPay ? 'Enrol' : how === LATER || total === 0 ? 'Enrol, to pay later' : `Enrol and record ${formatMoney(total)} by ${chosen?.name ?? ''}`;
+  const free = priced.status === 'priced' && total === 0;
+
+  const startAgain = () => { reset(); setHow(''); setEmailStudents(true); setEmailInvoice(true); setStep({ at: 'building' }); };
+
+  const save = () => {
+    if (!canPay || priced.status !== 'priced' || !applied || step.at === 'saving') return;
+    const summary: Summary = { people: people.map(person => person.name), classes: classes.map(item => item.name), total, paidBy: how === LATER || total === 0 ? null : chosen?.name ?? null, emailStudents, emailInvoice };
+    setStep({ at: 'saving' });
+    saveEnrolment(people.map(person => person.id), classes.map(item => item.id), applied, { paymentId: how === LATER || total === 0 ? null : chosen?.id ?? null, amount: total, emailStudents, emailInvoice }).then(
+      saved => setStep({ at: 'done', saved, summary }),
+      (error: unknown) => {
+        // A refusal is certain: nothing was saved. Anything else may have been saved before the answer was lost.
+        if (error instanceof ApiError && (error.failure === 'rejected' || error.failure === 'forbidden')) setStep({ at: 'refused', reasons: error.detail ? error.detail.split(' ; ').map(reason => reason.trim()).filter(Boolean) : ['onCourse refused the enrolment and gave no reason.'] });
+        else setStep({ at: 'unknown' });
+      }
+    );
+  };
+
+  if (canEnrol === false) {
+    return (
+      <>
+        <Band area={area} title="Front desk" />
+        <div className="page desk">
+          <p className="banner" role="alert">Your role does not include enrolling, so the front desk is not open to you. Ask whoever manages onCourse at your college to change your role.</p>
+        </div>
+      </>
+    );
+  }
+
+  if (step.at === 'done') {
+    const { saved, summary } = step;
+    return (
+      <>
+        <Band area={area} title="Front desk" />
+        <div className="page desk">
+          <section className="desk-done" aria-labelledby="desk-done">
+            <h2 id="desk-done">Enrolled</h2>
+            <p className="desk-lead">{listed(summary.people)} {summary.people.length === 1 ? 'is' : 'are'} enrolled in {listed(summary.classes)}.</p>
+            <dl className="facts">
+              <dt>Invoice</dt>
+              <dd>{saved.invoiceId !== null ? <RecordLink entity="AbstractInvoice" id={saved.invoiceId}>{saved.invoiceNumber !== null ? `Invoice ${saved.invoiceNumber}` : 'Open the invoice'}</RecordLink> : 'Created'} for {formatMoney(summary.total)}</dd>
+              <dt>Payment</dt>
+              <dd>{summary.paidBy ? `${formatMoney(summary.total)} recorded by ${summary.paidBy}` : summary.total === 0 ? 'Nothing to pay' : `Not paid yet. ${formatMoney(saved.owing)} is owing.`}</dd>
+              <dt>Emails</dt>
+              <dd>{[summary.emailStudents && 'a confirmation to each student', summary.emailInvoice && 'the invoice to the payer'].filter(Boolean).join(' and ') || 'None sent'}{(summary.emailStudents || summary.emailInvoice) && ', sent by onCourse shortly'}</dd>
+            </dl>
+            <p><button type="button" className="button desk-button" onClick={startAgain}>Next person</button></p>
+          </section>
+        </div>
+      </>
+    );
+  }
+
+  const locked = step.at === 'confirming' || step.at === 'saving';
+
+  return (
+    <>
+      <Band area={area} title="Front desk" action={<a className="button button-quiet" href="/checkout">Full Checkout in existing onCourse</a>} />
+      <div className="page desk">
+        <p className="lede">Enrol the person at the counter and record how they paid. Nothing is saved until you confirm at the end.</p>
+
+        <section className="desk-step" aria-labelledby="desk-who">
+          <h2 id="desk-who"><span className="desk-number">1</span> Who is enrolling?</h2>
+          {people.length > 0 && (
+            <ul className="plain-list quote-chosen">
+              {people.map((person, index) => (
+                <li key={person.id}>
+                  <span><strong>{person.name}</strong> {person.email && <span className="quiet">{person.email}</span>}{index === 0 && people.length > 1 && <span className="tag">Pays the invoice</span>}</span>
+                  {!locked && <button type="button" className="link-button" onClick={() => setPeople(current => current.filter(item => item.id !== person.id))}>Remove<span className="visually-hidden"> {person.name}</span></button>}
+                </li>
+              ))}
+            </ul>
+          )}
+          {!locked && <Finder<QuotePerson> key={people.length} label={people.length === 0 ? 'Find the person' : 'Add another person'} hint="First name, last name or email" find={findPeople} has={item => people.some(person => person.id === item.id)} onAdd={item => setPeople(current => [...current, item])}
+            row={item => <><strong>{item.name}</strong> {item.email && <span className="quiet">{item.email}</span>}</>} />}
+          {!locked && <p className="muted">Someone new? <a href="/contact/new">Add them in existing onCourse</a>, then find them here.</p>}
+        </section>
+
+        <section className="desk-step" aria-labelledby="desk-what">
+          <h2 id="desk-what"><span className="desk-number">2</span> Which class?</h2>
+          {classes.length > 0 && (
+            <ul className="plain-list quote-chosen">
+              {classes.map(item => (
+                <li key={item.id}>
+                  <span><strong>{item.name}</strong> <span className="quiet">{item.code}</span><br /><span className="quiet">Starts <When value={item.starts} />{item.placesLeft !== null && `, ${item.placesLeft} ${item.placesLeft === 1 ? 'place' : 'places'} left`}</span></span>
+                  {!locked && <button type="button" className="link-button" onClick={() => setClasses(current => current.filter(other => other.id !== item.id))}>Remove<span className="visually-hidden"> {item.name}</span></button>}
+                </li>
+              ))}
+            </ul>
+          )}
+          {!locked && <Finder<QuoteClass> key={classes.length} label={classes.length === 0 ? 'Find the class' : 'Add another class'} hint="Course name, course code or class code" find={findClasses} has={item => classes.some(other => other.id === item.id)} onAdd={item => setClasses(current => [...current, item])}
+            row={item => <><strong>{item.name}</strong> <span className="quiet">{item.code}</span><br /><span className="quiet">Starts <When value={item.starts} />{item.placesLeft !== null && `, ${item.placesLeft} ${item.placesLeft === 1 ? 'place' : 'places'} left`}</span></>} />}
+        </section>
+
+        <section className="desk-step" aria-labelledby="desk-price">
+          <h2 id="desk-price"><span className="desk-number">3</span> The price</h2>
+          {priced.status === 'empty' && <p className="muted">Choose a person and a class to see the price.</p>}
+          {priced.status === 'pricing' && <p className="muted" role="status">Working out the price…</p>}
+          {priced.status === 'failed' && <p className="banner" role="alert">The price could not be worked out. Your role may not include enrolling, or onCourse could not be reached.</p>}
+          {priced.status === 'refused' && (
+            <div className="banner" role="alert">
+              <p><strong>onCourse will not accept this enrolment.</strong></p>
+              <ul>{priced.reasons.map(reason => <li key={reason}>{reason}</li>)}</ul>
+            </div>
+          )}
+          {priced.status === 'priced' && (
+            <>
+              <ul className="plain-list desk-lines">
+                {priced.quote.lines.map(line => {
+                  const key = lineKey(line.contactId, line.classId);
+                  return (
+                    <li key={key}>
+                      <span>{nameOf(line.contactId)}, {classOf(line.classId)?.name ?? 'Class'}
+                        {line.discount > 0 && <span className="quiet"><br />{ready?.[key]?.find(offer => offer.id === applied?.[key])?.name ?? 'A discount'} applied</span>}
+                        {!locked && <DiscountChoice label={`Discount for ${nameOf(line.contactId)} in ${classOf(line.classId)?.name ?? 'the class'}`} offers={ready?.[key] ?? []} value={applied?.[key] ?? null} onChange={choice => setPicked(current => ({ ...current, [key]: choice }))} />}
+                      </span>
+                      <strong>{formatMoney(line.total)}</strong>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="desk-total"><span>To pay, including GST</span> <strong>{formatMoney(total)}</strong></p>
+              {payer && people.length > 1 && <p className="muted">One invoice, made out to {payer.name}.</p>}
+            </>
+          )}
+        </section>
+
+        {priced.status === 'priced' && (
+          <section className="desk-step" aria-labelledby="desk-pay">
+            <h2 id="desk-pay"><span className="desk-number">4</span> {free ? 'Confirm' : 'How are they paying?'}</h2>
+            {!free && methods.status === 'loading' && <p className="muted" role="status">Loading the ways to pay…</p>}
+            {!free && methods.status === 'failed' && <p className="banner" role="alert">The ways to pay could not be read. You can still enrol now and take payment later.</p>}
+            {!free && (
+              <fieldset className="desk-pay" disabled={locked}>
+                <legend className="visually-hidden">How are they paying?</legend>
+                {methods.status === 'ready' && methods.items.map(method => (
+                  <label key={method.id} className="desk-choice">
+                    <input type="radio" name={group} value={String(method.id)} checked={how === String(method.id)} onChange={() => setHow(String(method.id))} />
+                    <span><strong>{method.name}</strong><span className="quiet">Already taken at the desk. This records it.</span></span>
+                  </label>
+                ))}
+                <label className="desk-choice">
+                  <input type="radio" name={group} value={LATER} checked={how === LATER} onChange={() => setHow(LATER)} />
+                  <span><strong>Pay later</strong><span className="quiet">Enrol now and leave the invoice owing.</span></span>
+                </label>
+              </fieldset>
+            )}
+            {!free && <p className="muted">Paying by card through onCourse is not on this screen yet. Use <a href="/checkout">Checkout in existing onCourse</a> for that.</p>}
+            <fieldset className="desk-emails" disabled={locked}>
+              <legend>Emails onCourse will send</legend>
+              <label><input type="checkbox" checked={emailStudents} onChange={event => setEmailStudents(event.target.checked)} /> A confirmation to each student</label>
+              <label><input type="checkbox" checked={emailInvoice} onChange={event => setEmailInvoice(event.target.checked)} /> The invoice to {payer?.name ?? 'the payer'}</label>
+            </fieldset>
+
+            {step.at === 'building' && <p><button type="button" className="button desk-button" disabled={!(free || canPay)} onClick={() => { if (free) setHow(LATER); setStep({ at: 'confirming' }); }}>{free ? 'Enrol' : action}</button>{!free && !canPay && <span className="muted"> Choose how they are paying first.</span>}</p>}
+
+            {(step.at === 'confirming' || step.at === 'saving') && (
+              <div className="desk-confirm" role="group" aria-labelledby="desk-confirm">
+                <h3 id="desk-confirm">Check before you confirm</h3>
+                <ul>
+                  <li>{listed(people.map(person => person.name))} will be enrolled in {listed(classes.map(item => item.name))}.</li>
+                  <li>An invoice for {formatMoney(total)} will be created{payer ? `, made out to ${payer.name}` : ''}.</li>
+                  <li>{free ? 'There is nothing to pay.' : how === LATER ? `No payment will be recorded. ${formatMoney(total)} will be owing.` : `A payment of ${formatMoney(total)} by ${chosen?.name ?? ''} will be recorded as received today.`}</li>
+                  <li>{emailStudents || emailInvoice ? `onCourse will email ${[emailStudents && 'a confirmation to each student', emailInvoice && 'the invoice to the payer'].filter(Boolean).join(' and ')}.` : 'No emails will be sent.'}</li>
+                </ul>
+                <p className="desk-actions">
+                  <button type="button" className="button desk-button" disabled={step.at === 'saving'} onClick={save}>{step.at === 'saving' ? 'Saving…' : 'Confirm'}</button>
+                  <button type="button" className="button button-quiet" disabled={step.at === 'saving'} onClick={() => setStep({ at: 'building' })}>Go back</button>
+                </p>
+              </div>
+            )}
+
+            {step.at === 'refused' && (
+              <div className="banner" role="alert">
+                <p><strong>Nothing was saved.</strong> onCourse refused the enrolment:</p>
+                <ul>{step.reasons.map(reason => <li key={reason}>{reason}</li>)}</ul>
+                <p><button type="button" className="button button-quiet" onClick={() => setStep({ at: 'building' })}>Change it and try again</button></p>
+              </div>
+            )}
+            {step.at === 'unknown' && (
+              <div className="banner" role="alert">
+                <p><strong>We could not confirm whether this was saved.</strong> onCourse did not answer. Do not confirm again yet: open {payer ? <RecordLink entity="Contact" id={payer.id}>{payer.name}'s record</RecordLink> : 'the person\'s record'} and check whether the enrolment is there.</p>
+                <p><button type="button" className="button button-quiet" onClick={startAgain}>It is there: start the next person</button> <button type="button" className="button button-quiet" onClick={() => setStep({ at: 'building' })}>It is not there: go back</button></p>
+              </div>
+            )}
+          </section>
+        )}
+        <p className="muted desk-foot">For a quote without enrolling, use <Link to="/quote">Price an enrolment</Link>.</p>
+      </div>
+    </>
+  );
+};

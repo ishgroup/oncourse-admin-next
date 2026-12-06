@@ -77,3 +77,41 @@ export const priceQuote = async (people: readonly number[], classes: readonly nu
   }));
   return { lines, total: answer.invoice?.amountOwing ?? lines.reduce((sum, line) => sum + line.total, 0) };
 };
+
+/** A way of paying that staff can record here: taken at the desk already, by cash or on the college's own terminal. */
+export interface DeskPayment { id: number; name: string; kind: string }
+
+/**
+ * The payments this screen may record are the college's own, in use, and not a card. A card processed by
+ * onCourse goes through the payment gateway's own form and is not built here. The system's kinds (contra,
+ * voucher, zero, reverse) come marked as the system's and without an id; a person never chooses them.
+ */
+export const deskPayments = async (signal?: AbortSignal): Promise<DeskPayment[]> => {
+  const answer = await apiRequest<{ id: number | null; name: string | null; type: string | null; active: boolean | null; systemType: boolean | null }[]>('/preference/payment/type', { signal });
+  return (Array.isArray(answer) ? answer : []).flatMap(type => typeof type.id === 'number' && type.active === true && type.systemType !== true && type.name && (type.type ?? '').toLowerCase() !== 'credit card' ? [{ id: type.id, name: type.name, kind: type.type ?? '' }] : []);
+};
+
+export interface Saving { paymentId: number | null; amount: number; emailStudents: boolean; emailInvoice: boolean }
+export interface Saved { invoiceId: number | null; invoiceNumber: number | null; owing: number; paymentId: number | null }
+
+/**
+ * The cart as it is saved: the same cart that was priced, now with how it is paid. Paying later sends no payment
+ * method and nothing to pay now. Paying now always pays the whole invoice; part payments stay on the existing screen.
+ */
+export const saveModel = (people: readonly number[], classes: readonly number[], discounts: AppliedDiscounts, saving: Saving) => ({
+  ...quoteModel(people, classes, discounts),
+  contactNodes: quoteModel(people, classes, discounts).contactNodes.map(node => ({ ...node, sendConfirmation: saving.emailStudents })),
+  sendInvoice: saving.emailInvoice,
+  paymentMethodId: saving.paymentId,
+  payNow: saving.paymentId === null ? 0 : saving.amount,
+  payForThisInvoice: saving.paymentId === null ? 0 : saving.amount
+});
+
+/**
+ * Enrols the people in the classes and creates the invoice, with a payment if one was recorded. This saves.
+ * It uses the checkout's service for payments that are not a card; the server refuses a card type sent here.
+ */
+export const saveEnrolment = async (people: readonly number[], classes: readonly number[], discounts: AppliedDiscounts, saving: Saving): Promise<Saved> => {
+  const answer = await apiRequest<{ paymentId: number | null; invoice: { id: number | null; invoiceNumber: number | null; amountOwing: number | null } | null }>('/checkout/submitPayment', { method: 'POST', body: saveModel(people, classes, discounts, saving) });
+  return { invoiceId: answer.invoice?.id ?? null, invoiceNumber: answer.invoice?.invoiceNumber ?? null, owing: answer.invoice?.amountOwing ?? 0, paymentId: answer.paymentId ?? null };
+};

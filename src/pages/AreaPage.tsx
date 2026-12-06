@@ -29,11 +29,18 @@ export const AreaPage = () => {
           </section>
         )}
         {area.key === 'enrolments' && (
+          <>
+          <section className="card" aria-label="Front desk">
+            <h2>Front desk</h2>
+            <p className="muted">Enrol the person at the counter and record how they paid: cash, your own terminal, or to pay later.</p>
+            <p><Link to="/desk">Open the front desk</Link></p>
+          </section>
           <section className="card" aria-label="Price an enrolment">
             <h2>Price an enrolment</h2>
             <p className="muted">Work out what an enrolment would cost, and whether it would be accepted, without making it.</p>
             <p><Link to="/quote">Price an enrolment</Link></p>
           </section>
+          </>
         )}
         {existing.length > 0 && (
           <section className="card" aria-label={`${area.title} existing screens`}>

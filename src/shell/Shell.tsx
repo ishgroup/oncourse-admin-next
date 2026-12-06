@@ -4,6 +4,9 @@ import { areaNumber, AREAS, FUNCTIONS } from '../registry';
 import { useSession } from '../session/SessionContext';
 import { CommandPalette } from './CommandPalette';
 
+/** The lists a front-line role is shown directly in its menu. */
+const DESK_LISTS = ['contacts', 'classes', 'enrolments'] as const;
+
 const isEditing = (target: EventTarget | null) =>
   target instanceof HTMLElement
   && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
@@ -12,7 +15,7 @@ export const Shell = ({ children }: { children: ReactNode }) => {
   const [paletteOpen, setPaletteOpen] = useState(false);
   // On a phone the menu folds away so the page comes first. On a wide screen it is always open.
   const [menuOpen, setMenuOpen] = useState(false);
-  const { state } = useSession();
+  const { state, canOpen, canEnrol, deskFirst } = useSession();
   const { pathname } = useLocation();
   // The area you are in, whether on its own page or on one of its lists.
   const [, section, key] = pathname.split('/');
@@ -47,20 +50,35 @@ export const Shell = ({ children }: { children: ReactNode }) => {
           <span className="kbd">Ctrl K</span>
         </button>
         <div className="nav-items" id="main-menu" data-open={menuOpen}>
-        <NavLink className="nav-link" to="/" end>Today</NavLink>
-        <hr className="nav-rule" />
-        {AREAS.map(area => (
-          <Link
-            key={area.key}
-            className="nav-link"
-            to={`/area/${area.key}`}
-            data-area={area.key}
-            data-number={areaNumber(area.key)}
-            aria-current={currentArea === area.key ? (section === 'area' ? 'page' : 'true') : undefined}
-          >
-            {area.title}
-          </Link>
-        ))}
+        {deskFirst ? (
+          <>
+            {/* A front-line role: the desk first, then the three lists the desk leads to. Everything else is under All areas. */}
+            <NavLink className="nav-link" to="/desk">Front desk</NavLink>
+            <NavLink className="nav-link" to="/" end state={{ today: true }}>Today</NavLink>
+            <hr className="nav-rule" />
+            {DESK_LISTS.map(key => FUNCTIONS.find(entry => entry.key === key)).filter(entry => entry !== undefined && canOpen(entry)).map(entry => entry && (
+              <NavLink key={entry.key} className="nav-link" to={`/list/${entry.key}`}>{entry.title}</NavLink>
+            ))}
+          </>
+        ) : (
+          <>
+            <NavLink className="nav-link" to="/" end>Today</NavLink>
+            {canEnrol !== false && <NavLink className="nav-link" to="/desk">Front desk</NavLink>}
+            <hr className="nav-rule" />
+            {AREAS.map(area => (
+              <Link
+                key={area.key}
+                className="nav-link"
+                to={`/area/${area.key}`}
+                data-area={area.key}
+                data-number={areaNumber(area.key)}
+                aria-current={currentArea === area.key ? (section === 'area' ? 'page' : 'true') : undefined}
+              >
+                {area.title}
+              </Link>
+            ))}
+          </>
+        )}
         <hr className="nav-rule" />
         <NavLink className="nav-link" to="/areas">All areas</NavLink>
         <a className="nav-link" href="/">Existing onCourse</a>
