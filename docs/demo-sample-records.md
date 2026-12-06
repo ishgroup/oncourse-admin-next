@@ -28,5 +28,8 @@ Known differences from what was asked for:
 - Certificate 2 was revoked on 5 December 2026 to check the revoke action, and is left revoked as an example.
 - Discount 1 (Early bird 10%) was attached to class 73 (TTM-1) on 6 December 2026 and its limit of 28 days
   before the class was removed, so the quote's discounts could be checked.
+- Contact 86 (Jade Tran) had her email changed on 6 December 2026 from an invented address to one of Peter's
+  own mailboxes, so a portal password could be set and the new student site signed in to. Peter then enrolled
+  her in the Diploma of Early Childhood Education and Care (class CH50121-1) through the existing Checkout.
 
 Not added: student feedback and documents.

@@ -1,3 +1,4 @@
+import { tidyNote } from '../lists/rules';
 import { useState } from 'react';
 import {
   getAccount, getAccountTransaction, getBanking, getCorporatePass, getMessage, getModule, getOutcome, getPaymentOut, getQualification, getSale, getVoucherProduct,
@@ -199,7 +200,7 @@ export const PaymentOutRecordPage = () => (
             </div>
           )}
         </Section>
-        {value.privateNotes && <Section title="Staff notes"><p className="note">{value.privateNotes}</p></Section>}
+        {tidyNote(value.privateNotes) && <Section title="Staff notes"><p className="note">{tidyNote(value.privateNotes)}</p></Section>}
       </>
     )}
   </RecordFrame>

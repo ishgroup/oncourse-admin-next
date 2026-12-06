@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSearch, cellView, formatCell, isFigure, layoutWithSort, linkColumn, nextSort, pageSummary, shownColumns, sortState } from './rules';
+import { buildSearch, cellView, formatCell, tidyNote, isFigure, layoutWithSort, linkColumn, nextSort, pageSummary, shownColumns, sortState } from './rules';
 
 describe('which columns a list shows', () => {
   const columns = [
@@ -149,4 +149,20 @@ describe('putting a list in order', () => {
     expect(layout.columns).toBe(columns);
     expect(layout).toMatchObject({ layout: 'Three column', filterColumnWidth: 180, tagsOrder: [4, 2], sortings: [{ attribute: 'name', ascending: true }] });
   });
+
+  it('reads an uncounted page as having more only when it came back full', () => {
+    const rows = (count: number) => new Array(count).fill({ id: '1', values: [] });
+    expect(pageSummary({ offset: 0, rows: rows(50), filteredCount: null }, 50)).toMatchObject({ from: 1, to: 50, total: undefined, hasNext: true });
+    expect(pageSummary({ offset: 50, rows: rows(12), filteredCount: null }, 50)).toMatchObject({ from: 51, to: 62, total: undefined, hasNext: false, hasPrevious: true });
+    expect(pageSummary({ offset: 0, rows: [], filteredCount: null }, 50)).toMatchObject({ total: 0, hasNext: false });
+  });
+
+  it('clears what the system left in a note and keeps what staff wrote', () => {
+    expect(tidyNote('merchant reference: 2ebb/n null')).toBe('merchant reference: 2ebb');
+    expect(tidyNote('Paid by cheque./nCleared Friday.')).toBe('Paid by cheque.\nCleared Friday.');
+    expect(tidyNote('null')).toBe('');
+    expect(tidyNote('Not null and void.')).toBe('Not null and void.');
+    expect(tidyNote(null)).toBe('');
+  });
 });
+

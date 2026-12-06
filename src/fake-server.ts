@@ -30,6 +30,8 @@ export interface FakeServer {
   gets?: Record<string, unknown>;
   /** Record types this person may read but not change: a save is answered 403. */
   readOnly?: string[];
+  /** Record types the service does not count: their list answers carry no total, as the audit trail's does. */
+  uncounted?: string[];
   /** True when saving a layout is refused. */
   refuseLayout?: boolean;
   /** After the first permission answer, the rest never arrive: a server that is slow to answer. */
@@ -51,7 +53,7 @@ const json = (body: unknown, status = 200) =>
  * Stands in for the onCourse server: in tests, and in the clickable preview. Returns the function to answer
  * requests with, and the list of calls made.
  */
-export const fakeAnswers = ({ session = 'in', user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false, readOnly = [], gets = {}, sessions = [], fees = {}, refusals = {}, getsStartingWith = {}, offers = {} }: FakeServer = {}) => {
+export const fakeAnswers = ({ session = 'in', user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false, readOnly = [], gets = {}, sessions = [], fees = {}, refusals = {}, getsStartingWith = {}, offers = {}, uncounted = [] }: FakeServer = {}) => {
   let accessAsked = 0;
   // Each person's saved layout per record type; the list comes back in its order, as on the real server.
   const layouts: Record<string, { sortings?: { attribute: string; ascending: boolean }[] }> = {};
@@ -108,7 +110,7 @@ export const fakeAnswers = ({ session = 'in', user, denied = [], records = {}, f
         : matching;
       return json({
         entity, search, pageSize, offset, sort, columns: list.columns,
-        rows: ordered.slice(offset, offset + pageSize), filteredCount: matching.length,
+        rows: ordered.slice(offset, offset + pageSize), filteredCount: uncounted.includes(entity) ? null : matching.length,
         layout: 'Three column', filterColumnWidth: 200, tagsOrder: []
       });
     }

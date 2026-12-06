@@ -136,6 +136,32 @@ describe('filters', () => {
     await waitFor(() => expect(lastFilter(calls)).toBeUndefined());
   });
 
+  it('names the filters that left a list empty, and offers everything in the same breath', async () => {
+    const calls = fakeServer({ records: { CourseClass: classes(0) } });
+    open('/list/classes');
+    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('Nothing matches the filters that are on: Current classes'));
+    await userEvent.click(within(screen.getByRole('status')).getByRole('button', { name: 'Show everything' }));
+    await waitFor(() => expect(lastFilter(calls)).toBeUndefined());
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('There are no records yet.'));
+  });
+
+  it('pages through a list the service does not count, without inventing a total', async () => {
+    fakeServer({ records: { CourseClass: classes(60) }, uncounted: ['CourseClass'] });
+    open('/list/classes');
+    await screen.findByRole('table');
+    expect(screen.getByRole('status').textContent).toBe('Showing 1 to 50.');
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Showing 51 to 60.'));
+    expect((screen.getByRole('button', { name: 'Next' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('writes where an enrolment came from as a word, not the service\'s code', async () => {
+    fakeServer({ records: { Enrolment: { columns: [{ title: 'Source', attribute: 'source', visible: true }, { title: 'Name', attribute: 'student.contact.fullName', visible: true }], rows: [{ id: '1', values: ['office', 'Sam Lee'] }, { id: '2', values: ['web', 'Ana Reyes'] }] } } });
+    open('/list/enrolments');
+    const table = await screen.findByRole('table');
+    expect(within(table).getAllByRole('row').slice(1).map(row => row.textContent)).toEqual(['OfficeSam Lee', 'WebsiteAna Reyes']);
+  });
+
   it('keeps the filters when searching and paging', async () => {
     const calls = fakeServer({ records: { CourseClass: classes(83) } });
     open('/list/classes?f=Cancelled%20classes');

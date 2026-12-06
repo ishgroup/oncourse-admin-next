@@ -62,7 +62,7 @@ const AttentionCard = ({ item }: { item: Attention }) => {
 const Answer = ({ item, list }: { item: Attention; list: NonNullable<ReturnType<typeof useListFor>> }) => {
   const part = usePart<ListResponse>(signal => getList({ entity: item.entity, filter: item.filter, pageSize: SHOWN, offset: 0 }, signal), `today:${item.key}`);
   const area = FUNCTIONS.find(entry => entry.key === list.key)?.area ?? '';
-  const count = part.status === 'ready' ? part.value.filteredCount : undefined;
+  const count = part.status === 'ready' ? part.value.filteredCount ?? undefined : undefined;
   return (
     <section className="card attention" data-area={area} aria-labelledby={`today-${item.key}`}>
       <h2 id={`today-${item.key}`}>

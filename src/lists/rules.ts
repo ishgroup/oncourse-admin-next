@@ -52,8 +52,12 @@ const dateOnly = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'shor
 const money = new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD' });
 
 /** Turns a value from the server into what a person reads. Anything unrecognised is shown as it came. */
-export const formatCell = (value: string | null | undefined, type: ColumnType | undefined): string => {
+/** Where an enrolment or invoice came from, which the service sends as a bare lower-case word. */
+const SOURCES: Record<string, string> = { office: 'Office', web: 'Website' };
+
+export const formatCell = (value: string | null | undefined, type: ColumnType | undefined, title?: string): string => {
   if (value === null || value === undefined || value === '') return '';
+  if (title === 'Source' && SOURCES[value]) return SOURCES[value];
   switch (type) {
     case 'Boolean':
       return value === 'true' ? 'Yes' : value === 'false' ? 'No' : value;
@@ -88,8 +92,8 @@ export interface CellView {
 }
 
 /** How one value is laid out in a list: the same words as formatCell, split for scanning down a column. */
-export const cellView = (value: string | null | undefined, type: ColumnType | undefined): CellView => {
-  const text = formatCell(value, type);
+export const cellView = (value: string | null | undefined, type: ColumnType | undefined, title?: string): CellView => {
+  const text = formatCell(value, type, title);
   if (text === '') return { text, quiet: true };
   if (type === 'Datetime') {
     const at = new Date(value ?? '');
@@ -119,18 +123,26 @@ export const buildSearch = (typed: string, attributes: readonly string[]): strin
 export interface PageSummary {
   from: number;
   to: number;
-  total: number;
+  /** Undefined when the service did not count the matches. */
+  total: number | undefined;
   hasPrevious: boolean;
   hasNext: boolean;
 }
 
-export const pageSummary = ({ offset, rows, filteredCount }: Pick<ListResponse, 'offset' | 'rows' | 'filteredCount'>): PageSummary => ({
-  from: rows.length === 0 ? 0 : offset + 1,
-  to: offset + rows.length,
-  total: filteredCount,
-  hasPrevious: offset > 0,
-  hasNext: offset + rows.length < filteredCount
-});
+/**
+ * Where this page sits in the whole list. When the service sends no count, a full page is taken to mean there
+ * may be more, and a short one to be the last.
+ */
+export const pageSummary = ({ offset, rows, filteredCount }: Pick<ListResponse, 'offset' | 'rows' | 'filteredCount'>, pageSize = rows.length): PageSummary => {
+  const counted = typeof filteredCount === 'number';
+  return {
+    from: rows.length === 0 ? 0 : offset + 1,
+    to: offset + rows.length,
+    total: counted ? filteredCount : rows.length === 0 && offset === 0 ? 0 : undefined,
+    hasPrevious: offset > 0,
+    hasNext: counted ? offset + rows.length < filteredCount : rows.length > 0 && rows.length >= pageSize
+  };
+};
 
 /** A moment as a person reads it: the day, and the time of day. Undefined when the value is not a date. */
 export const whenParts = (value: string | null | undefined): { day: string; time: string } | undefined => {
@@ -173,3 +185,12 @@ export const layoutWithSort = (response: Pick<ListResponse, 'columns' | 'layout'
   filterColumnWidth: response.filterColumnWidth,
   tagsOrder: response.tagsOrder
 });
+
+/**
+ * A note as staff wrote it, without what the system left in it: a line break stored as the two characters "/n",
+ * and the word "null" standing alone where a value was missing.
+ */
+export const tidyNote = (note: string | null | undefined): string => (note ?? '')
+  .replace(/\s*\/n\s*/g, '\n')
+  .split('\n').map(line => line.trim()).filter(line => line.toLowerCase() !== 'null')
+  .join('\n').trim();

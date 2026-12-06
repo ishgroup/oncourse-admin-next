@@ -1,3 +1,4 @@
+import { tidyNote } from '../lists/rules';
 import { useState } from 'react';
 import {
   getArticleProduct, getAssessment, getCertificate, getDiscount, getFaculty, getLead, getMembershipProduct, getPayslip, getPriorLearning, getSubmission,
@@ -189,7 +190,7 @@ export const LeadRecordPage = () => (
             </ul>
           )}
         </Section>
-        {value.studentNotes && <Section title="What they asked for"><p className="note">{value.studentNotes}</p></Section>}
+        {tidyNote(value.studentNotes) && <Section title="What they asked for"><p className="note">{tidyNote(value.studentNotes)}</p></Section>}
       </>
     )}
   </RecordFrame>
@@ -227,7 +228,7 @@ export const PriorLearningRecordPage = () => (
             </div>
           )}
         </Section>
-        {value.notes && <Section title="Notes"><p className="note">{value.notes}</p></Section>}
+        {tidyNote(value.notes) && <Section title="Notes"><p className="note">{tidyNote(value.notes)}</p></Section>}
       </>
     )}
   </RecordFrame>
@@ -272,8 +273,8 @@ const CertificateBody = ({ loaded }: { loaded: CertificateRecord }) => {
           : <p className="muted">This certificate has no verification page yet. One is made when it is printed.</p>}
       </Section>
       <RelatedList title="Other certificates for this student" entity="Certificate" search={`student.contact.id == ${value.studentContactId ?? 0} and id != ${value.id}`} empty="No other certificates." recordKey={`certificate-student/${value.id}`} known={[value.studentName]} peek={id => <CertificatePeek id={id} />} />
-      {value.publicNotes && <Section title="Printed on the certificate"><p className="note">{value.publicNotes}</p></Section>}
-      {value.privateNotes && <Section title="Staff notes"><p className="note">{value.privateNotes}</p></Section>}
+      {tidyNote(value.publicNotes) && <Section title="Printed on the certificate"><p className="note">{tidyNote(value.publicNotes)}</p></Section>}
+      {tidyNote(value.privateNotes) && <Section title="Staff notes"><p className="note">{tidyNote(value.privateNotes)}</p></Section>}
       <CertificateRevoke value={value} onRevoked={now => { setValue(now); setJustRevoked(true); }} />
     </>
   );
@@ -323,8 +324,8 @@ export const PayslipRecordPage = () => (
             </div>
           )}
         </Section>
-        {value.publicNotes && <Section title="Notes the tutor sees"><p className="note">{value.publicNotes}</p></Section>}
-        {value.privateNotes && <Section title="Staff notes"><p className="note">{value.privateNotes}</p></Section>}
+        {tidyNote(value.publicNotes) && <Section title="Notes the tutor sees"><p className="note">{tidyNote(value.publicNotes)}</p></Section>}
+        {tidyNote(value.privateNotes) && <Section title="Staff notes"><p className="note">{tidyNote(value.privateNotes)}</p></Section>}
       </>
     )}
   </RecordFrame>

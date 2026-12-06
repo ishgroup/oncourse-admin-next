@@ -41,7 +41,8 @@ export interface ListResponse {
   entity: string;
   pageSize: number;
   offset: number;
-  filteredCount: number;
+  /** How many records match. Some lists (the audit trail) are not counted by the service and send none. */
+  filteredCount: number | null;
   columns: ListColumn[];
   rows: ListRow[];
   /** The order the records came in: the person's saved order for this record type. */

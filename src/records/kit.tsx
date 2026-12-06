@@ -82,11 +82,11 @@ export const RelatedList = ({ title, entity, search, empty, linkAttribute, recor
   if (!list) return null;
   const said = known.filter((value): value is string => Boolean(value));
   return (
-    <Section title={title} count={part.status === 'ready' ? part.value.filteredCount : undefined}>
+    <Section title={title} count={part.status === 'ready' ? part.value.filteredCount ?? undefined : undefined}>
       {part.status === 'ready' && part.value.rows.length > 0
         ? <RollTable columns={part.value.columns} rows={part.value.rows} alreadySaid={said} peek={peek} recordHref={row => recordAddress(list, row)} inApp={list.recordHere} linkAttribute={linkAttribute} />
         : <PartNote part={part.status === 'ready' ? { status: 'ready', value: part.value.rows } : part} empty={empty} />}
-      {part.status === 'ready' && part.value.filteredCount > part.value.rows.length && (
+      {part.status === 'ready' && typeof part.value.filteredCount === 'number' && part.value.filteredCount > part.value.rows.length && (
         <p className="muted">Showing the first {part.value.rows.length} of {part.value.filteredCount}.</p>
       )}
     </Section>
