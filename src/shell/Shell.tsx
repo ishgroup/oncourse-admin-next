@@ -48,6 +48,7 @@ export const Shell = ({ children }: { children: ReactNode }) => {
         </button>
         <div className="nav-items" id="main-menu" data-open={menuOpen}>
         <NavLink className="nav-link" to="/" end>Today</NavLink>
+        <NavLink className="nav-link" to="/desk">Front desk</NavLink>
         <hr className="nav-rule" />
         {AREAS.map(area => (
           <Link

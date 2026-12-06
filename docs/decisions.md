@@ -505,3 +505,25 @@ changes are to the sample discount only and are listed in `docs/demo-sample-reco
 - After signing in on the existing page, the person lands in the existing client and must return to `/next/` themselves. A return address needs the existing sign-in page to support one.
 - Permissions for functions with no record type behind them (preferences, automation, security) are not yet checked.
 - Licence for this repository. The existing repository is AGPL-3.0; its client files carry an all-rights-reserved header.
+
+## 34. The front desk: the client's first save of an enrolment
+
+Built because measured use says it is the job. Over six weeks one community college keyed nine in ten of its
+enrolments at the counter, 13 to 15 on a working day; a second, website-led college still keyed five a day.
+(Counts only were taken, read-only, on the owner's word; no record was copied.)
+
+- A screen of its own at `/desk`, one column, larger type and targets, with its own entry in the menu. The
+  quote stays a quote.
+- It records a payment already taken at the desk, or leaves the invoice owing. It never takes a card: a card
+  processed by onCourse needs the gateway's form and a developer's review (checkout map, stage C). The payment
+  types offered are the college's own, in use, and not a card; the system's kinds are never offered.
+- The whole amount or nothing. Part payments, existing credit, vouchers and codes stay on the existing screen.
+- Nothing is sent until the person has read what will be created and emailed, and confirmed. The emails are
+  ticked by default, as the existing Checkout sends them, and can be unticked.
+- Three outcomes are kept apart: saved; refused, which says nothing was saved and why; and unknown, when no
+  answer came. Unknown does not offer Confirm again, because a second save could enrol and charge twice. It
+  sends the person to the record to look.
+- After a save, "Next person" clears the screen.
+
+Still to settle: whether card at the desk goes through onCourse at the colleges this is for (their records
+suggest it does); a reduced menu for someone whose role is only the desk; adding a new contact from here.

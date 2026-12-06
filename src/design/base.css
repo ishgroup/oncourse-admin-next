@@ -275,3 +275,35 @@ a { color: var(--primary-on-tint); }
   .tile, .nav-link, .band-tab, .button { transition: background-color .15s, filter .15s; }
 }
 .preview-note { margin: 0; padding: 6px 16px; background: #1f2440; color: #fff; font-size: 13px; text-align: center; }
+
+/* Front desk: one column, larger type, big targets. Read standing up, used with someone waiting. */
+.desk { max-width: 760px; font-size: 17px; }
+.desk-step { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; margin: 0 0 14px; }
+.desk-step h2 { display: flex; align-items: center; gap: 10px; font-size: 24px; margin: 0 0 12px; }
+.desk-number { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--area, var(--ink)); color: #fff; font-size: 18px; flex: none; }
+.desk .list-search input { min-height: 48px; font-size: 17px; }
+.desk .list-search .button, .desk .finder-results .button { min-height: 48px; padding: 0 18px; font-size: 16px; }
+.desk .quote-chosen li, .desk .finder-results li { padding: 12px 0; }
+.desk .tag { margin-left: 8px; font-size: 13px; padding: 2px 8px; border-radius: 999px; background: var(--ground); border: 1px solid var(--line); }
+.desk-lines li { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.desk-lines .quote-discount { margin: 6px 0 0; }
+.desk-total { display: flex; justify-content: space-between; align-items: baseline; margin: 14px 0 0; }
+.desk-total strong { font-family: var(--font-heading); font-size: 44px; line-height: 1; }
+.desk-pay { border: 0; padding: 0; margin: 0 0 12px; display: grid; gap: 8px; }
+.desk-choice { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 2px solid var(--line); border-radius: 8px; cursor: pointer; }
+.desk-choice:has(input:checked) { border-color: var(--area, var(--ink)); background: var(--ground); }
+.desk-choice input { width: 22px; height: 22px; margin: 2px 0 0; flex: none; }
+.desk-choice span { display: grid; gap: 2px; }
+.desk-emails { border: 0; padding: 0; margin: 14px 0; display: grid; gap: 8px; }
+.desk-emails legend { font-weight: 600; margin-bottom: 6px; padding: 0; }
+.desk-emails label { display: flex; gap: 10px; align-items: center; }
+.desk-emails input { width: 20px; height: 20px; }
+.desk-button { min-height: 56px; padding: 0 26px; font-size: 18px; }
+.desk-confirm { border: 2px solid var(--area, var(--ink)); border-radius: 8px; padding: 16px 18px; margin-top: 12px; }
+.desk-confirm h3 { margin: 0 0 8px; font-size: 20px; }
+.desk-confirm ul { margin: 0 0 14px; padding-left: 1.2rem; display: grid; gap: 6px; }
+.desk-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+.desk-done { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 24px; }
+.desk-done h2 { font-size: 34px; margin: 0 0 6px; }
+.desk-lead { font-size: 20px; margin: 0 0 16px; }
+.desk-foot { margin-top: 18px; font-size: 15px; }

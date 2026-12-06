@@ -30,6 +30,8 @@ export interface FakeServer {
   gets?: Record<string, unknown>;
   /** Record types this person may read but not change: a save is answered 403. */
   readOnly?: string[];
+  /** True when the checkout's save does not answer, so the outcome is unknown. */
+  saveFails?: boolean;
   /** Record types the service does not count: their list answers carry no total, as the audit trail's does. */
   uncounted?: string[];
   /** True when saving a layout is refused. */
@@ -53,7 +55,7 @@ const json = (body: unknown, status = 200) =>
  * Stands in for the onCourse server: in tests, and in the clickable preview. Returns the function to answer
  * requests with, and the list of calls made.
  */
-export const fakeAnswers = ({ session = 'in', user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false, readOnly = [], gets = {}, sessions = [], fees = {}, refusals = {}, getsStartingWith = {}, offers = {}, uncounted = [] }: FakeServer = {}) => {
+export const fakeAnswers = ({ session = 'in', user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false, readOnly = [], gets = {}, sessions = [], fees = {}, refusals = {}, getsStartingWith = {}, offers = {}, uncounted = [], saveFails = false }: FakeServer = {}) => {
   let accessAsked = 0;
   // Each person's saved layout per record type; the list comes back in its order, as on the real server.
   const layouts: Record<string, { sortings?: { attribute: string; ascending: boolean }[] }> = {};
@@ -148,6 +150,20 @@ export const fakeAnswers = ({ session = 'in', user, denied = [], records = {}, f
       return json((offers[classId] ?? []).map(offer => ({ discount: { id: offer.id, name: offer.name }, forecast: null, discountOverride: null })));
     }
     // Pricing a cart: the checkout's dry run. `refusals` are sentences keyed by class id; a refused class refuses the cart.
+    // Saving a cart, as the checkout's service for payments that are not a card does. It checks the cart the
+    // same way pricing does, and refuses a card type. A test reads what was sent from the calls.
+    if (url === '/a/v1/checkout/submitPayment' && method === 'POST') {
+      const sent = (body ?? {}) as { paymentMethodId?: number | null; payNow?: number; contactNodes?: { contactId: number; enrolments: { classId: number }[] }[] };
+      if (readOnly.includes('Enrolment')) return json({ errorMessage: 'Sorry, you have no permissions to make checkout. Please contact your administrator' }, 403);
+      if (saveFails) return json({ message: 'unavailable' }, 503);
+      const refused = [...new Set((sent.contactNodes ?? []).flatMap(node => node.enrolments.map(enrolment => refusals[String(enrolment.classId)])).filter(Boolean))];
+      if (refused.length > 0) return json(refused.map(error => ({ nodeId: null, itemId: null, propertyName: null, error })), 400);
+      const types = (gets['/preference/payment/type'] ?? []) as { id: number | null; type: string | null }[];
+      const kind = types.find(type => type.id === sent.paymentMethodId)?.type;
+      if (kind === 'Credit card') return json([{ error: 'This endpoint cannot be used for selected payment type. See submitCCPayment, submitPayment' }], 400);
+      const total = (sent.contactNodes ?? []).flatMap(node => node.enrolments).reduce((sum, enrolment) => sum + (fees[String(enrolment.classId)] ?? 110), 0);
+      return json({ paymentId: sent.paymentMethodId ? 9001 : null, invoice: { id: 501, invoiceNumber: 501, amountOwing: sent.paymentMethodId ? 0 : total } });
+    }
     if (url === '/a/v1/checkout/updateModel' && method === 'POST') {
       const sent = (body ?? {}) as { contactNodes?: { contactId: number; enrolments: { classId: number; appliedDiscountId?: number | null }[] }[] };
       const wanted = (sent.contactNodes ?? []).flatMap(node => node.enrolments.map(enrolment => ({ contactId: node.contactId, classId: enrolment.classId, discountId: enrolment.appliedDiscountId ?? null })));

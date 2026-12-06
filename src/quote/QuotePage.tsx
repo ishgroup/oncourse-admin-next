@@ -7,11 +7,11 @@ import { areaByKey } from '../registry';
 import { Band } from '../shell/Band';
 import { classById, discountOffers, findClasses, findPeople, lineKey, personById, priceQuote, type DiscountOffer, type Quote, type QuoteClass, type QuotePerson } from './api';
 
-type Found<T> = { status: 'idle' } | { status: 'searching' } | { status: 'done'; items: T[] } | { status: 'failed' };
-type Priced = { status: 'empty' } | { status: 'pricing' } | { status: 'priced'; quote: Quote } | { status: 'refused'; reasons: string[] } | { status: 'failed' };
+export type Found<T> = { status: 'idle' } | { status: 'searching' } | { status: 'done'; items: T[] } | { status: 'failed' };
+export type Priced = { status: 'empty' } | { status: 'pricing' } | { status: 'priced'; quote: Quote } | { status: 'refused'; reasons: string[] } | { status: 'failed' };
 
 /** One search box and its results. Each result is added with its own button; nothing is added by typing. */
-const Finder = <T extends { id: number }>({ label, hint, find, has, onAdd, row }: { label: string; hint: string; find: (typed: string) => Promise<T[]>; has: (item: T) => boolean; onAdd: (item: T) => void; row: (item: T) => ReactNode }) => {
+export const Finder = <T extends { id: number }>({ label, hint, find, has, onAdd, row }: { label: string; hint: string; find: (typed: string) => Promise<T[]>; has: (item: T) => boolean; onAdd: (item: T) => void; row: (item: T) => ReactNode }) => {
   const [typed, setTyped] = useState('');
   const [found, setFound] = useState<Found<T>>({ status: 'idle' });
   const field = useId();
@@ -46,7 +46,7 @@ const Finder = <T extends { id: number }>({ label, hint, find, has, onAdd, row }
 };
 
 /** The discounts on offer for one line. Nothing is shown when there are none to choose from. */
-const DiscountChoice = ({ label, offers, value, onChange }: { label: string; offers: DiscountOffer[]; value: number | null; onChange: (choice: number | null) => void }) => {
+export const DiscountChoice = ({ label, offers, value, onChange }: { label: string; offers: DiscountOffer[]; value: number | null; onChange: (choice: number | null) => void }) => {
   if (offers.length === 0) return null;
   return (
     <select className="quote-discount" aria-label={label} value={value === null ? '' : String(value)} onChange={event => onChange(event.target.value === '' ? null : Number(event.target.value))}>
@@ -56,17 +56,16 @@ const DiscountChoice = ({ label, offers, value, onChange }: { label: string; off
   );
 };
 
-const reasonsFrom = (error: unknown): Priced => {
+export const reasonsFrom = (error: unknown): Priced => {
   if (error instanceof ApiError && error.failure === 'rejected' && error.detail) return { status: 'refused', reasons: error.detail.split(' ; ').map(reason => reason.trim()).filter(Boolean) };
   return { status: 'failed' };
 };
 
 /**
- * Prices an enrolment without making it: who, which classes, and what the server would charge. It uses the
- * checkout's own check-and-price step, which saves nothing. There is no way to enrol from this screen.
+ * The cart behind both the quote and the front desk: who, which classes, the discounts the server offers on each
+ * line, and the price as the server would charge it. Everything here only reads.
  */
-export const QuotePage = () => {
-  const area = areaByKey('enrolments');
+export const useCart = () => {
   const [params] = useSearchParams();
   const [people, setPeople] = useState<QuotePerson[]>([]);
   const [classes, setClasses] = useState<QuoteClass[]>([]);
@@ -121,6 +120,17 @@ export const QuotePage = () => {
     return () => controller.abort();
   }, [peopleKey, classKey, appliedKey]);
 
+  const reset = () => { setPeople([]); setClasses([]); setPicked({}); };
+  return { people, setPeople, classes, setClasses, priced, ready, applied, setPicked, reset };
+};
+
+/**
+ * Prices an enrolment without making it: who, which classes, and what the server would charge. It uses the
+ * checkout's own check-and-price step, which saves nothing. There is no way to enrol from this screen.
+ */
+export const QuotePage = () => {
+  const area = areaByKey('enrolments');
+  const { people, setPeople, classes, setClasses, priced, ready, applied, setPicked } = useCart();
   if (!area) return null;
   const nameOf = (id: number) => people.find(person => person.id === id)?.name ?? 'Student';
   const classOf = (id: number) => classes.find(item => item.id === id);

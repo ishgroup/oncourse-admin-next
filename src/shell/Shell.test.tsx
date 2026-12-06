@@ -14,11 +14,11 @@ afterEach(() => vi.unstubAllGlobals());
 const renderAt = (path: string) => render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
 
 describe('shell', () => {
-  it('shows Today, the nine areas and All areas in the navigation', async () => {
+  it('shows Today, the front desk, the nine areas and All areas in the navigation', async () => {
     renderAt('/');
     const nav = await screen.findByRole('navigation', { name: 'Main' });
     const titles = [...nav.querySelectorAll('a')].map(link => link.textContent);
-    expect(titles).toEqual(['Today', ...AREAS.map(area => area.title), 'All areas', 'Existing onCourse']);
+    expect(titles).toEqual(['Today', 'Front desk', ...AREAS.map(area => area.title), 'All areas', 'Existing onCourse']);
     expect(AREAS).toHaveLength(9);
   });
 

@@ -60,6 +60,15 @@ client's first change to enrolments and the ledger.
 - The screen states what will be created and what will be sent before anything is sent.
 - Peter walks each step before it is merged.
 
+**Built 6 December 2026 as the front desk (`/desk`).** One column for the counter: who, which class, the price,
+how they paid. It records a payment already taken (any of the college's own payment types that is in use and
+is not a card) or leaves the invoice owing, always for the whole amount. The save is `submitPayment` with the
+same cart that was priced. Nothing is sent until the person has read a plain list of what will be created and
+emailed and pressed Confirm. A refusal says nothing was saved; an answer that never arrives says the outcome is
+unknown and sends the person to the record to check, not to Confirm again. Proved on the Gippsland demo with one
+cash enrolment. Not on it yet: card through onCourse, part payment, applying existing credit, adding a new
+contact, vouchers and promotional codes.
+
 ### Stage C: card payments. Needs a developer.
 
 Opens the gateway's card form and completes the checkout when the gateway authorises it. The client still never
