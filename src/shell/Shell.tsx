@@ -15,7 +15,9 @@ export const Shell = ({ children }: { children: ReactNode }) => {
   const [paletteOpen, setPaletteOpen] = useState(false);
   // On a phone the menu folds away so the page comes first. On a wide screen it is always open.
   const [menuOpen, setMenuOpen] = useState(false);
-  const { state, canOpen, canEnrol, deskFirst } = useSession();
+  const { state, canOpen, canEnrol, deskFirst, leave } = useSession();
+  const [leaving, setLeaving] = useState<'no' | 'going' | 'failed'>('no');
+  const signOutNow = () => { setLeaving('going'); void leave().then(left => setLeaving(left ? 'no' : 'failed')); };
   const { pathname } = useLocation();
   // The area you are in, whether on its own page or on one of its lists.
   const [, section, key] = pathname.split('/');
@@ -85,6 +87,8 @@ export const Shell = ({ children }: { children: ReactNode }) => {
         <NavLink className="nav-link" to="/areas">All areas</NavLink>
         <a className="nav-link" href="/">Existing onCourse</a>
         {userName && <p className="signed-in-as">Signed in as <strong>{userName}</strong></p>}
+        <button type="button" className="nav-link sign-out" disabled={leaving === 'going'} onClick={signOutNow}>{leaving === 'going' ? 'Signing out' : 'Sign out'}</button>
+        {leaving === 'failed' && <p className="signed-in-as" role="alert">You are still signed in: onCourse could not be reached. Try again.</p>}
         </div>
       </nav>
       <main className="main">{children}</main>

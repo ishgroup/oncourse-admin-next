@@ -594,3 +594,25 @@ The cost: one request per class in view for its places, and one per class with a
 six at a time, after the timetable is on screen. Filters by site, room and tutor, a date jump and a week grid
 are not built; they should be designed against a busy college's volumes.
 
+## 39. The new client has its own sign-in, for the everyday path only
+
+A signed-out person now sees a sign-in page in this client, in place of a link to the existing one. It posts to
+the existing sign-in service; nothing on the server changes.
+
+- Handled here: email and password, the six-digit code from an authenticator app, taking over from another
+  session, accepting the licence agreement, and carrying on without two-step sign-in when it is only offered.
+- Handed to the existing sign-in page, with the reason: a forced, expired or weak password, and two-step
+  sign-in that must be set up. Single sign-on (Okta) also stays there. This client never sends a new password
+  or a two-step secret.
+- The password goes to the sign-in service and nowhere else. It is held in memory only while a sign-in is under
+  way; it is cleared on success, on refusal and on hand-off; it is never put in storage, an address or a log.
+  A test holds this.
+- Only an explicit success from the server counts as signed in. Any answer that is not understood is shown as
+  "could not be reached".
+- Nothing is done on the person's behalf: another session is signed out, the licence accepted, and two-step
+  sign-in skipped only when they choose it.
+- The menu has Sign out, which ends the session on the server.
+
+Before a college uses this: a developer should read `src/session/signIn.ts` and `SignInPage.tsx`. It has been
+built against tests of the service's documented answers, not yet against a live sign-in.
+

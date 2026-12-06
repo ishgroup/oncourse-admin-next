@@ -268,6 +268,16 @@ a { color: var(--primary-on-tint); }
 .gate { min-height: 100%; display: grid; place-items: center; padding: 24px; }
 .gate-card { width: min(440px, 100%); display: grid; gap: 12px; padding: 24px; }
 .gate-card h1 { font-size: 32px; }
+/* The new client's own sign-in. One column, large targets, nothing but the task. */
+.sign-in { gap: 14px; }
+.sign-in h1:focus { outline: none; }
+.sign-in-form { display: grid; gap: 14px; }
+.sign-in-button { min-height: 48px; font-size: 17px; }
+.sign-in-code { font-size: 24px; letter-spacing: .3em; font-variant-numeric: tabular-nums; max-width: 12ch; }
+.sign-in-check { display: flex; gap: 10px; align-items: flex-start; }
+.sign-in-check input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
+.sign-in-foot { margin: 0; font-size: 14px; }
+.sign-out { border: 0; background: none; width: 100%; text-align: left; font: inherit; cursor: pointer; }
 
 @media (max-width: 760px) {
   .shell { grid-template-columns: minmax(0, 1fr); }
