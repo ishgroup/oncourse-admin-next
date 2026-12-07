@@ -88,6 +88,7 @@ const ContactBody = ({ value, id }: { value: ContactRecord; id: string }) => {
       </div>
       {value.student && <RelatedList title="Enrolments" entity="Enrolment" search={`student.contact.id == ${value.id}`} empty="No enrolments." linkAttribute="courseClass.course.name" recordKey={id} known={[contactName(value)]} />}
       <RelatedList title="Invoices" entity="AbstractInvoice" search={`contact.id == ${value.id}`} empty="No invoices." linkAttribute="invoiceNumber" recordKey={id} known={[contactName(value)]} />
+      <RelatedList title="Messages" entity="Message" search={`contact.id == ${value.id}`} empty="No messages have been sent to this person." linkAttribute="emailSubject" recordKey={id} known={[contactName(value)]} />
       <Notes entity="Contact" id={value.id} />
     </>
   );

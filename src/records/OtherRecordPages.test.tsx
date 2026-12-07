@@ -30,7 +30,8 @@ const server = () => fakeServer({
     Enrolment: list('Course', 'courseClass.course.name', [['31', 'Barista Basics']]),
     AbstractInvoice: list('Invoice number', 'invoiceNumber', [['3', '104']]),
     CourseClass: list('Code', 'uniqueCode', [['200', 'BAR-3'], ['201', 'BAR-4']]),
-    Outcome: list('Unit', 'module.title', [])
+    Outcome: list('Unit', 'module.title', []),
+    Message: { columns: [{ title: 'Subject', attribute: 'emailSubject', visible: true }, { title: 'To', attribute: 'contact.fullName', visible: true }], rows: [{ id: '5', values: ['Your class starts soon', 'Sam Lee'], refs: { 'contact.id': '7' } }, { id: '6', values: ['Invoice reminder', 'Kim Tran'], refs: { 'contact.id': '8' } }] }
   }
 });
 const open = (path: string) => render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
@@ -52,6 +53,16 @@ describe('record pages', () => {
     expect((await within(enrolments).findByRole('link', { name: 'Barista Basics' })).getAttribute('href')).toBe('/list/enrolments/31');
     const asked = calls.filter(call => call.url.includes('/a/v1/list?')).map(call => (call.body as { search?: string }).search);
     expect(asked).toEqual(expect.arrayContaining(['student.contact.id == 7', 'contact.id == 7']));
+  });
+
+  it('show the messages sent to a contact, each opening its message', async () => {
+    server();
+    open('/list/contacts/7');
+    const messages = await screen.findByRole('region', { name: 'Messages' });
+    expect((await within(messages).findByRole('link', { name: 'Your class starts soon' })).getAttribute('href')).toBe('/list/messages/5');
+    expect(within(messages).queryByText('Invoice reminder')).toBeNull();
+    // The recipient is the person whose page this is, so their name is not repeated in every row.
+    expect(within(messages).queryByText('Sam Lee')).toBeNull();
   });
 
   it('never show a tax file number or equity details, though the service sends them', async () => {
