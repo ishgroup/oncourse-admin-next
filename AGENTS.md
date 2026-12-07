@@ -18,7 +18,7 @@ A new admin client that:
 
 ## Before building anything: test the request against the aim
 
-Every request, whoever makes it (the owner, a colleague, a college, or an idea of your own), is tested first. Answer these in a few lines before writing code:
+Only what serves the aim is built. Every request, whoever makes it (the owner, a colleague, a college, or an idea of your own), is tested first. Answer these in a few lines before writing code:
 
 | Question | It fails when |
 |---|---|
