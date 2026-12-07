@@ -1,11 +1,11 @@
-import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import { checkAccess } from '../api/access';
 import { API_ROOT } from '../api/http';
 import { RecordLink } from '../records/kit';
 import { areaByKey } from '../registry';
 import { Band } from '../shell/Band';
 import { findSource, MOST, plan, type Planned } from './api';
-import { dateOnly, moved, weekShift, type Finding, type SourceClass } from './rules';
+import { dateOnly, firstToStart, moved, shiftToWeek, type Finding, type SourceClass } from './rules';
 import { FillStrip } from '../records/FillStrip';
 
 const day = new Intl.DateTimeFormat('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
@@ -41,7 +41,6 @@ export const RolloverPage = () => {
     return () => controller.abort();
   }, []);
 
-  const days = useMemo(() => from && newFirst ? weekShift(dateOnly(from), dateOnly(newFirst)) : undefined, [from, newFirst]);
   if (!area) return null;
   const band = <Band area={area} title="Roll classes into a new period" />;
   if (allowed === undefined) return <>{band}<div className="page"><p className="muted" role="status">Checking your role.</p></div></>;
@@ -49,6 +48,10 @@ export const RolloverPage = () => {
 
   const classes = found.at === 'found' ? found.classes : [];
   const picked = classes.filter(item => chosen.has(item.id));
+  // Everything moves by the same whole number of weeks: the gap that puts the first chosen class into the chosen week.
+  const leader = firstToStart(picked);
+  const leaderStart = leader?.starts ? new Date(leader.starts) : undefined;
+  const days = leaderStart && newFirst ? shiftToWeek(leaderStart, dateOnly(newFirst)) : undefined;
   const stale = () => setPreview({ at: 'idle' });
 
   const find = (event: FormEvent) => {
@@ -120,15 +123,20 @@ export const RolloverPage = () => {
         </section>
 
         <section className="card desk-step" aria-labelledby={`${ids}-two`}>
-          <h2 id={`${ids}-two`}><span className="desk-number">2</span> When the new period starts</h2>
+          <h2 id={`${ids}-two`}><span className="desk-number">2</span> When the group starts</h2>
           <div className="rollover-form">
-            <div className="user-field"><label htmlFor={`${ids}-new`}>First day of the new period</label><input id={`${ids}-new`} type="date" value={newFirst} onChange={event => { setNewFirst(event.target.value); stale(); }} /></div>
+            <div className="user-field">
+              <label htmlFor={`${ids}-new`}>Week the first class starts</label>
+              <input id={`${ids}-new`} type="date" value={newFirst} aria-describedby={`${ids}-new-hint`} onChange={event => { setNewFirst(event.target.value); stale(); }} />
+              <p className="muted" id={`${ids}-new-hint`}>Any day in that week. The other classes keep their weekdays and their spacing from it.</p>
+            </div>
           </div>
-          {days !== undefined && (
-            days === 0 ? <p className="user-problem">The new period starts in the same week as the old one, so nothing would move.</p>
-              : <p>Every class moves <strong>{Math.abs(days) / 7} weeks {days > 0 ? 'later' : 'earlier'}</strong> and keeps its weekday. A class that started on {short.format(dateOnly(from))} would start on {day.format(moved(dateOnly(from), days))}.</p>
+          {!leader && <p className="muted">Choose the classes to roll over in step 1 first.</p>}
+          {leader && leaderStart && days === undefined && <p className="muted">The first of the chosen classes is {leader.name} {leader.code}, which started on {day.format(leaderStart)}. Choose the week it should start in.</p>}
+          {leader && leaderStart && days !== undefined && (
+            days === 0 ? <p className="user-problem">That is the week {leader.name} {leader.code} already started in, so nothing would move.</p>
+              : <p>{leader.name} {leader.code}, the first of the chosen classes, would start on <strong>{day.format(moved(leaderStart, days))}</strong> (it started on {short.format(leaderStart)}). Every chosen class moves the same <strong>{Math.abs(days) / 7} weeks {days > 0 ? 'later' : 'earlier'}</strong> and keeps its weekday.</p>
           )}
-          {days === undefined && <p className="muted">Give the first day of the old period in step 1 and the first day of the new one here.</p>}
         </section>
 
         <section className="card desk-step" aria-labelledby={`${ids}-three`}>

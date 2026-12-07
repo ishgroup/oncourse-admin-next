@@ -9,11 +9,20 @@ const midnight = (date: Date) => new Date(date.getFullYear(), date.getMonth(), d
 export const dateOnly = (text: string): Date => { const [year, month, day] = text.slice(0, 10).split('-').map(Number); return new Date(year ?? 0, (month ?? 1) - 1, day ?? 1); };
 export const isoDay = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
+/** The Monday of the week a day falls in. */
+export const weekOf = (date: Date): Date => { const day = midnight(date); return moved(day, -((day.getDay() + 6) % 7)); };
+
 /**
- * How far everything moves: the gap between the first day of the old period and the first day of the new one,
- * to the nearest whole week. Whole weeks keep every class on its own weekday and in its own place in the term.
+ * How far everything moves, in days: enough to put the first chosen class into the week chosen for it.
+ * Always whole weeks, so every class keeps its weekday, and the classes keep their spacing from one another.
+ * Any day of the chosen week gives the same answer.
  */
-export const weekShift = (oldFirst: Date, newFirst: Date): number => Math.round((midnight(newFirst).getTime() - midnight(oldFirst).getTime()) / DAY / 7) * 7;
+export const shiftToWeek = (firstClass: Date, chosenWeek: Date): number =>
+  Math.round((weekOf(chosenWeek).getTime() - weekOf(firstClass).getTime()) / DAY / 7) * 7;
+
+/** The chosen class that starts first, which the chosen week is measured from. Classes with no start are skipped. */
+export const firstToStart = <T extends Pick<SourceClass, 'starts'>>(classes: readonly T[]): T | undefined =>
+  classes.filter(item => item.starts).sort((a, b) => (a.starts ?? '').localeCompare(b.starts ?? ''))[0];
 
 /** Moves a moment by whole days and keeps its clock time, whatever daylight saving does in between. */
 export const moved = (when: Date, days: number): Date => new Date(when.getFullYear(), when.getMonth(), when.getDate() + days, when.getHours(), when.getMinutes());

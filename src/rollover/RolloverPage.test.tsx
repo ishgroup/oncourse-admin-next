@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { fakeServer } from '../test-server';
-import { closures, dateOnly, findings, moved, sourceSearch, weekShift, type Slot } from './rules';
+import { closures, dateOnly, findings, firstToStart, moved, shiftToWeek, sourceSearch, type Slot } from './rules';
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -42,17 +42,33 @@ describe('rolling classes into a new period', () => {
     expect(screen.getByText(/of 3 chosen/).textContent).toContain('2 of 3 chosen');
   });
 
-  it('moves everything by whole weeks so each class keeps its weekday', async () => {
+  it('starts the first chosen class in the week chosen, and moves the rest by the same whole weeks', async () => {
     open();
     await choose();
-    await userEvent.type(screen.getByLabelText('First day of the new period'), '2027-02-01');
-    expect(screen.getByText(/Every class moves/).textContent).toContain('52 weeks later');
+    // Barista BAR-3 is the first chosen class: Tue 3 Feb 2026. Any day of the week of 1 Feb 2027 puts it on Tue 2 Feb 2027.
+    await userEvent.type(screen.getByLabelText('Week the first class starts'), '2027-02-04');
+    const said = screen.getByText(/the first of the chosen classes/).textContent ?? '';
+    expect(said).toContain('Barista Basics BAR-3');
+    expect(said).toContain('Tue, 2 Feb 2027');
+    expect(said).toContain('52 weeks later');
+  });
+
+  it('measures from whichever chosen class starts first, not from the period searched', async () => {
+    open();
+    await choose();
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Roll over Barista Basics BAR-3' }));
+    // Now First Aid FA-1 (Wed 4 Feb 2026) leads. The week of Mon 8 Mar 2027 puts it on Wed 10 Mar 2027.
+    await userEvent.type(screen.getByLabelText('Week the first class starts'), '2027-03-08');
+    const said = screen.getByText(/the first of the chosen classes/).textContent ?? '';
+    expect(said).toContain('First Aid FA-1');
+    expect(said).toContain('Wed, 10 Mar 2027');
+    expect(said).toContain('57 weeks later');
   });
 
   it('shows where each class would land and what would need fixing, and creates nothing', async () => {
     const calls = open();
     await choose();
-    await userEvent.type(screen.getByLabelText('First day of the new period'), '2027-02-01');
+    await userEvent.type(screen.getByLabelText('Week the first class starts'), '2027-02-01');
     await userEvent.click(screen.getByRole('button', { name: 'Preview 2 classes' }));
     const summary = await screen.findByText(/sessions\./);
     expect(summary.textContent).toContain('2 classes, 3 sessions. 1 class needs a look: 1 sessions while the college is closed, 1 room clashes, 0 tutor clashes.');
@@ -72,10 +88,17 @@ describe('rolling classes into a new period', () => {
 });
 
 describe('rollover rules', () => {
-  it('shifts by the nearest whole number of weeks', () => {
-    expect(weekShift(dateOnly('2026-02-02'), dateOnly('2027-02-01'))).toBe(364);
-    expect(weekShift(dateOnly('2026-02-02'), dateOnly('2027-02-03'))).toBe(364);
-    expect(weekShift(dateOnly('2026-02-02'), dateOnly('2026-04-20'))).toBe(77);
+  it('shifts by whole weeks into the chosen week, whichever day of it is chosen', () => {
+    const tuesday = new Date(2026, 1, 3, 18);
+    expect(shiftToWeek(tuesday, dateOnly('2027-02-01'))).toBe(364);
+    expect(shiftToWeek(tuesday, dateOnly('2027-02-07'))).toBe(364);
+    expect(shiftToWeek(tuesday, dateOnly('2026-04-22'))).toBe(77);
+    expect(shiftToWeek(tuesday, dateOnly('2026-02-05'))).toBe(0);
+    expect(moved(tuesday, shiftToWeek(tuesday, dateOnly('2027-02-07'))).getDay()).toBe(2);
+  });
+  it('measures from the chosen class that starts first', () => {
+    expect(firstToStart([{ starts: '2026-03-01T00:00:00Z' }, { starts: null }, { starts: '2026-02-04T00:00:00Z' }])?.starts).toBe('2026-02-04T00:00:00Z');
+    expect(firstToStart([])).toBeUndefined();
   });
   it('keeps the clock time across daylight saving', () => {
     const before = new Date(2026, 2, 31, 18, 30);
