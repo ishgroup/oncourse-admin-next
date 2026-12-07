@@ -267,7 +267,11 @@ const transactionList: FakeList = {
 };
 const BANKED = PAYMENTS.filter(({ id }) => id % 2 === 0).slice(0, 8);
 const bankingList: FakeList = { columns: [text('Settled', 'settlementDate', { type: 'Date' }), text('Site', 'adminSite.name'), text('Reconciled', 'reconciledStatus', { sortable: false }), text('Total', 'total', { type: 'Money', sortable: false })], rows: [{ id: '1', values: ['2026-12-01', SITE.name, 'Partially', String(BANKED.reduce((sum, { row }) => sum + row.item.course.fee, 0))] }] };
-const messageList: FakeList = { columns: [text('Subject', 'emailSubject'), text('To', 'contact.fullName'), text('Created', 'createdOn', { type: 'Datetime' })], rows: PEOPLE.slice(0, 6).map((person, index) => ({ id: String(index + 1), values: ['Your class starts soon', person.name, at('2026-12-01', 9, index)] })) };
+const messageList: FakeList = { columns: [text('Subject', 'emailSubject'), text('To', 'contact.fullName'), text('Created', 'createdOn', { type: 'Datetime' })], rows: [
+  ...PEOPLE.slice(0, 6).map((person, index) => ({ id: String(index + 1), values: ['Your class starts soon', person.name, at('2026-12-01', 9, index)], refs: { 'contact.id': String(person.id) } })),
+  ...PEOPLE.slice(0, 3).map((person, index) => ({ id: String(index + 20), values: ['Your enrolment is confirmed', person.name, at('2026-11-12', 14, index)], refs: { 'contact.id': String(person.id) } })),
+  ...PEOPLE.slice(0, 2).map((person, index) => ({ id: String(index + 30), values: ['Invoice reminder', person.name, at('2026-11-26', 10, index)], refs: { 'contact.id': String(person.id) } }))
+] };
 const SALES = [PEOPLE[0]!, PEOPLE[4]!, PEOPLE[7]!];
 Object.assign(records, {
   Outcome: outcomeList, Account: accountList, AccountTransaction: transactionList, Banking: bankingList, Message: messageList,
