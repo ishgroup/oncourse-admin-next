@@ -94,7 +94,8 @@ export const Shell = ({ children }: { children: ReactNode }) => {
         {leaving === 'failed' && <p className="signed-in-as" role="alert">You are still signed in: onCourse could not be reached. Try again.</p>}
         </div>
       </nav>
-      <main className="main">{!deskFirst && <ViewBar />}{children}</main>
+      {/* On Today the background takes the colour of the chosen view, so the page and its pill read as one. */}
+      <main className="main" data-colour={!deskFirst && pathname === '/' && view.colour ? view.colour : undefined}>{!deskFirst && <ViewBar />}{children}</main>
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </div>
   );
