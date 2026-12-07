@@ -647,3 +647,54 @@ beside a session on Today and the timetable, and from each session on a class pa
   always stated, and a refusal and a lost answer are told apart, as elsewhere.
 - Marking the rest of a class as here touches only lines that are still unmarked.
 
+## 42. Notes on a person
+
+A contact's page shows the notes staff have written, newest first, and a box to add one.
+
+- Adding saves through the existing note service. That service can answer "done" when it has failed and only
+  logged the fault, so its answer is not trusted: the notes are read again and the new one looked for. If it
+  is not there, the page says so and keeps the text.
+- Changing or deleting a note needs a special right and stays on the existing screen.
+- The component takes any record type the note service accepts. It is on contacts first because that is
+  where the two colleges' staff write them.
+
+## 43. Adding a person
+
+A person who is not in onCourse yet can be added at `/people/new`, reached from the People area and from the
+front desk when the person is not found.
+
+- Only a name is required. Email, mobile, date of birth and address are taken if given.
+- Before anything is saved it looks for people with the same email, or the same first and last name, and shows
+  them. The person is added only once the user has read that and said none of them is the same. At the
+  web-heavy college, staff merged about two hundred duplicates in six weeks; it is cheaper to avoid one.
+  If the look-up itself fails, the page says the check was not made and still lets the person be added.
+- What is sent is the existing client's own starting record for a new contact and, when ticked, a new
+  student: every equity and funding field at "not stated". Nothing is stated about the person that was not typed.
+- After adding, the page offers their record and, for a student, the front desk with them already chosen.
+- Changing an existing person's details is not built yet. That save replaces the whole record (tags, documents,
+  concessions, the unique student identifier and more), so it must send every field back untouched. It waits
+  on one check against the demo: read a record, save it unchanged, read it again and compare.
+
+## 44. Rolling classes into a new period: the preview half
+
+onCourse can already duplicate classes: any number at once, shifted by a number of days, with tutors, rooms,
+fees, discounts and the rest optionally copied. A college still re-keys its year by hand, which points at the
+work around the copy and not the copy itself: one shift for a whole selection, no awareness of holidays, no
+check for clashes, and nothing that treats a term's classes as one piece of work.
+
+`/rollover`, under Programs, is the reading half of an answer. It creates nothing.
+
+- Choose the period the classes ran in. Each class is shown with how it went; cancelled ones start unticked.
+- Give the first day of the new period. Everything moves by the nearest whole number of weeks, so each class
+  keeps its weekday and its place in the term.
+- The preview reads each chosen class's sessions, the holidays (repeating ones written out) and the timetable
+  at the new dates, and lists what would need fixing: a session while the college is closed, a room already
+  in use, a tutor already teaching, whether by an existing class or another in the same run.
+- If the holidays or the timetable cannot be read, the page says which check was not made.
+- It is shown only to a role that may duplicate classes.
+
+Not built: creating the classes from the preview. That would call the existing duplicate service once per
+run. Moving a session off a holiday, or raising a fee per class, needs the class timetable save, which this
+client does not have yet. What a college actually needs here should be confirmed with one before the save
+half is built.
+

@@ -413,3 +413,26 @@ a { color: var(--primary-on-tint); }
 .roll-link { margin-left: 6px; font-weight: 600; white-space: nowrap; }
 .banner-done { background: var(--success-tint); border-color: var(--success-tint); color: var(--success-text); }
 @media (max-width: 640px) { .roll-lines fieldset { grid-template-columns: minmax(0, 1fr); } }
+
+/* Notes on a record: a box to add one, then what has been written, newest first. */
+.note-form { display: grid; gap: 6px; max-width: 640px; margin-bottom: 16px; }
+.note-form label { font-weight: 600; }
+.note-form textarea { padding: 10px 12px; border: 1px solid var(--control-border); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); font: inherit; resize: vertical; min-height: 84px; }
+.note-form .form-actions { margin: 4px 0 0; }
+.note-list { list-style: none; margin: 0; padding: 0; }
+.note-list li { padding: 12px 0; border-top: 1px solid var(--line-soft); }
+.note-text { margin: 0 0 4px; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 75ch; }
+.note-by { margin: 0; font-size: 14px; }
+
+.add-person .card { max-width: 720px; }
+
+/* Rolling classes into a new period: three steps down the page, each a card. */
+.rollover { gap: 20px; }
+.rollover-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 18px; margin-bottom: 10px; }
+.rollover-form .user-field { min-width: 200px; }
+.rollover-form .button { min-height: 44px; }
+.rollover-count, .rollover-summary { margin: 8px 0; }
+.rollover-summary { font-size: 18px; max-width: 80ch; }
+.rollover-table input[type='checkbox'] { width: 20px; height: 20px; }
+.rollover .roll { max-height: 520px; overflow: auto; }
+.rollover-findings { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }

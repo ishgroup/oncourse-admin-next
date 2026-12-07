@@ -9,9 +9,9 @@ can be done in this client. "Read" means it can be seen here and is changed in t
 | 2 | Price an enrolment | Here | |
 | 3 | Mark a roll | Here | Decision 41. Part attendance stays on the existing screen. |
 | 4 | Find a person and see their record | Here | |
-| 5 | Add a new person | Not built | Next. |
-| 6 | Change a person's details | Not built | Next. The save sends the whole record back, so it must pass every field through untouched. |
-| 7 | Write a note on a person | Not built | Common at the web-heavy college. |
+| 5 | Add a new person | Here | Decision 43. Checks for an existing record first. |
+| 6 | Change a person's details | Not built | Next. The save replaces the whole record, so it waits on a read, save unchanged, read again check on the demo. |
+| 7 | Write a note on a person | Here | Decision 42. Changing or deleting a note stays on the existing screen. |
 | 8 | Record a payment against an existing invoice | Not built | |
 | 9 | Apply a credit, cancel or transfer an enrolment, refund | Not built | Money moves. A developer should review each. |
 | 10 | Set an outcome result | Here | One at a time. In bulk is not built. |
@@ -20,6 +20,7 @@ can be done in this client. "Read" means it can be seen here and is changed in t
 | 13 | Send a message | Read | |
 | 14 | Merge duplicate contacts | Not built | |
 | 15 | Build a class: sessions, tutors, costs | Read | Seasonal, and the largest single piece. |
+| 15a | Roll a period's classes into the next | Preview only | Decision 44. Shows where every session would land and what would need fixing. Creates nothing yet. |
 | 16 | Add a user | Here | Other security settings stay on the existing screen. |
 | 17 | Deposit banking; finalise a period; payment plans in batch | Existing screens | Accounting operations. Not to be rebuilt without a developer. |
 | 18 | AVETMISS export; VET reporting | Existing screens | Compliance output must match exactly. Not to be rebuilt without a developer. |

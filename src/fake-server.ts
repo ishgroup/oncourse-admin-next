@@ -45,6 +45,14 @@ export interface FakeServer {
    * before it lets the person in, in the server's own order. `code` is the six digits it accepts.
    */
   signIn?: { password: string; asks?: readonly ('licence' | 'change' | 'elsewhere' | 'offer' | 'setup' | 'code')[]; code?: number; refuses?: string };
+  /** Notes by record, as 'Contact:86'. A note that is added joins them, unless `notesLost` is set. */
+  notes?: Record<string, object[]>;
+  /** How adding a note goes wrong: 'lost' answers done and saves nothing, as the real service can; 'forbidden' refuses. */
+  notesTrouble?: 'lost' | 'forbidden';
+  /** Answers a plain search by working it out, where the exact search cannot be listed ahead. Undefined passes it on. */
+  plainSearch?: (entity: string, search: string) => { id: string; values: (string | null)[] }[] | undefined;
+  /** How adding a contact goes wrong: 'lost' when no answer comes, or the server's sentence for a refusal. */
+  contactTrouble?: string;
   /** True when saving a roll does not answer, so the outcome is unknown. */
   rollFails?: boolean;
   /** True when saving a layout is refused. */
@@ -68,7 +76,7 @@ const json = (body: unknown, status = 200) =>
  * Stands in for the onCourse server: in tests, and in the clickable preview. Returns the function to answer
  * requests with, and the list of calls made.
  */
-export const fakeAnswers = ({ session: startsAs = 'in', signIn, user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false, readOnly = [], gets = {}, sessions = [], fees = {}, refusals = {}, getsStartingWith = {}, offers = {}, uncounted = [], saveFails = false, rollFails = false, saveRefused, users, userTrouble }: FakeServer = {}) => {
+export const fakeAnswers = ({ session: startsAs = 'in', signIn, user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false, readOnly = [], gets = {}, sessions = [], fees = {}, refusals = {}, getsStartingWith = {}, offers = {}, uncounted = [], saveFails = false, rollFails = false, notes = {}, notesTrouble, contactTrouble, plainSearch, saveRefused, users, userTrouble }: FakeServer = {}) => {
   const staff = [...(users ?? [])];
   let session = startsAs;
   let accessAsked = 0;
@@ -112,6 +120,7 @@ export const fakeAnswers = ({ session: startsAs = 'in', signIn, user, denied = [
       accessAsked++;
       if (stallAccess && accessAsked > 1) return new Promise<Response>(() => { /* never answers */ });
       if ((body?.path ?? '').includes('/checkout/')) return json({ hasAccess: !readOnly.includes('Enrolment') && !denied.includes('Enrolment'), cause: '' });
+      if ((body?.path ?? '').includes('/courseClass/duplicate')) return json({ hasAccess: !readOnly.includes('CourseClass') && !denied.includes('CourseClass'), cause: '' });
       const entity = /entity=(\w+)/.exec(body?.path ?? '')?.[1] ?? '';
       return json({ hasAccess: !denied.includes(entity), cause: '' });
     }
@@ -152,6 +161,20 @@ export const fakeAnswers = ({ session: startsAs = 'in', signIn, user, denied = [
         layout: 'Three column', filterColumnWidth: 200, tagsOrder: []
       });
     }
+    // Notes on a record. Reading needs the record's own right; adding is refused for a role without it.
+    const notePath = /^\/a\/v1\/list\/entity\/note\?entityName=(\w+)&entityId=(\d+)$/.exec(url);
+    if (notePath) {
+      const key = `${notePath[1]}:${notePath[2]}`;
+      if (denied.includes(notePath[1] ?? '')) return json({ message: 'Forbidden' }, 403);
+      if (method === 'GET') return json(notes[key] ?? []);
+      if (method === 'POST') {
+        const sent = (body ?? {}) as { message?: string };
+        if (notesTrouble === 'forbidden') return json({ errorMessage: 'Sorry, you have no permissions to edit this entity.' }, 403);
+        if (!sent.message || !sent.message.trim()) return json({ id: null, propertyName: 'message', errorMessage: 'Message is required.' }, 400);
+        if (notesTrouble !== 'lost') notes[key] = [...(notes[key] ?? []), { id: 7000 + (notes[key]?.length ?? 0), message: sent.message, created: new Date().toISOString(), createdBy: 'Alex Nguyen' }];
+        return new Response(null, { status: 204 });
+      }
+    }
     // Saving marks on a roll, as the attendance service does: each line by its id, whole; a reason is required
     // for an absence with a reason; the lines sent are the only ones changed.
     const rollPath = /^\/a\/v1\/list\/entity\/courseClass\/attendance\/student\/(\d+)$/.exec(url);
@@ -182,6 +205,16 @@ export const fakeAnswers = ({ session: startsAs = 'in', signIn, user, denied = [
       if (classPath[1] === 'trainingPlan') return json(found.plan ?? []);
       return json(found.record);
     }
+    // Adding a contact: a name is required, and the answer is the new record's number in a list.
+    if (url === '/a/v1/list/entity/contact' && method === 'POST') {
+      const sent = (body ?? {}) as { firstName?: string; lastName?: string };
+      if (readOnly.includes('Contact')) return json({ errorMessage: 'Sorry, you have no permissions to create contact. Please contact your administrator' }, 403);
+      if (contactTrouble === 'lost') return json({ message: 'unavailable' }, 503);
+      if (contactTrouble) return json({ id: null, propertyName: 'email', errorMessage: contactTrouble }, 400);
+      if (!sent.lastName) return json({ id: null, propertyName: 'lastName', errorMessage: 'You need to enter a contact last name.' }, 400);
+      (single.contact ??= {})['950'] = { financialData: [], ...sent, id: 950 };
+      return json([950]);
+    }
     const onePath = /^\/a\/v1\/list\/entity\/(course|contact|enrolment|invoice|application|waitingList|paymentIn|site|room|qualification|module|message|outcome|paymentOut|banking|account|accountTransaction|corporatepass|voucherProduct|sales|faculty|discount|articleProduct|membershipProduct|assessment|assessmentSubmission|lead|priorLearning|certificate|payslip|survey|document|audit)\/(\d+)$/.exec(url);
     if (onePath && method === 'GET') {
       const found = single[onePath[1] ?? '']?.[onePath[2] ?? ''];
@@ -208,6 +241,12 @@ export const fakeAnswers = ({ session: startsAs = 'in', signIn, user, denied = [
         staff.push({ id: 900 + staff.length, lastLoggedIn: null, ...sent });
         return new Response(null, { status: 204 });
       }
+    }
+    // A search the stand-in works out for itself, for the clickable preview where what is typed is not known ahead.
+    if (method === 'GET' && plainSearch && url.startsWith('/a/v1/list/plain?') && !(url.slice(5) in gets)) {
+      const asked = new URL(url, 'http://localhost').searchParams;
+      const rows = plainSearch(asked.get('entity') ?? '', asked.get('search') ?? '');
+      if (rows) return json({ rows });
     }
     if (method === 'GET' && url.startsWith('/a/v1') && url.slice(5) in gets) return json(gets[url.slice(5)]);
     if (method === 'GET') { const key = Object.keys(getsStartingWith).find(start => url.startsWith(`/a/v1${start}`)); if (key && !(url.slice(5) in gets)) return json(getsStartingWith[key]); }

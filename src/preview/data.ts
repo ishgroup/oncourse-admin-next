@@ -415,4 +415,13 @@ const quoteClasses = { rows: future.slice(0, 5).map(item => ({ id: String(item.i
 const fees = Object.fromEntries(CLASSES.map(item => [String(item.id), item.course.fee]));
 const refusals = Object.fromEntries(CLASSES.filter(item => item.students >= item.max).map(item => [String(item.id), `No places available for class ${uniqueCode(item)}`]));
 
-export const PREVIEW_SERVER: FakeServer = { session: 'in', signIn: { password: '*' }, user: { firstName: 'Alex', lastName: 'Nguyen' }, records, classes, single, gets, users, sessions, fees, refusals, offers: Object.fromEntries(CLASSES.slice(0, 4).map(item => [String(item.id), [{ id: 1, name: 'Early bird', percent: 0.1 }, { id: 2, name: 'Concession', percent: 0.1667 }]])), getsStartingWith: { '/list/plain?entity=Contact&columns=firstName,lastName,email': quotePeople, '/list/plain?entity=CourseClass&columns=course.name,uniqueCode,startDateTime,feeIncGst,placesLeft': quoteClasses } };
+// The rollover preview asks for classes that started between two days, whichever days are typed.
+const plainSearch: NonNullable<FakeServer['plainSearch']> = (entity, search) => {
+  const period = /^startDateTime >= (\d{4}-\d{2}-\d{2}) and startDateTime < (\d{4}-\d{2}-\d{2})/.exec(search);
+  if (entity !== 'CourseClass' || !period) return undefined;
+  return CLASSES.filter(item => item.start >= (period[1] ?? '') && item.start < (period[2] ?? ''))
+    .map(item => ({ id: String(item.id), values: [item.course.name, uniqueCode(item), at(item.start, 18), String(item.students), String(item.max), String(Boolean(item.cancelled))] }));
+};
+
+export const PREVIEW_SERVER: FakeServer = { session: 'in', signIn: { password: '*' }, plainSearch,
+  user: { firstName: 'Alex', lastName: 'Nguyen' }, records, classes, single, gets, users, sessions, fees, refusals, offers: Object.fromEntries(CLASSES.slice(0, 4).map(item => [String(item.id), [{ id: 1, name: 'Early bird', percent: 0.1 }, { id: 2, name: 'Concession', percent: 0.1667 }]])), getsStartingWith: { '/list/plain?entity=Contact&columns=firstName,lastName,email': quotePeople, '/list/plain?entity=CourseClass&columns=course.name,uniqueCode,startDateTime,feeIncGst,placesLeft': quoteClasses } };

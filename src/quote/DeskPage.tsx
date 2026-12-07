@@ -130,7 +130,7 @@ export const DeskPage = () => {
           )}
           {!locked && <Finder<QuotePerson> key={people.length} label={people.length === 0 ? 'Find the person' : 'Add another person'} hint="First name, last name or email" find={findPeople} has={item => people.some(person => person.id === item.id)} onAdd={item => setPeople(current => [...current, item])}
             row={item => <><strong>{item.name}</strong> {item.email && <span className="quiet">{item.email}</span>}</>} />}
-          {!locked && <p className="muted">Someone new? <a href="/contact/new">Add them in existing onCourse</a>, then find them here.</p>}
+          {!locked && <p className="muted">Someone new? <Link to="/people/new">Add them</Link>, then enrol them from there.</p>}
         </section>
 
         <section className="desk-step" aria-labelledby="desk-what">
