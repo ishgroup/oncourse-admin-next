@@ -109,6 +109,14 @@ describe('Today', () => {
     const at = (hour: number, minute = 0) => new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, minute).toISOString();
     open([], { sessions: [{ id: 1, start: at(0), end: at(23, 59), name: 'Barista Basics', code: 'BAR-3', room: 'Kitchen 2', site: 'Main campus', tutors: ['Rosa Example'], classId: 200 }] });
     const on = within(await screen.findByRole('region', { name: 'On today' }));
+    // A timeline first: a row for the room, the class placed on it, and the present marked.
+    const timeline = within(await on.findByRole('group', { name: 'Sessions by room' }));
+    expect((await timeline.findByRole('link', { name: 'Barista Basics' })).getAttribute('href')).toBe('/list/classes/200');
+    expect(timeline.getByText('Kitchen 2')).toBeTruthy();
+    expect(timeline.getByText(/^Now /)).toBeTruthy();
+    // The same sessions as a list, with everything the list says.
+    await userEvent.click(on.getByRole('button', { name: 'List' }));
+    expect(on.queryByRole('group', { name: 'Sessions by room' })).toBeNull();
     expect((await on.findByRole('link', { name: 'Barista Basics' })).getAttribute('href')).toBe('/list/classes/200');
     expect(on.getByText('On now')).toBeTruthy();
     expect(await on.findByText('4 more needed to reach the minimum of 6')).toBeTruthy();

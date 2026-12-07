@@ -10,6 +10,7 @@ import { FillStrip } from '../records/FillStrip';
 import { useListFor, usePart, type Part } from '../records/kit';
 import { FUNCTIONS } from '../registry';
 import { useSession } from '../session/SessionContext';
+import { DayTimeline } from '../timetable/DayTimeline';
 import { loadSessions, SessionTable, useSessionExtras } from '../timetable/SessionTable';
 import type { TimetableSession } from '../timetable/rules';
 import { GENERAL_TASKS } from '../views/views';
@@ -109,12 +110,28 @@ const Waiting = ({ item, list, part }: { item: Attention; list: ListDefinition; 
 };
 
 /** Today's sessions, in the timetable's own rows: on now, how full, where, and whether the roll is marked. */
+const NARROW = '(max-width: 760px)';
+const useNarrow = () => {
+  const query = typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(NARROW) : undefined;
+  const [narrow, setNarrow] = useState(query?.matches ?? false);
+  useEffect(() => {
+    if (!query) return;
+    const change = () => setNarrow(query.matches);
+    query.addEventListener('change', change);
+    return () => query.removeEventListener('change', change);
+  }, [query]);
+  return narrow;
+};
+
 const OnToday = ({ now, onCount }: { now: Date; onCount: (count: number | undefined) => void }) => {
   const from = useMemo(() => new Date(now.getFullYear(), now.getMonth(), now.getDate()), [now]);
   const to = useMemo(() => new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), [now]);
   const part = usePart<TimetableSession[]>(signal => loadSessions(from, to, signal), 'today:sessions');
   const sessions = useMemo(() => part.status === 'ready' ? [...part.value].sort((a, b) => a.start.localeCompare(b.start)) : undefined, [part]);
   const { classes, marks } = useSessionExtras(sessions, now);
+  const [shape, setShape] = useState<'timeline' | 'list'>('timeline');
+  // A timeline cannot be read on a narrow screen, so there the list is shown instead.
+  const narrow = useNarrow();
   useEffect(() => { onCount(sessions?.length); }, [sessions, onCount]);
   return (
     <section className="today-block" aria-labelledby="today-on">
@@ -125,7 +142,17 @@ const OnToday = ({ now, onCount }: { now: Date; onCount: (count: number | undefi
       {part.status === 'loading' && <p className="muted" role="status">Loading…</p>}
       {part.status === 'failed' && <p className="muted">Today's classes could not be loaded. The rest of the page is unaffected.</p>}
       {sessions && sessions.length === 0 && <p className="today-empty">No classes are on today.</p>}
-      {sessions && sessions.length > 0 && <div className="card today-sessions"><SessionTable sessions={sessions} now={now} classes={classes} marks={marks} showHead /></div>}
+      {sessions && sessions.length > 0 && (
+        <>
+          {!narrow && <div className="view-switch" role="group" aria-label="Show today's classes as">
+            <button type="button" aria-pressed={shape === 'timeline'} onClick={() => setShape('timeline')}>Timeline</button>
+            <button type="button" aria-pressed={shape === 'list'} onClick={() => setShape('list')}>List</button>
+          </div>}
+          {shape === 'timeline' && !narrow
+            ? <div className="card today-timeline"><DayTimeline sessions={sessions} day={from} now={now} classes={classes} marks={marks} /></div>
+            : <div className="card today-sessions"><SessionTable sessions={sessions} now={now} classes={classes} marks={marks} showHead /></div>}
+        </>
+      )}
     </section>
   );
 };

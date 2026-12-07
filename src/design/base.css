@@ -143,6 +143,40 @@ a { color: var(--primary-on-tint); }
 .scripts-glance li:has(.mark-attention) .scripts-glance-name { color: var(--attention-text); }
 .scripts-glance-when { font-size: 14px; white-space: nowrap; }
 @media (max-width: 640px) { .scripts-glance li { grid-template-columns: 64px minmax(0, 1fr); } .scripts-glance-when { grid-column: 2; white-space: normal; } }
+/* Today's classes as a timeline: a row per room, sessions placed by time, a line at the present. */
+.view-switch { display: inline-flex; align-self: flex-start; width: fit-content; margin: 0 0 12px; border: 1px solid var(--control-border); border-radius: var(--radius-control); overflow: hidden; background: var(--surface); }
+.view-switch button { min-height: var(--button-height); padding: 0 16px; border: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.view-switch button + button { border-left: 1px solid var(--control-border); }
+.view-switch button[aria-pressed='true'] { background: var(--ink); color: var(--on-colour); }
+.today-timeline { padding: 16px 20px 20px; }
+.timeline { --room: 160px; font-variant-numeric: tabular-nums; }
+.timeline-scale, .timeline-lane { display: grid; grid-template-columns: var(--room) minmax(0, 1fr); }
+.timeline-hours { position: relative; height: 28px; font-size: 14px; color: var(--muted); }
+.timeline-hours span { position: absolute; top: 4px; white-space: nowrap; }
+.timeline-hours .timeline-now-label.timeline-now-end { transform: translateX(-100%); }
+.timeline-hours .timeline-now-label.timeline-now-start { transform: none; }
+.timeline-hours .timeline-now-label { top: 0; transform: translateX(-50%); padding: 2px 6px; border-radius: var(--radius-tile); background: var(--now); color: var(--on-colour); font-weight: 700; }
+.timeline-lane { border-top: 1px solid var(--line); }
+.timeline-lane:last-child { border-bottom: 1px solid var(--line); }
+.timeline-room { display: flex; flex-direction: column; gap: 2px; padding: 12px 12px 12px 0; font-weight: 600; }
+.timeline-room .quiet { font-weight: 400; font-size: 14px; }
+.timeline-room .mark { align-self: flex-start; }
+.timeline-track { position: relative; min-height: 72px; }
+.timeline-tick { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line-soft); }
+.timeline-now { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--now); z-index: 1; }
+.timeline-block { position: absolute; height: 64px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 4px 10px; border: 1px solid var(--control-border); border-radius: var(--radius-control); background: var(--surface); font-size: 14px; line-height: 1.25; z-index: 2; }
+.timeline-block > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.timeline-title a { font-weight: 700; }
+.timeline-code { color: var(--muted); }
+.timeline-meta { color: var(--muted); }
+.timeline-block[data-state='now'] { background: var(--primary); border-color: var(--primary); color: var(--on-colour); }
+.timeline-block[data-state='now'] a, .timeline-block[data-state='now'] .timeline-code, .timeline-block[data-state='now'] .timeline-meta { color: var(--on-colour); }
+.timeline-block[data-state='due'] { background: var(--attention-banner); border-color: var(--attention-border); }
+.timeline-block[data-state='marked'] { background: var(--success-tint); border-color: var(--success-tint); }
+.timeline-block[data-state='later'] { border-style: dashed; }
+.timeline-block[data-state='done'] { background: var(--ground); }
+.timeline-roll { align-self: flex-start; margin-top: 2px; padding: 1px 8px; border-radius: var(--radius-tile); background: var(--attention-text); color: var(--on-colour); font-weight: 700; font-size: 13px; text-decoration: none; }
+.timeline-block[data-state='now'] .timeline-roll { background: var(--surface); color: var(--primary); }
 .today-sessions { padding: 0; overflow: hidden; }
 .today-sessions .roll { border: 0; border-radius: 0; min-height: 0; max-height: none; }
 /* What is waiting: one row each. The count leads, in the colour of the area it belongs to. */
