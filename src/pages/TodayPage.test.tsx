@@ -116,6 +116,28 @@ describe('Today', () => {
     expect(await screen.findByText(/1 class session is on today\./)).toBeTruthy();
   });
 
+  it('shows the scripts that ran most recently at a glance, newest first, with the way to the full page', async () => {
+    const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3600000).toISOString();
+    open([], { gets: { '/list/entity/script/statistic': [
+      { id: 1, name: 'Class reminder', lastRuns: [{ date: hoursAgo(30), status: 'Script executed' }, { date: hoursAgo(6), status: 'Script executed' }] },
+      { id: 2, name: 'Overdue invoices', lastRuns: [{ date: hoursAgo(2), status: 'Script failed' }] },
+      { id: 3, name: 'Never ran', lastRuns: [] }
+    ] } });
+    const glance = within(await screen.findByRole('region', { name: 'Scheduled scripts, latest' }));
+    expect(glance.getAllByRole('listitem').map(item => [item.querySelector('.mark')?.textContent, item.querySelector('.scripts-glance-name')?.textContent])).toEqual([['Failed', 'Overdue invoices'], ['Ran', 'Class reminder']]);
+    expect(glance.getByText('The last 2 to run. 1 failed on its last run.')).toBeTruthy();
+    expect(glance.getByRole('link', { name: 'More: all scheduled activity' }).getAttribute('href')).toBe('/scheduled');
+    const failedLink = glance.getAllByRole('link').find(link => (link.getAttribute('aria-label') ?? '').includes(', failed: open the script'));
+    expect(failedLink?.getAttribute('href')).toMatch(/^\/automation\/script\/\d+$/);
+  });
+
+  it('shows nothing about scripts to a role that may not read automation', async () => {
+    open();
+    await screen.findByRole('region', { name: 'Needs attention' });
+    await card(/classes start in the next two weeks/);
+    expect(screen.queryByRole('region', { name: 'Scheduled scripts, latest' })).toBeNull();
+  });
+
   it('sums the day up in a sentence from what it has counted', async () => {
     open();
     expect(await screen.findByText(/No classes are on today\. 3 things need attention\./)).toBeTruthy();

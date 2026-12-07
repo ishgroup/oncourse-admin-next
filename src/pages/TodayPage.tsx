@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { getClass } from '../api/classes';
 import { getList, type ListResponse } from '../api/list';
+import { ScriptsGlance } from '../automation/ScriptsGlance';
 import { LISTS, recordAddress, type ListDefinition } from '../lists/definitions';
 import { cellView, linkColumn, shownColumns } from '../lists/rules';
 import { classPlaces } from '../records/classRules';
@@ -243,6 +244,9 @@ export const TodayPage = () => {
           </div>
         </section>
       )}
+
+      {/* Automation is everyone's concern in the general view; a job's own view keeps to that job. */}
+      {view.key === 'all' && <ScriptsGlance />}
 
       {FUNCTIONS.filter(canOpen).length === 0 && <p className="muted">Your role does not open any list here yet.</p>}
     </div>

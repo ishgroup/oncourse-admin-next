@@ -134,6 +134,15 @@ a { color: var(--primary-on-tint); }
 .today-block-head h2 { margin: 0; font-size: 26px; }
 .today-block-head a { font-weight: 600; }
 .today-empty { margin: 0; color: var(--muted); max-width: 70ch; }
+.scripts-glance { list-style: none; margin: 0; padding: 0; }
+.scripts-glance li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 4px 14px; align-items: baseline; padding: 10px 20px; border-top: 1px solid var(--line-soft); }
+.scripts-glance li:first-child { border-top: 0; }
+.scripts-glance .mark { justify-self: start; }
+.scripts-glance li { align-items: center; padding-block: 0; }
+.scripts-glance-name { font-weight: 600; overflow-wrap: anywhere; display: flex; align-items: center; min-height: 44px; padding-block: 6px; }
+.scripts-glance li:has(.mark-attention) .scripts-glance-name { color: var(--attention-text); }
+.scripts-glance-when { font-size: 14px; white-space: nowrap; }
+@media (max-width: 640px) { .scripts-glance li { grid-template-columns: 64px minmax(0, 1fr); } .scripts-glance-when { grid-column: 2; white-space: normal; } }
 .today-sessions { padding: 0; overflow: hidden; }
 .today-sessions .roll { border: 0; border-radius: 0; min-height: 0; max-height: none; }
 /* What is waiting: one row each. The count leads, in the colour of the area it belongs to. */

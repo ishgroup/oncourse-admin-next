@@ -355,6 +355,8 @@ const SCRIPTS = [
 const gets: NonNullable<FakeServer['gets']> = {
   [`/list/plain?entity=Script&columns=name,automationStatus&search=${encodeURIComponent('automationStatus != Hidden')}&pageSize=1000&sortings=name&ascending=true`]: { rows: [...SCRIPTS.map(script => ({ id: String(script.id), values: [script.name, 'Enabled'] })), { id: '20', values: ['Birthday greeting', 'Installed but Disabled'] }] },
   ...Object.fromEntries(SCRIPTS.map(script => [`/list/entity/script/${script.id}`, script])),
+  // What the server itself lists as most recently run: only scripts with a run on record.
+  '/list/entity/script/statistic': SCRIPTS.filter(script => script.lastRun.length > 0).map(script => ({ id: script.id, name: script.name, lastRuns: script.lastRun })),
   '/role': [{ id: 200, name: 'Financial Manager', rights: {} }, { id: 201, name: 'Enrolment Officer', rights: {} }, { id: 202, name: 'Course Manager', rights: {} }],
   [`/list/plain?entity=Site&columns=name&search=${encodeURIComponent('isAdministrationCentre == true')}&pageSize=50`]: { rows: [{ id: '1', values: ['Riverbend campus'] }] },
   '/holiday': [{ id: '1', description: 'Summer closure', startDate: '2026-12-21', endDate: '2027-01-08', repeat: 'year' }, { id: '2', description: 'Riverbend show day', startDate: '2027-03-12', endDate: '2027-03-12', repeat: 'none' }],
