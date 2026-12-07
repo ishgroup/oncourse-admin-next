@@ -411,8 +411,28 @@ a { color: var(--primary-on-tint); }
   .filters-body[data-open='true'] { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 14px 14px 16px; }
   h1 { font-size: 34px; }
 }
+/* Motion: few and quick. Each says that something happened or where it came from; none is decoration.
+   Navigation, search and the timeline do not move: they are used all day, and are read rather than watched. */
 @media (prefers-reduced-motion: no-preference) {
-  .tile, .nav-link, .band-tab, .button { transition: background-color .15s, filter .15s; }
+  .tile, .nav-link, .band-tab { transition: background-color .15s, filter .15s; }
+  /* A press is felt: the control gives a little while held. */
+  .button, .view-choice { transition: background-color .15s, filter .15s, color .2s var(--ease-out), transform 120ms var(--ease-out); }
+  .button:active:not(:disabled), .view-choice:active { transform: scale(0.98); }
+  .task { transition: border-color .12s ease-out, box-shadow .12s ease-out, transform 120ms var(--ease-out); }
+  .task:active { transform: scale(0.98); }
+  /* Details unfold from the row they belong to. */
+  .peek { transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out); }
+  @starting-style { .peek { opacity: 0; transform: translateY(-4px); } }
+  /* A save is confirmed by its message settling in. */
+  .saved-note, .banner-done { transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out); }
+  @starting-style { .saved-note, .banner-done { opacity: 0; transform: translateY(2px); } }
+  /* Changing the view re-tints the same page rather than swapping it. */
+  .main { transition: background-color 200ms var(--ease-out); }
+}
+/* With reduced motion, what appears still fades in, without moving. */
+@media (prefers-reduced-motion: reduce) {
+  .peek, .saved-note, .banner-done { transition: opacity 160ms linear; }
+  @starting-style { .peek, .saved-note, .banner-done { opacity: 0; } }
 }
 .preview-note { margin: 0; padding: 6px 16px; background: #1f2440; color: #fff; font-size: 13px; text-align: center; }
 
