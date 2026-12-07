@@ -171,7 +171,7 @@ export const UsersPage = () => {
 
         <section className="card users-list" aria-labelledby={`${ids}-list`}>
           <h2 id={`${ids}-list`}>{users.length} {users.length === 1 ? 'user' : 'users'}</h2>
-          <div className="users-table">
+          <div className="users-table" tabIndex={0} role="region" aria-label="Users, scrolls sideways on a narrow screen">
             <table className="roll-table">
               <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Last signed in</th><th scope="col">Status</th></tr></thead>
               <tbody>
