@@ -42,6 +42,13 @@ export const AreaPage = () => {
           </section>
           </>
         )}
+        {area.key === 'programs' && (
+          <section className="card" aria-label="Roll classes into a new period">
+            <h2>Roll classes into a new period</h2>
+            <p className="muted">Take the classes that ran in one term or year and see them recast into the next, with anything that would need fixing. A preview: it creates nothing.</p>
+            <p><Link to="/rollover">Open the rollover preview</Link></p>
+          </section>
+        )}
         {area.key === 'people' && (
           <section className="card" aria-label="Add a person">
             <h2>Add a person</h2>

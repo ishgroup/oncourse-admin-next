@@ -49,6 +49,8 @@ export interface FakeServer {
   notes?: Record<string, object[]>;
   /** How adding a note goes wrong: 'lost' answers done and saves nothing, as the real service can; 'forbidden' refuses. */
   notesTrouble?: 'lost' | 'forbidden';
+  /** Answers a plain search by working it out, where the exact search cannot be listed ahead. Undefined passes it on. */
+  plainSearch?: (entity: string, search: string) => { id: string; values: (string | null)[] }[] | undefined;
   /** How adding a contact goes wrong: 'lost' when no answer comes, or the server's sentence for a refusal. */
   contactTrouble?: string;
   /** True when saving a roll does not answer, so the outcome is unknown. */
@@ -74,7 +76,7 @@ const json = (body: unknown, status = 200) =>
  * Stands in for the onCourse server: in tests, and in the clickable preview. Returns the function to answer
  * requests with, and the list of calls made.
  */
-export const fakeAnswers = ({ session: startsAs = 'in', signIn, user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false, readOnly = [], gets = {}, sessions = [], fees = {}, refusals = {}, getsStartingWith = {}, offers = {}, uncounted = [], saveFails = false, rollFails = false, notes = {}, notesTrouble, contactTrouble, saveRefused, users, userTrouble }: FakeServer = {}) => {
+export const fakeAnswers = ({ session: startsAs = 'in', signIn, user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false, readOnly = [], gets = {}, sessions = [], fees = {}, refusals = {}, getsStartingWith = {}, offers = {}, uncounted = [], saveFails = false, rollFails = false, notes = {}, notesTrouble, contactTrouble, plainSearch, saveRefused, users, userTrouble }: FakeServer = {}) => {
   const staff = [...(users ?? [])];
   let session = startsAs;
   let accessAsked = 0;
@@ -118,6 +120,7 @@ export const fakeAnswers = ({ session: startsAs = 'in', signIn, user, denied = [
       accessAsked++;
       if (stallAccess && accessAsked > 1) return new Promise<Response>(() => { /* never answers */ });
       if ((body?.path ?? '').includes('/checkout/')) return json({ hasAccess: !readOnly.includes('Enrolment') && !denied.includes('Enrolment'), cause: '' });
+      if ((body?.path ?? '').includes('/courseClass/duplicate')) return json({ hasAccess: !readOnly.includes('CourseClass') && !denied.includes('CourseClass'), cause: '' });
       const entity = /entity=(\w+)/.exec(body?.path ?? '')?.[1] ?? '';
       return json({ hasAccess: !denied.includes(entity), cause: '' });
     }
@@ -238,6 +241,12 @@ export const fakeAnswers = ({ session: startsAs = 'in', signIn, user, denied = [
         staff.push({ id: 900 + staff.length, lastLoggedIn: null, ...sent });
         return new Response(null, { status: 204 });
       }
+    }
+    // A search the stand-in works out for itself, for the clickable preview where what is typed is not known ahead.
+    if (method === 'GET' && plainSearch && url.startsWith('/a/v1/list/plain?') && !(url.slice(5) in gets)) {
+      const asked = new URL(url, 'http://localhost').searchParams;
+      const rows = plainSearch(asked.get('entity') ?? '', asked.get('search') ?? '');
+      if (rows) return json({ rows });
     }
     if (method === 'GET' && url.startsWith('/a/v1') && url.slice(5) in gets) return json(gets[url.slice(5)]);
     if (method === 'GET') { const key = Object.keys(getsStartingWith).find(start => url.startsWith(`/a/v1${start}`)); if (key && !(url.slice(5) in gets)) return json(getsStartingWith[key]); }

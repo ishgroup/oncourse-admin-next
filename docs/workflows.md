@@ -20,6 +20,7 @@ can be done in this client. "Read" means it can be seen here and is changed in t
 | 13 | Send a message | Read | |
 | 14 | Merge duplicate contacts | Not built | |
 | 15 | Build a class: sessions, tutors, costs | Read | Seasonal, and the largest single piece. |
+| 15a | Roll a period's classes into the next | Preview only | Decision 44. Shows where every session would land and what would need fixing. Creates nothing yet. |
 | 16 | Add a user | Here | Other security settings stay on the existing screen. |
 | 17 | Deposit banking; finalise a period; payment plans in batch | Existing screens | Accounting operations. Not to be rebuilt without a developer. |
 | 18 | AVETMISS export; VET reporting | Existing screens | Compliance output must match exactly. Not to be rebuilt without a developer. |

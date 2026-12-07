@@ -675,3 +675,26 @@ front desk when the person is not found.
   concessions, the unique student identifier and more), so it must send every field back untouched. It waits
   on one check against the demo: read a record, save it unchanged, read it again and compare.
 
+## 44. Rolling classes into a new period: the preview half
+
+onCourse can already duplicate classes: any number at once, shifted by a number of days, with tutors, rooms,
+fees, discounts and the rest optionally copied. A college still re-keys its year by hand, which points at the
+work around the copy and not the copy itself: one shift for a whole selection, no awareness of holidays, no
+check for clashes, and nothing that treats a term's classes as one piece of work.
+
+`/rollover`, under Programs, is the reading half of an answer. It creates nothing.
+
+- Choose the period the classes ran in. Each class is shown with how it went; cancelled ones start unticked.
+- Give the first day of the new period. Everything moves by the nearest whole number of weeks, so each class
+  keeps its weekday and its place in the term.
+- The preview reads each chosen class's sessions, the holidays (repeating ones written out) and the timetable
+  at the new dates, and lists what would need fixing: a session while the college is closed, a room already
+  in use, a tutor already teaching, whether by an existing class or another in the same run.
+- If the holidays or the timetable cannot be read, the page says which check was not made.
+- It is shown only to a role that may duplicate classes.
+
+Not built: creating the classes from the preview. That would call the existing duplicate service once per
+run. Moving a session off a holiday, or raising a fee per class, needs the class timetable save, which this
+client does not have yet. What a college actually needs here should be confirmed with one before the save
+half is built.
+

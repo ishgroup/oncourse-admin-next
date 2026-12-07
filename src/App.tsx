@@ -7,6 +7,7 @@ import { QuotePage } from './quote/QuotePage';
 import { RecordRoute } from './records/RecordRoute';
 import { ReferencePage } from './reference/ReferencePage';
 import { RollPage } from './roll/RollPage';
+import { RolloverPage } from './rollover/RolloverPage';
 import { TimetablePage } from './timetable/TimetablePage';
 import { TodayPage } from './pages/TodayPage';
 import { AddPersonPage } from './people/AddPersonPage';
@@ -42,6 +43,7 @@ export const App = () => (
           <Route path="/quote" element={<QuotePage />} />
           <Route path="/desk" element={<DeskPage />} />
           <Route path="/people/new" element={<AddPersonPage />} />
+          <Route path="/rollover" element={<RolloverPage />} />
           <Route path="/users" element={<UsersPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
