@@ -1,6 +1,7 @@
 # Decisions
 
-Recorded so the reasoning is not lost. Add to the end; do not rewrite history.
+Recorded so the reasoning is not lost. This file holds decisions 1 to 45 and is kept as written.
+**New decisions go in `docs/decisions/`, one file each, from number 46.** Do not add to this file.
 
 ## 4 December 2026
 

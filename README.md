@@ -4,7 +4,7 @@ A new admin client for onCourse, built beside the existing one.
 
 It uses the same onCourse server, the same API and the same data as the existing client. It does not change the server, the database or the API definitions. Anything not yet rebuilt here opens the existing onCourse screen, so nothing is lost while the new client grows.
 
-Status: **foundation, part 2.** Navigation, the function map, keyboard search, sign-in check and permission filtering. Not yet deployed, so the server calls are tested against a stand-in only.
+Status: **in use on the TAFE Gippsland demo.** Most of the existing menu has a page here, and the commonest daily tasks can be done end to end. `docs/workflows.md` says what works and what is next.
 
 ## What is here
 
@@ -33,8 +33,8 @@ Without an onCourse server on the same address, links to existing screens will n
 
 On a college's onCourse address under `/next/`, with every other path, including the API under `/a/`, continuing to go to the existing onCourse server. See `docs/decisions.md`.
 
-## Working rules
+## Working on it
 
-See `AGENTS.md`.
+See `CONTRIBUTING.md` for how a change is made, and `AGENTS.md` for the rules in short.
 
 Copyright ish group pty ltd. All rights reserved.
