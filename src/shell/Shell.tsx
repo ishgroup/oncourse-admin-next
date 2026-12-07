@@ -5,6 +5,8 @@ import { useSession } from '../session/SessionContext';
 import { CommandPalette } from './CommandPalette';
 
 /** The lists a front-line role is shown directly in its menu. */
+import { useView, ViewBar } from '../views/ViewContext';
+
 const DESK_LISTS = ['contacts', 'classes', 'enrolments'] as const;
 
 const isEditing = (target: EventTarget | null) =>
@@ -16,6 +18,7 @@ export const Shell = ({ children }: { children: ReactNode }) => {
   // On a phone the menu folds away so the page comes first. On a wide screen it is always open.
   const [menuOpen, setMenuOpen] = useState(false);
   const { state, canOpen, canEnrol, deskFirst, leave } = useSession();
+  const { view } = useView();
   const [leaving, setLeaving] = useState<'no' | 'going' | 'failed'>('no');
   const signOutNow = () => { setLeaving('going'); void leave().then(left => setLeaving(left ? 'no' : 'failed')); };
   const { pathname } = useLocation();
@@ -69,7 +72,7 @@ export const Shell = ({ children }: { children: ReactNode }) => {
             <NavLink className="nav-link" to="/" end>Today</NavLink>
             {canEnrol !== false && <NavLink className="nav-link" to="/desk">Front desk</NavLink>}
             <hr className="nav-rule" />
-            {AREAS.map(area => (
+            {(view.areas ? view.areas.flatMap(key => AREAS.find(area => area.key === key) ?? []) : AREAS).map(area => (
               <Link
                 key={area.key}
                 className="nav-link"
@@ -91,7 +94,7 @@ export const Shell = ({ children }: { children: ReactNode }) => {
         {leaving === 'failed' && <p className="signed-in-as" role="alert">You are still signed in: onCourse could not be reached. Try again.</p>}
         </div>
       </nav>
-      <main className="main">{children}</main>
+      <main className="main">{!deskFirst && <ViewBar />}{children}</main>
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </div>
   );

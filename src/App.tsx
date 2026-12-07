@@ -14,6 +14,7 @@ import { TodayPage } from './pages/TodayPage';
 import { AddPersonPage } from './people/AddPersonPage';
 import { UsersPage } from './users/UsersPage';
 import { SessionProvider, useSession } from './session/SessionContext';
+import { ViewProvider } from './views/ViewContext';
 import { SessionGate } from './session/SessionGate';
 import { Shell } from './shell/Shell';
 
@@ -31,6 +32,7 @@ const Home = () => {
 export const App = () => (
   <SessionProvider>
     <SessionGate>
+      <ViewProvider>
       <Shell>
         <Routes>
           <Route path="/" element={<Home />} />
@@ -50,6 +52,7 @@ export const App = () => (
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Shell>
+      </ViewProvider>
     </SessionGate>
   </SessionProvider>
 );

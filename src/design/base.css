@@ -443,3 +443,12 @@ a { color: var(--primary-on-tint); }
 .rollover-table input[type='checkbox'] { width: 20px; height: 20px; }
 .rollover .roll { max-height: 520px; overflow: auto; }
 .rollover-findings { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+
+/* The row of views across the top of every page. Quiet until used: it is a way of looking, not a place. */
+.view-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 40px; background: var(--surface); border-bottom: 1px solid var(--line); font-size: 14px; }
+.view-bar-label { color: var(--muted); font-weight: 600; margin-right: 4px; }
+.view-choice { min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.view-choice:hover { border-color: var(--primary); }
+.view-choice[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.view-bar-note { color: var(--muted); margin-left: 8px; flex: 1 1 320px; min-width: 0; }
+@media (max-width: 860px) { .view-bar { padding: 8px 16px; } .view-choice { min-height: 44px; } .view-bar-note { flex-basis: 100%; margin-left: 0; } }

@@ -21,7 +21,8 @@ describe('marking a roll', () => {
   it('shows the students of that session only, with nothing chosen for an unmarked roll', async () => {
     open();
     expect(await screen.findByRole('heading', { level: 1, name: 'Roll: Barista Basics' })).toBeTruthy();
-    expect((await screen.findAllByRole('group')).map(group => group.querySelector('legend')?.textContent)).toEqual(['Ari Cole', 'Kim Tran', 'Sam Lee']);
+    await screen.findByRole('group', { name: 'Sam Lee' });
+    expect([...document.querySelectorAll('.roll-lines legend')].map(legend => legend.textContent)).toEqual(['Ari Cole', 'Kim Tran', 'Sam Lee']);
     expect(screen.getAllByRole('radio').some(radio => (radio as HTMLInputElement).checked)).toBe(false);
     expect(screen.getByText(/not marked/).textContent).toBe('0 here · 0 absent · 3 not marked');
     expect((screen.getByRole('button', { name: 'Nothing to save' }) as HTMLButtonElement).disabled).toBe(true);
