@@ -9,6 +9,7 @@ import { ReferencePage } from './reference/ReferencePage';
 import { RollPage } from './roll/RollPage';
 import { TimetablePage } from './timetable/TimetablePage';
 import { TodayPage } from './pages/TodayPage';
+import { AddPersonPage } from './people/AddPersonPage';
 import { UsersPage } from './users/UsersPage';
 import { SessionProvider, useSession } from './session/SessionContext';
 import { SessionGate } from './session/SessionGate';
@@ -40,6 +41,7 @@ export const App = () => (
           <Route path="/roll/:classId/:sessionId" element={<RollPage />} />
           <Route path="/quote" element={<QuotePage />} />
           <Route path="/desk" element={<DeskPage />} />
+          <Route path="/people/new" element={<AddPersonPage />} />
           <Route path="/users" element={<UsersPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

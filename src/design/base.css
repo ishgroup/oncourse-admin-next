@@ -423,3 +423,5 @@ a { color: var(--primary-on-tint); }
 .note-list li { padding: 12px 0; border-top: 1px solid var(--line-soft); }
 .note-text { margin: 0 0 4px; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 75ch; }
 .note-by { margin: 0; font-size: 14px; }
+
+.add-person .card { max-width: 720px; }

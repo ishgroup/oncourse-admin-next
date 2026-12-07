@@ -22,7 +22,7 @@ export const Shell = ({ children }: { children: ReactNode }) => {
   // The area you are in, whether on its own page or on one of its lists.
   const [, section, key] = pathname.split('/');
   // Screens that are not lists still belong to an area, and the menu says which.
-  const OWN: Readonly<Record<string, string>> = { timetable: 'delivery', roll: 'delivery', users: 'setup', desk: 'enrolments', quote: 'enrolments' };
+  const OWN: Readonly<Record<string, string>> = { timetable: 'delivery', roll: 'delivery', people: 'people', users: 'setup', desk: 'enrolments', quote: 'enrolments' };
   const currentArea = section === 'area' ? key : section === 'list' || section === 'reference' ? FUNCTIONS.find(entry => entry.key === key)?.area : OWN[section ?? ''];
   const userName = state.status === 'signed-in' ? `${state.user.firstName} ${state.user.lastName}`.trim() : '';
 

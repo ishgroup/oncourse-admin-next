@@ -42,6 +42,13 @@ export const AreaPage = () => {
           </section>
           </>
         )}
+        {area.key === 'people' && (
+          <section className="card" aria-label="Add a person">
+            <h2>Add a person</h2>
+            <p className="muted">Someone who is not in onCourse yet. It checks for an existing record first.</p>
+            <p><Link to="/people/new">Add a person</Link></p>
+          </section>
+        )}
         {area.key === 'setup' && (
           <section className="card" aria-label="Users">
             <h2>Users</h2>

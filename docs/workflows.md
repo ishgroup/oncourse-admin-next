@@ -9,8 +9,8 @@ can be done in this client. "Read" means it can be seen here and is changed in t
 | 2 | Price an enrolment | Here | |
 | 3 | Mark a roll | Here | Decision 41. Part attendance stays on the existing screen. |
 | 4 | Find a person and see their record | Here | |
-| 5 | Add a new person | Not built | Next. |
-| 6 | Change a person's details | Not built | Next. The save sends the whole record back, so it must pass every field through untouched. |
+| 5 | Add a new person | Here | Decision 43. Checks for an existing record first. |
+| 6 | Change a person's details | Not built | Next. The save replaces the whole record, so it waits on a read, save unchanged, read again check on the demo. |
 | 7 | Write a note on a person | Here | Decision 42. Changing or deleting a note stays on the existing screen. |
 | 8 | Record a payment against an existing invoice | Not built | |
 | 9 | Apply a credit, cancel or transfer an enrolment, refund | Not built | Money moves. A developer should review each. |

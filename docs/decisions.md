@@ -658,3 +658,20 @@ A contact's page shows the notes staff have written, newest first, and a box to 
 - The component takes any record type the note service accepts. It is on contacts first because that is
   where the two colleges' staff write them.
 
+## 43. Adding a person
+
+A person who is not in onCourse yet can be added at `/people/new`, reached from the People area and from the
+front desk when the person is not found.
+
+- Only a name is required. Email, mobile, date of birth and address are taken if given.
+- Before anything is saved it looks for people with the same email, or the same first and last name, and shows
+  them. The person is added only once the user has read that and said none of them is the same. At the
+  web-heavy college, staff merged about two hundred duplicates in six weeks; it is cheaper to avoid one.
+  If the look-up itself fails, the page says the check was not made and still lets the person be added.
+- What is sent is the existing client's own starting record for a new contact and, when ticked, a new
+  student: every equity and funding field at "not stated". Nothing is stated about the person that was not typed.
+- After adding, the page offers their record and, for a student, the front desk with them already chosen.
+- Changing an existing person's details is not built yet. That save replaces the whole record (tags, documents,
+  concessions, the unique student identifier and more), so it must send every field back untouched. It waits
+  on one check against the demo: read a record, save it unchanged, read it again and compare.
+
