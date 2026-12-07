@@ -1,6 +1,6 @@
 *, *::before, *::after { box-sizing: border-box; }
 html, body, #root { height: 100%; }
-body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.4; }
+body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.4; font-variant-numeric: tabular-nums; }
 h1, h2, h3 { font-family: var(--font-heading); font-weight: 700; margin: 0; }
 h1 { font-size: 44px; line-height: 1.05; }
 h2 { font-size: 24px; line-height: 1.15; }
@@ -47,18 +47,17 @@ a { color: var(--primary-on-tint); }
 .location a { color: inherit; }
 .lede { max-width: var(--measure); color: var(--muted); font-size: 16px; }
 
-/* The band: the area's colour, its number, and where you are in it. */
-.band { background: var(--area); color: var(--on-colour); padding: 24px 40px 0; }
-.band-top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding-bottom: 20px; }
-.band-number { display: grid; place-items: center; flex: none; width: 64px; height: 64px; border-radius: var(--radius-card); background: var(--on-colour); color: var(--area); font-family: var(--font-heading); font-weight: 700; font-size: 44px; line-height: 1; }
+/* The band: where you are, marked in the area's colour without filling the page with it. */
+.band { background: var(--surface); color: var(--ink); padding: 20px 40px 0; border-top: 4px solid var(--area); border-bottom: 1px solid var(--line); }
+.band-top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding-bottom: 16px; }
+.band-number { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: var(--radius-control); background: var(--area); color: var(--on-colour); font-family: var(--font-heading); font-weight: 700; font-size: 30px; line-height: 1; }
 .band-title { flex: 1 1 300px; display: grid; gap: 2px; }
-.band .location { color: var(--on-colour); font-weight: 500; }
+.band .location { color: var(--muted); font-weight: 500; }
 /* One row of tabs. With many lists it scrolls sideways rather than stacking into a block. */
-.band-tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .5) transparent; }
-.band-tab { flex: none; white-space: nowrap; display: flex; align-items: center; min-height: var(--button-height); padding: 0 18px; border-radius: var(--radius-control) var(--radius-control) 0 0; color: var(--on-colour); text-decoration: none; font-weight: 600; }
-.band-tab:hover { background: rgb(255 255 255 / .16); }
-.band-tab[aria-current] { background: var(--ground); color: var(--ink); }
-.band-tab:focus-visible, .band .button:focus-visible { outline-color: var(--on-colour); }
+.band-tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--control-border) transparent; }
+.band-tab { flex: none; white-space: nowrap; display: flex; align-items: center; min-height: var(--button-height); padding: 0 18px; border-bottom: 3px solid transparent; color: var(--muted); text-decoration: none; font-weight: 600; }
+.band-tab:hover { color: var(--ink); background: var(--ground); }
+.band-tab[aria-current] { color: var(--ink); border-bottom-color: var(--area); }
 
 /* Controls */
 .button { display: inline-flex; align-items: center; justify-content: center; min-height: var(--button-height); padding: 0 16px; border: 0; border-radius: var(--radius-control); background: var(--primary); color: var(--on-colour); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; width: fit-content; white-space: nowrap; }
@@ -66,7 +65,6 @@ a { color: var(--primary-on-tint); }
 .button:disabled { opacity: .45; cursor: not-allowed; }
 .button-quiet { background: var(--surface); color: var(--primary-on-tint); border: 1px solid var(--control-border); }
 .button-quiet:hover { background: var(--primary-tint); }
-.band .button-quiet { border-color: var(--on-colour); }
 .link-button { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
 .banner { background: var(--attention-banner); border: 1px solid var(--attention-border); color: var(--attention-text); border-radius: var(--radius-card); padding: 12px 16px; }
 
@@ -359,8 +357,8 @@ a { color: var(--primary-on-tint); }
 .peek-facts { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .peek a { font-weight: 600; }
 /* Where you came from, when a link inside another record brought you here. */
-.came-from { margin: -8px 0 14px; padding: 8px 12px; border-radius: var(--radius-control); background: rgb(255 255 255 / .16); color: var(--on-colour); font-size: 14px; width: fit-content; }
-.came-from a { color: inherit; font-weight: 600; }
+.came-from { margin: -4px 0 14px; padding: 8px 12px; border-radius: var(--radius-control); background: var(--ground); color: var(--ink); font-size: 14px; width: fit-content; }
+.came-from a { color: var(--primary-on-tint); font-weight: 600; }
 .plain-list .figure { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .band .location a { color: inherit; }
 
@@ -509,9 +507,11 @@ a { color: var(--primary-on-tint); }
 .rollover-findings { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 
 /* The row of views across the top of every page. Quiet until used: it is a way of looking, not a place. */
-.view-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 40px; background: var(--surface); border-bottom: 1px solid var(--line); font-size: 14px; }
+.view-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; padding: 8px 40px; background: var(--surface); border-bottom: 1px solid var(--line); font-size: 14px; }
 .view-bar-label { color: var(--muted); font-weight: 600; margin-right: 4px; }
-.view-choice { min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.view-choice { min-height: var(--button-height); padding: 0 14px; border: 1px solid var(--control-border); border-radius: 0; margin-left: -1px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.view-bar-label + .view-choice { margin-left: 0; border-radius: var(--radius-control) 0 0 var(--radius-control); }
+.view-choice:last-of-type { border-radius: 0 var(--radius-control) var(--radius-control) 0; }
 /* Each view has the colour of the area its job mostly works in. The pill carries it, and so does Today behind it. */
 [data-colour='enrolments'] { --view: var(--area-enrolments); }
 [data-colour='programs'] { --view: var(--area-programs); }
@@ -519,12 +519,12 @@ a { color: var(--primary-on-tint); }
 [data-colour='finance'] { --view: var(--area-finance); }
 .view-choice { display: inline-flex; align-items: center; gap: 8px; }
 .view-choice[data-colour]::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--view); flex: none; }
-.view-choice[data-colour] { border-color: color-mix(in srgb, var(--view) 45%, var(--surface)); }
-.view-choice:hover { border-color: var(--view, var(--primary)); }
+.view-choice:hover { background: var(--ground); }
+.view-choice:focus-visible { position: relative; z-index: 1; }
 .view-choice[aria-pressed='true'] { background: var(--view, var(--ink)); border-color: var(--view, var(--ink)); color: var(--on-colour); }
 .view-choice[aria-pressed='true']::before { background: var(--on-colour); }
 .main[data-colour] { background: color-mix(in srgb, var(--view) 11%, var(--ground)); }
 .main[data-colour] .view-bar { border-bottom: 3px solid var(--view); }
 .main[data-colour] .task-first { background: var(--view); border-color: var(--view); }
-.view-bar-note { color: var(--muted); margin-left: 8px; flex: 1 1 320px; min-width: 0; }
+.view-bar-note { color: var(--muted); margin-left: 16px; flex: 1 1 320px; min-width: 0; }
 @media (max-width: 860px) { .view-bar { padding: 8px 16px; } .view-choice { min-height: 44px; } .view-bar-note { flex-basis: 100%; margin-left: 0; } }
