@@ -8,9 +8,11 @@ More people are joining, including work on an assistant inside onCourse.
 **Decided**
 
 - `CONTRIBUTING.md` is the guide for anyone joining. `AGENTS.md` carries the same rules in short form.
-- `main` is protected: changes arrive by pull request and the check must pass. A required approval is not
-  switched on yet, because pull requests are currently opened and merged from the same GitHub account and it
-  would block every merge. It should be switched on as soon as contributors use their own accounts.
+- `main` is to be protected in the repository's settings: changes arrive by pull request, the `check` must
+  pass, no force pushes, no deletion. This is set by the repository owner; it could not be set from the
+  session that wrote this. A required approval should wait, because pull requests are currently opened and
+  merged from the same GitHub account and it would block every merge. Switch it on as soon as contributors
+  use their own accounts.
 - `docs/workflows.md` is the queue of what is next.
 - New decisions are filed one per file in `docs/decisions/`, so parallel work does not collide in one document.
 - A pull request template asks each change to say what it saves and what is proven.
