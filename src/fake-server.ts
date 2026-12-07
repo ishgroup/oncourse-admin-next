@@ -45,6 +45,10 @@ export interface FakeServer {
    * before it lets the person in, in the server's own order. `code` is the six digits it accepts.
    */
   signIn?: { password: string; asks?: readonly ('licence' | 'change' | 'elsewhere' | 'offer' | 'setup' | 'code')[]; code?: number; refuses?: string };
+  /** Notes by record, as 'Contact:86'. A note that is added joins them, unless `notesLost` is set. */
+  notes?: Record<string, object[]>;
+  /** How adding a note goes wrong: 'lost' answers done and saves nothing, as the real service can; 'forbidden' refuses. */
+  notesTrouble?: 'lost' | 'forbidden';
   /** True when saving a roll does not answer, so the outcome is unknown. */
   rollFails?: boolean;
   /** True when saving a layout is refused. */
@@ -68,7 +72,7 @@ const json = (body: unknown, status = 200) =>
  * Stands in for the onCourse server: in tests, and in the clickable preview. Returns the function to answer
  * requests with, and the list of calls made.
  */
-export const fakeAnswers = ({ session: startsAs = 'in', signIn, user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false, readOnly = [], gets = {}, sessions = [], fees = {}, refusals = {}, getsStartingWith = {}, offers = {}, uncounted = [], saveFails = false, rollFails = false, saveRefused, users, userTrouble }: FakeServer = {}) => {
+export const fakeAnswers = ({ session: startsAs = 'in', signIn, user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false, readOnly = [], gets = {}, sessions = [], fees = {}, refusals = {}, getsStartingWith = {}, offers = {}, uncounted = [], saveFails = false, rollFails = false, notes = {}, notesTrouble, saveRefused, users, userTrouble }: FakeServer = {}) => {
   const staff = [...(users ?? [])];
   let session = startsAs;
   let accessAsked = 0;
@@ -151,6 +155,20 @@ export const fakeAnswers = ({ session: startsAs = 'in', signIn, user, denied = [
         rows: ordered.slice(offset, offset + pageSize), filteredCount: uncounted.includes(entity) ? null : matching.length,
         layout: 'Three column', filterColumnWidth: 200, tagsOrder: []
       });
+    }
+    // Notes on a record. Reading needs the record's own right; adding is refused for a role without it.
+    const notePath = /^\/a\/v1\/list\/entity\/note\?entityName=(\w+)&entityId=(\d+)$/.exec(url);
+    if (notePath) {
+      const key = `${notePath[1]}:${notePath[2]}`;
+      if (denied.includes(notePath[1] ?? '')) return json({ message: 'Forbidden' }, 403);
+      if (method === 'GET') return json(notes[key] ?? []);
+      if (method === 'POST') {
+        const sent = (body ?? {}) as { message?: string };
+        if (notesTrouble === 'forbidden') return json({ errorMessage: 'Sorry, you have no permissions to edit this entity.' }, 403);
+        if (!sent.message || !sent.message.trim()) return json({ id: null, propertyName: 'message', errorMessage: 'Message is required.' }, 400);
+        if (notesTrouble !== 'lost') notes[key] = [...(notes[key] ?? []), { id: 7000 + (notes[key]?.length ?? 0), message: sent.message, created: new Date().toISOString(), createdBy: 'Alex Nguyen' }];
+        return new Response(null, { status: 204 });
+      }
     }
     // Saving marks on a roll, as the attendance service does: each line by its id, whole; a reason is required
     // for an absence with a reason; the lines sent are the only ones changed.

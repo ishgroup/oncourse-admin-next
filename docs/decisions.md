@@ -647,3 +647,14 @@ beside a session on Today and the timetable, and from each session on a class pa
   always stated, and a refusal and a lost answer are told apart, as elsewhere.
 - Marking the rest of a class as here touches only lines that are still unmarked.
 
+## 42. Notes on a person
+
+A contact's page shows the notes staff have written, newest first, and a box to add one.
+
+- Adding saves through the existing note service. That service can answer "done" when it has failed and only
+  logged the fault, so its answer is not trusted: the notes are read again and the new one looked for. If it
+  is not there, the page says so and keeps the text.
+- Changing or deleting a note needs a special right and stays on the existing screen.
+- The component takes any record type the note service accepts. It is on contacts first because that is
+  where the two colleges' staff write them.
+

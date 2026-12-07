@@ -11,7 +11,7 @@ can be done in this client. "Read" means it can be seen here and is changed in t
 | 4 | Find a person and see their record | Here | |
 | 5 | Add a new person | Not built | Next. |
 | 6 | Change a person's details | Not built | Next. The save sends the whole record back, so it must pass every field through untouched. |
-| 7 | Write a note on a person | Not built | Common at the web-heavy college. |
+| 7 | Write a note on a person | Here | Decision 42. Changing or deleting a note stays on the existing screen. |
 | 8 | Record a payment against an existing invoice | Not built | |
 | 9 | Apply a credit, cancel or transfer an enrolment, refund | Not built | Money moves. A developer should review each. |
 | 10 | Set an outcome result | Here | One at a time. In bulk is not built. |
