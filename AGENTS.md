@@ -6,6 +6,30 @@ Guidance for anyone, person or assistant, working in this repository.
 
 A new admin client for onCourse that runs beside the existing client (`client-html` in `ishgroup/oncourse`) against the same server. Baseline server release: 124.2.2.
 
+## The aim
+
+A new admin client that:
+
+1. makes daily admin work faster and clearer than the existing client, arranged around the jobs people do rather than the database;
+2. loses nothing: whatever is not rebuilt stays one link away in existing onCourse;
+3. needs no server change and treats a college's data with care (every save checked, three outcomes told apart, a role sees only what it may do);
+4. is proven before any college relies on it: tested by the team, reviewed by developers, honest about what has and has not been tried;
+5. can be built by several people working the same disciplined way.
+
+## Before building anything: test the request against the aim
+
+Every request, whoever makes it (the owner, a colleague, a college, or an idea of your own), is tested first. Answer these in a few lines before writing code:
+
+| Question | It fails when |
+|---|---|
+| Whose job does it make easier, and how often? | It helps rarely, or only experts, while adding steps for everyone |
+| Does it move towards tasks or towards copying the old client? | It rebuilds old complexity without a reason |
+| What does it cost in risk? | It saves, touches money or compliance, or needs something the server cannot do |
+| Is there a simpler version with most of the benefit? | A smaller change gives most of the value |
+| What happens if it is not built? | Nothing much: people manage, or link through |
+
+Give one verdict, with the reason: **build as asked**, **build a simpler version**, **defer**, or **do not build**. Say it to the person who asked before building, and put it in the pull request. A request that fails is not built quietly in a reduced form; the person decides with the verdict in front of them.
+
 ## Rules
 
 1. **No server changes.** This client uses the onCourse API as published. If something cannot be done with the existing API, record it in `docs/decisions.md` as an open question. Do not work around it.
