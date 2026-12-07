@@ -357,8 +357,8 @@ a { color: var(--primary-on-tint); }
 .peek-facts { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .peek a { font-weight: 600; }
 /* Where you came from, when a link inside another record brought you here. */
-.came-from { margin: -8px 0 14px; padding: 8px 12px; border-radius: var(--radius-control); background: rgb(255 255 255 / .16); color: var(--on-colour); font-size: 14px; width: fit-content; }
-.came-from a { color: inherit; font-weight: 600; }
+.came-from { margin: -4px 0 14px; padding: 8px 12px; border-radius: var(--radius-control); background: var(--ground); color: var(--ink); font-size: 14px; width: fit-content; }
+.came-from a { color: var(--primary-on-tint); font-weight: 600; }
 .plain-list .figure { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .band .location a { color: inherit; }
 
@@ -509,7 +509,7 @@ a { color: var(--primary-on-tint); }
 /* The row of views across the top of every page. Quiet until used: it is a way of looking, not a place. */
 .view-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; padding: 8px 40px; background: var(--surface); border-bottom: 1px solid var(--line); font-size: 14px; }
 .view-bar-label { color: var(--muted); font-weight: 600; margin-right: 4px; }
-.view-choice { min-height: 40px; padding: 0 14px; border: 1px solid var(--control-border); border-radius: 0; margin-left: -1px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.view-choice { min-height: var(--button-height); padding: 0 14px; border: 1px solid var(--control-border); border-radius: 0; margin-left: -1px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
 .view-bar-label + .view-choice { margin-left: 0; border-radius: var(--radius-control) 0 0 var(--radius-control); }
 .view-choice:last-of-type { border-radius: 0 var(--radius-control) var(--radius-control) 0; }
 /* Each view has the colour of the area its job mostly works in. The pill carries it, and so does Today behind it. */
