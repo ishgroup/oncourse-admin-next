@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { getClass, getClassAttendance, type ClassRecord, type StudentAttendance } from '../api/classes';
 import { apiRequest } from '../api/http';
 import { withRetry } from '../api/retry';
@@ -54,7 +55,7 @@ export const SessionTable = ({ sessions, now, classes, marks, showHead }: { sess
           return (
             <tr key={session.id}>
               <td><span className="timetable-clock">{timeRange(session)}</span>{cue && <span className="detail"><CueMark cue={cue} /></span>}</td>
-              <td className="link"><RecordLink entity="CourseClass" id={session.classId}>{session.name ?? 'Class'}</RecordLink> <span className="quiet">{session.code}</span>{roll && <span className="detail"><CueMark cue={roll} /></span>}</td>
+              <td className="link"><RecordLink entity="CourseClass" id={session.classId}>{session.name ?? 'Class'}</RecordLink> <span className="quiet">{session.code}</span>{roll && <span className="detail"><CueMark cue={roll} /> <Link className="roll-link" to={`/roll/${session.classId}/${session.id}`}>{roll.tone === 'success' ? 'Open the roll' : 'Mark the roll'}</Link></span>}</td>
               <td>{places && <>{places.enrolled}{places.maximum === null ? '' : ` of ${places.maximum}`}{places.note && <span className="detail"><span className={`mark mark-${places.note.tone}`}>{places.note.text}</span></span>}</>}</td>
               <td>{whereHeld(session) || <span className="mark mark-attention">No room set</span>}</td>
               <td>{session.tutors?.join(', ') || <span className="mark mark-attention">No tutor set</span>}</td>

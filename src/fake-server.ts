@@ -45,6 +45,8 @@ export interface FakeServer {
    * before it lets the person in, in the server's own order. `code` is the six digits it accepts.
    */
   signIn?: { password: string; asks?: readonly ('licence' | 'change' | 'elsewhere' | 'offer' | 'setup' | 'code')[]; code?: number; refuses?: string };
+  /** True when saving a roll does not answer, so the outcome is unknown. */
+  rollFails?: boolean;
   /** True when saving a layout is refused. */
   refuseLayout?: boolean;
   /** After the first permission answer, the rest never arrive: a server that is slow to answer. */
@@ -66,7 +68,7 @@ const json = (body: unknown, status = 200) =>
  * Stands in for the onCourse server: in tests, and in the clickable preview. Returns the function to answer
  * requests with, and the list of calls made.
  */
-export const fakeAnswers = ({ session: startsAs = 'in', signIn, user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false, readOnly = [], gets = {}, sessions = [], fees = {}, refusals = {}, getsStartingWith = {}, offers = {}, uncounted = [], saveFails = false, saveRefused, users, userTrouble }: FakeServer = {}) => {
+export const fakeAnswers = ({ session: startsAs = 'in', signIn, user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false, readOnly = [], gets = {}, sessions = [], fees = {}, refusals = {}, getsStartingWith = {}, offers = {}, uncounted = [], saveFails = false, rollFails = false, saveRefused, users, userTrouble }: FakeServer = {}) => {
   const staff = [...(users ?? [])];
   let session = startsAs;
   let accessAsked = 0;
@@ -149,6 +151,22 @@ export const fakeAnswers = ({ session: startsAs = 'in', signIn, user, denied = [
         rows: ordered.slice(offset, offset + pageSize), filteredCount: uncounted.includes(entity) ? null : matching.length,
         layout: 'Three column', filterColumnWidth: 200, tagsOrder: []
       });
+    }
+    // Saving marks on a roll, as the attendance service does: each line by its id, whole; a reason is required
+    // for an absence with a reason; the lines sent are the only ones changed.
+    const rollPath = /^\/a\/v1\/list\/entity\/courseClass\/attendance\/student\/(\d+)$/.exec(url);
+    if (rollPath && method === 'POST') {
+      const held = (classes[rollPath[1] ?? '']?.attendance ?? []) as { id: number; attendanceType: string; note: string | null }[];
+      const sent = (Array.isArray(body) ? body : []) as { id?: number; attendanceType?: string; note?: string | null }[];
+      if (readOnly.includes('CourseClass')) return json({ errorMessage: 'Sorry, you have no permissions to edit student attendance. Please contact your administrator' }, 403);
+      if (rollFails) return json({ message: 'unavailable' }, 503);
+      for (const line of sent) {
+        if (!held.some(item => item.id === line.id)) return json({ id: line.id, propertyName: 'id', errorMessage: 'Record with id does not exist.' }, 400);
+        if (!line.attendanceType) return json({ id: line.id, propertyName: 'attendanceType', errorMessage: 'Attendance type is required' }, 400);
+        if (line.attendanceType === 'Absent with reason' && (line.note === null || line.note === undefined)) return json({ id: line.id, propertyName: 'note', errorMessage: "You must enter an explanation for a student marked as 'Absent with reason.'" }, 400);
+      }
+      for (const line of sent) Object.assign(held.find(item => item.id === line.id) ?? {}, line);
+      return new Response(null, { status: 204 });
     }
     const classPath = /^\/a\/v1\/list\/entity\/courseClass\/(?:(timetable|tutor|budget|attendance\/student|assessment|trainingPlan)\/)?(\d+)$/.exec(url);
     if (classPath && method === 'GET') {

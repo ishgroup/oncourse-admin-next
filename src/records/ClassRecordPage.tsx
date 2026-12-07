@@ -72,7 +72,7 @@ const ClassBody = ({ value, id }: { value: ClassRecord; id: string }) => {
         {ordered.length > 0 && (
           <div className="roll">
             <table className="roll-table">
-              <thead><tr><th scope="col">Day</th><th scope="col">Time</th><th scope="col" className="figure">Hours</th><th scope="col">Room</th><th scope="col">Tutors</th></tr></thead>
+              <thead><tr><th scope="col">Day</th><th scope="col">Time</th><th scope="col" className="figure">Hours</th><th scope="col">Room</th><th scope="col">Tutors</th><th scope="col">Roll</th></tr></thead>
               <tbody>
                 {ordered.map(session => {
                   const start = whenParts(session.start);
@@ -85,6 +85,7 @@ const ClassBody = ({ value, id }: { value: ClassRecord; id: string }) => {
                       <td className="figure">{sessionHours(session)}</td>
                       <td className={where ? undefined : 'quiet'}>{where || 'Not set'}</td>
                       <td className={session.tutors.length ? undefined : 'quiet'}>{session.tutors.join(', ') || 'Not set'}</td>
+                      <td className="short"><Link to={`/roll/${id}/${session.id}`}>Roll<span className="visually-hidden"> for {start?.day}</span></Link></td>
                     </tr>
                   );
                 })}

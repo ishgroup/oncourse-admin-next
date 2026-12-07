@@ -360,6 +360,14 @@ const sessions = CLASSES.filter(item => !item.cancelled).flatMap(item => session
 {
   const day = new Date();
   const todayAt = (hour: number) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour).toISOString();
+  // The morning session has a roll to mark: a line per student, as the server creates them, none marked yet.
+  CLASSES.filter(item => !item.cancelled).slice(0, 1).forEach(item => {
+    const held = classes[String(item.id)];
+    if (!held) return;
+    const names = ['Sam Lee', 'Kim Tran', 'Priya Nair', "Jack O'Brien", 'Mei Chen', 'Tom Baker'];
+    held.sessions = [...(held.sessions ?? []), { id: 900000, name: null, start: todayAt(9), end: todayAt(12), room: item.room.name, site: roomSite(item.room), tutors: [item.tutor.name] }];
+    held.attendance = [...(held.attendance ?? []), ...names.map((contactName, index) => ({ id: 990000 + index, sessionId: 900000, contactId: 5000 + index, contactName, attendanceType: 'Unmarked', note: null }))];
+  });
   CLASSES.filter(item => !item.cancelled).slice(0, 2).forEach((item, index) => sessions.push({
     id: 900000 + index, name: item.course.name, start: todayAt(index === 0 ? 9 : 18), end: todayAt(index === 0 ? 12 : 21),
     room: index === 0 ? item.room.name : null as unknown as string, site: index === 0 ? roomSite(item.room) : null as unknown as string, tutors: [item.tutor.name], code: uniqueCode(item), classId: item.id
