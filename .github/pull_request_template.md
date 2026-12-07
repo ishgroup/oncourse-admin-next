@@ -2,6 +2,10 @@
 
 <!-- Plain words. Which row of docs/workflows.md is it? -->
 
+## Tested against the aim
+
+<!-- AGENTS.md, "Before building anything". Who it helps and how often, the risk, the simpler version considered, and the verdict: build as asked, build a simpler version, defer, or do not build. -->
+
 ## Does it save anything?
 
 <!-- No, or: what it saves, through which existing service, and how saved / refused / unknown are told apart. -->
