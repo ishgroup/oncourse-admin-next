@@ -123,17 +123,17 @@ describe('Today', () => {
       { id: 2, name: 'Overdue invoices', lastRuns: [{ date: hoursAgo(2), status: 'Script failed' }] },
       { id: 3, name: 'Never ran', lastRuns: [] }
     ] } });
-    const glance = within(await screen.findByRole('region', { name: 'Scripts, at a glance' }));
+    const glance = within(await screen.findByRole('region', { name: 'Scheduled scripts, latest' }));
     expect(glance.getAllByRole('listitem').map(item => [item.querySelector('.mark')?.textContent, item.querySelector('.scripts-glance-name')?.textContent])).toEqual([['Failed', 'Overdue invoices'], ['Ran', 'Class reminder']]);
     expect(glance.getByText('The last 2 to run. 1 failed on its last run.')).toBeTruthy();
-    expect(glance.getByRole('link', { name: 'All scheduled activity' }).getAttribute('href')).toBe('/scheduled');
+    expect(glance.getByRole('link', { name: 'More: all scheduled activity' }).getAttribute('href')).toBe('/scheduled');
   });
 
   it('shows nothing about scripts to a role that may not read automation', async () => {
     open();
     await screen.findByRole('region', { name: 'Needs attention' });
     await card(/classes start in the next two weeks/);
-    expect(screen.queryByRole('region', { name: 'Scripts, at a glance' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Scheduled scripts, latest' })).toBeNull();
   });
 
   it('sums the day up in a sentence from what it has counted', async () => {

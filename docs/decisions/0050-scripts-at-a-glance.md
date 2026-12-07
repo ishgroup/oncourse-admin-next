@@ -7,8 +7,8 @@ last five to ten scripts that were triggered, with the full page one step away.
 
 **Decided**
 
-- Today, in the Everything view, has a "Scripts, at a glance" section: the scripts that ran most recently,
-  newest first, each marked Ran or Failed with when, a line saying how many failed, and a link to scheduled
+- Today, in the Everything view, has a "Scheduled scripts, latest" section, last on the page after Coming up: the scripts that ran most recently,
+  newest first, each marked Ran or Failed with when, a line saying how many failed, and a "More" link to scheduled
   activity. Up to eight are shown.
 - It uses the server's own list of recently run scripts, which is one request and holds the last ten.
 - A role that may not read automation is shown nothing, not an error.

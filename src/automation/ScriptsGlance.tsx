@@ -30,8 +30,8 @@ export const ScriptsGlance = () => {
   return (
     <section className="today-block" aria-labelledby="today-scripts">
       <div className="today-block-head">
-        <h2 id="today-scripts">Scripts, at a glance</h2>
-        <Link to="/scheduled">All scheduled activity</Link>
+        <h2 id="today-scripts">Scheduled scripts, latest</h2>
+        <Link to="/scheduled" aria-label="More: all scheduled activity">More</Link>
       </div>
       {scripts.length === 0 ? <p className="today-empty">No script has run recently.</p> : (
         <>

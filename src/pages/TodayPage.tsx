@@ -232,9 +232,6 @@ export const TodayPage = () => {
         </section>
       )}
 
-      {/* Automation is everyone's concern in the general view; a job's own view keeps to that job. */}
-      {view.key === 'all' && <ScriptsGlance />}
-
       {ahead.length > 0 && (
         <section className="today-block" aria-labelledby="today-ahead">
           <div className="today-block-head"><h2 id="today-ahead">Coming up</h2></div>
@@ -247,6 +244,9 @@ export const TodayPage = () => {
           </div>
         </section>
       )}
+
+      {/* Automation is everyone's concern in the general view; a job's own view keeps to that job. */}
+      {view.key === 'all' && <ScriptsGlance />}
 
       {FUNCTIONS.filter(canOpen).length === 0 && <p className="muted">Your role does not open any list here yet.</p>}
     </div>
