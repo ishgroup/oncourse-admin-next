@@ -4,6 +4,13 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
+# Which build this is, for the label in the client's menu. Set by the image workflow; empty for a local build.
+ARG BUILD_NUMBER=""
+ARG BUILD_COMMIT=""
+ARG BUILD_TIME=""
+ARG BUILD_BY=""
+ARG BUILD_CHANGE=""
+ENV BUILD_NUMBER=$BUILD_NUMBER BUILD_COMMIT=$BUILD_COMMIT BUILD_TIME=$BUILD_TIME BUILD_BY=$BUILD_BY BUILD_CHANGE=$BUILD_CHANGE
 RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:stable-alpine

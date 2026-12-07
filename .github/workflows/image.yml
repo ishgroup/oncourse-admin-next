@@ -20,12 +20,44 @@ jobs:
     permissions:
       contents: read
       packages: write
+      pull-requests: read
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Describe this build
+        # What the client shows in its menu: which build this is, who made the last change and when.
+        # Every value is read into the environment, never written into a command, and is kept to one line.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          one_line() { tr -d '\r\n' | cut -c1-120; }
+          subject="$(git log -1 --format=%s | one_line)"
+          when="$(git log -1 --format=%cI | one_line)"
+          login="$GITHUB_ACTOR"
+          change=""
+          number="$(printf '%s' "$subject" | sed -n 's/^Merge pull request #\([0-9][0-9]*\) .*/\1/p')"
+          if [ -n "$number" ]; then
+            author="$(gh api "repos/$REPO/pulls/$number" --jq '.user.login' 2>/dev/null | one_line || true)"
+            title="$(gh api "repos/$REPO/pulls/$number" --jq '.title' 2>/dev/null | one_line || true)"
+            [ -n "$author" ] && login="$author"
+            [ -n "$title" ] && change="#$number $title"
+          fi
+          # A person's name as they have set it on GitHub; their login when they have not.
+          name="$(gh api "users/$login" --jq '.name // empty' 2>/dev/null | one_line || true)"
+          {
+            echo "BUILD_NUMBER=$GITHUB_RUN_NUMBER"
+            echo "BUILD_COMMIT=${GITHUB_SHA::7}"
+            echo "BUILD_TIME=$when"
+            echo "BUILD_BY=${name:-$login}"
+            echo "BUILD_CHANGE=$change"
+          } >> "$GITHUB_ENV"
       - name: Build
-        run: docker build -t admin-next:candidate .
+        run: >
+          docker build -t admin-next:candidate
+          --build-arg BUILD_NUMBER --build-arg BUILD_COMMIT --build-arg BUILD_TIME --build-arg BUILD_BY --build-arg BUILD_CHANGE .
       - name: Check the image answers as the deployment expects
         run: |
           set -euo pipefail

@@ -334,6 +334,8 @@ a { color: var(--primary-on-tint); }
 .sign-in-check { display: flex; gap: 10px; align-items: flex-start; }
 .sign-in-check input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
 .sign-in-foot { margin: 0; font-size: 14px; }
+.build-label { display: grid; gap: 1px; margin: 12px 0 0; padding: 10px 12px 0; border-top: 1px solid var(--line); font-size: 12.5px; line-height: 1.35; color: var(--muted); }
+.build-label strong { color: var(--ink); font-weight: 600; }
 .sign-out { border: 0; background: none; width: 100%; text-align: left; font: inherit; cursor: pointer; }
 
 @media (max-width: 760px) {
