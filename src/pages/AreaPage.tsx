@@ -56,6 +56,13 @@ export const AreaPage = () => {
             <p><Link to="/people/new">Add a person</Link></p>
           </section>
         )}
+        {(area.key === 'setup' || area.key === 'reports') && (
+          <section className="card" aria-label="Scheduled activity">
+            <h2>Scheduled activity</h2>
+            <p className="muted">Every script that is switched on, when it last ran, and any that failed or did not run when expected.</p>
+            <p><Link to="/scheduled">Open scheduled activity</Link></p>
+          </section>
+        )}
         {area.key === 'setup' && (
           <section className="card" aria-label="Users">
             <h2>Users</h2>

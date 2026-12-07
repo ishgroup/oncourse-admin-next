@@ -25,6 +25,7 @@ can be done in this client. "Read" means it can be seen here and is changed in t
 | 17 | Deposit banking; finalise a period; payment plans in batch | Existing screens | Accounting operations. Not to be rebuilt without a developer. |
 | 18 | AVETMISS export; VET reporting | Existing screens | Compliance output must match exactly. Not to be rebuilt without a developer. |
 | 19 | Preferences; automation; change my password | Existing screens | |
+| 19a | See that scheduled scripts ran | Here | Decision 47. Read only; changing a script stays on the existing screen. |
 
 Of the 79 functions on the existing menu, 65 open a page in this client. Four of the rest are outside links
 (help, website setup). The ten that remain are rows 1 (Checkout itself), 17, 18 and 19 above, plus Security.

@@ -338,7 +338,23 @@ const users = [
   { id: 4, firstName: 'Mele', lastName: 'Tupou', email: 'mele@riverbend.example', role: 201, admin: false, active: false, lastLoggedIn: '2026-06-18T01:00:00.000Z' }
 ];
 
+// Scripts for the scheduled activity page: times are set against whenever the preview is opened.
+const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3600000).toISOString();
+const ran = (...hours: number[]) => hours.map(hour => ({ date: hoursAgo(Math.abs(hour)), status: hour < 0 ? 'Script failed' : 'Script executed' }));
+const SCRIPTS = [
+  { id: 1, name: 'Class reminder, two days before', shortDescription: 'Emails each student two days before their class starts.', trigger: { type: 'Schedule', cron: { scheduleType: 'Daily morning (about 6am)' } }, lastRun: ran(6, 30, 54, 78, 102) },
+  { id: 2, name: 'Overdue invoice reminder', shortDescription: 'Emails anyone whose invoice is past its due date.', trigger: { type: 'Schedule', cron: { scheduleType: 'Daily morning (about 6am)' } }, lastRun: ran(-6, 30, 54, 78) },
+  { id: 3, name: 'Nightly finance export', shortDescription: 'Sends the day\u2019s transactions to the accounting system.', trigger: { type: 'Schedule', cron: { scheduleType: 'Daily evening (about 8pm)' } }, lastRun: ran(88, 112, 136) },
+  { id: 4, name: 'Waiting list check', shortDescription: 'Tells waiting students when a place opens.', trigger: { type: 'Schedule', cron: { scheduleType: 'Hourly' } }, lastRun: ran(1, 2, 3, 4, 5, 6, 7) },
+  { id: 5, name: 'Month-end tutor pay summary', shortDescription: 'Prepares the tutor pay summary on the first of the month.', trigger: { type: 'Schedule', cron: { scheduleType: 'Custom', custom: '0 0 6 1 * ?' } }, lastRun: ran(150) },
+  { id: 6, name: 'Enrolment confirmation', shortDescription: 'Emails a confirmation when an enrolment succeeds.', trigger: { type: 'Enrolment successful' }, lastRun: ran(2, 5, 9, 26, 31) },
+  { id: 7, name: 'Class cancelled notice', shortDescription: 'Tells enrolled students when their class is cancelled.', trigger: { type: 'Class cancelled' }, lastRun: [] },
+  { id: 8, name: 'Certificate issued email', shortDescription: 'Sends a certificate when one is created.', trigger: { type: 'On create', entityName: 'Certificate' }, lastRun: ran(50, 190) }
+];
+
 const gets: NonNullable<FakeServer['gets']> = {
+  [`/list/plain?entity=Script&columns=name,automationStatus&search=${encodeURIComponent('automationStatus != Hidden')}&pageSize=1000&sortings=name&ascending=true`]: { rows: [...SCRIPTS.map(script => ({ id: String(script.id), values: [script.name, 'Enabled'] })), { id: '20', values: ['Birthday greeting', 'Installed but Disabled'] }] },
+  ...Object.fromEntries(SCRIPTS.map(script => [`/list/entity/script/${script.id}`, script])),
   '/role': [{ id: 200, name: 'Financial Manager', rights: {} }, { id: 201, name: 'Enrolment Officer', rights: {} }, { id: 202, name: 'Course Manager', rights: {} }],
   [`/list/plain?entity=Site&columns=name&search=${encodeURIComponent('isAdministrationCentre == true')}&pageSize=50`]: { rows: [{ id: '1', values: ['Riverbend campus'] }] },
   '/holiday': [{ id: '1', description: 'Summer closure', startDate: '2026-12-21', endDate: '2027-01-08', repeat: 'year' }, { id: '2', description: 'Riverbend show day', startDate: '2027-03-12', endDate: '2027-03-12', repeat: 'none' }],
