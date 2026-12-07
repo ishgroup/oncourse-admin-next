@@ -6,6 +6,9 @@ import { CommandPalette } from './CommandPalette';
 
 /** The lists a front-line role is shown directly in its menu. */
 import { useView, ViewBar } from '../views/ViewContext';
+import { BUILD, buildLines } from './build';
+
+const label = buildLines(BUILD);
 
 const DESK_LISTS = ['contacts', 'classes', 'enrolments'] as const;
 
@@ -89,6 +92,11 @@ export const Shell = ({ children }: { children: ReactNode }) => {
         <hr className="nav-rule" />
         <NavLink className="nav-link" to="/areas">All areas</NavLink>
         <a className="nav-link" href="/">Existing onCourse</a>
+        <p className="build-label" aria-label="This build" title={label.change}>
+          <strong>{label.version}</strong>
+          {label.by && <span>{label.by}</span>}
+          {label.when && <span>{label.when}</span>}
+        </p>
         {userName && <p className="signed-in-as">Signed in as <strong>{userName}</strong></p>}
         <button type="button" className="nav-link sign-out" disabled={leaving === 'going'} onClick={signOutNow}>{leaving === 'going' ? 'Signing out' : 'Sign out'}</button>
         {leaving === 'failed' && <p className="signed-in-as" role="alert">You are still signed in: onCourse could not be reached. Try again.</p>}
