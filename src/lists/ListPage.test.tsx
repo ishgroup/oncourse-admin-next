@@ -308,3 +308,61 @@ describe('filters on a narrow screen', () => {
     expect(document.getElementById('list-filters')?.getAttribute('data-open')).toBe('true');
   });
 });
+
+describe('tags and saved filters in a list', () => {
+  const people: FakeList = {
+    columns: [
+      { title: 'Last name', attribute: 'lastName', visible: true },
+      { title: 'First name', attribute: 'firstName', visible: true },
+      { title: 'Tags', attribute: 'tagColors', type: 'Tags', visible: true }
+    ],
+    rows: [
+      { id: '10', values: ['Lee', 'Sam', '[1f6fa8, c3352a]'] },
+      { id: '11', values: ['Tran', 'Kim', '[7a3e9d]'] },
+      { id: '12', values: ['Nair', 'Priya', '[]'] }
+    ],
+    tagged: { '901': ['10'], '902': ['11'], '911': ['10'] },
+    selects: { 'postcode in': ['12'] }
+  };
+  const tags = [
+    { id: 900, name: 'Funding', type: 'Tag', childTags: [{ id: 901, name: 'Skills First', color: '1f6fa8' }, { id: 902, name: 'Fee for service', color: '7a3e9d' }] },
+    { id: 910, name: 'Follow up', type: 'Tag', childTags: [{ id: 911, name: 'Call back', color: 'c3352a' }] }
+  ];
+  const saved = [{ id: 1, name: 'Gippsland postcodes', entity: 'Contact', expression: 'postcode in ("3840")', showForCurrentOnly: false }];
+  const server = (more: Record<string, unknown> = {}) => fakeServer({ records: { Contact: people }, gets: { '/tag/list?entityName=Contact': tags, '/filter?entity=Contact': saved, ...more } });
+
+  it('shows each record\'s tags beside its name, readable in words', async () => {
+    server();
+    open('/list/contacts?f=');
+    const row = (await screen.findByRole('link', { name: 'Lee' })).closest('tr') as HTMLElement;
+    await waitFor(() => expect(within(row).getByRole('img').getAttribute('aria-label')).toBe('Tags: Skills First, Call back'));
+    expect(within(screen.getByRole('table')).getAllByRole('columnheader').map(header => header.textContent)).not.toContain('Tags');
+  });
+
+  it('narrows the list by a ticked tag, sent the way the list service takes it', async () => {
+    const calls = server();
+    open('/list/contacts?f=');
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Fee for service' }));
+    await waitFor(() => expect((calls.at(-1)!.body as { tagGroups?: unknown }).tagGroups).toEqual([{ tagIds: [902] }]));
+    expect(await screen.findByText('Showing 1 to 1 of 1.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Tran' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Funding' })).toBeTruthy();
+  });
+
+  it('offers the college\'s saved filters and applies one', async () => {
+    const calls = server();
+    open('/list/contacts?f=');
+    const group = await screen.findByRole('group', { name: 'Saved filters' });
+    await userEvent.click(within(group).getByRole('checkbox', { name: 'Gippsland postcodes' }));
+    await waitFor(() => expect((calls.at(-1)!.body as { filter?: string }).filter).toBe('(postcode in ("3840"))'));
+    expect(await screen.findByRole('link', { name: 'Nair' })).toBeTruthy();
+  });
+
+  it('goes without tags when the role may not read them, and still shows the list', async () => {
+    fakeServer({ records: { Contact: people }, denied: ['Tag'] });
+    open('/list/contacts?f=');
+    const row = (await screen.findByRole('link', { name: 'Lee' })).closest('tr') as HTMLElement;
+    expect(within(row).getByRole('img').getAttribute('aria-label')).toBe('2 tags');
+    expect(screen.queryByRole('group', { name: 'Funding' })).toBeNull();
+  });
+});

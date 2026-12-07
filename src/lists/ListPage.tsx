@@ -9,6 +9,7 @@ import { listByKey, recordAddress } from './definitions';
 import { activeFilters, buildFilter, sameFilters } from './filters';
 import { RollTable } from './RollTable';
 import { buildSearch, layoutWithSort, nextSort, pageSummary } from './rules';
+import { getSavedFilters, getTags, namesByColour, safeColour, savedFilterGroup, tagGroupsFor, tagRoots, tagsBelow, tickedNames, tickedTags, type SavedFilter, type Tag } from './tags';
 
 const PAGE_SIZE = 50;
 
@@ -38,14 +39,35 @@ export const ListPage = () => {
   const [attempt, setAttempt] = useState(0);
   const [sorting, setSorting] = useState<'idle' | 'saving' | 'failed'>('idle');
   const { canOpen } = useSession();
+  // The college's own tags and saved filters for this record type. Either may be refused for a role; then the
+  // list simply goes without them.
+  const [tags, setTags] = useState<readonly Tag[]>([]);
+  const [saved, setSaved] = useState<readonly SavedFilter[]>([]);
 
   const entity = definition?.entity;
   const search = definition ? buildSearch(typed, definition.searchAttributes) : undefined;
   const filterParam = params.get('f');
-  const groups = definition?.filterGroups ?? [];
+  const builtIn = definition?.filterGroups ?? [];
+  const savedGroup = savedFilterGroup(saved, builtIn);
+  const groups = savedGroup ? [...builtIn, savedGroup] : builtIn;
   const starting = definition?.startingFilters ?? [];
   const active = activeFilters(filterParam, starting, groups);
   const filter = buildFilter(groups, active);
+  const roots = tagRoots(tags);
+  const ticked = tickedTags(params.get('t'), tags);
+  const tagGroups = tagGroupsFor(tags, ticked);
+  const tagKey = tagGroups.map(group => group.tagIds.join('.')).join('|');
+  const narrowedBy = [...active, ...tickedNames(tags, ticked)];
+
+  useEffect(() => {
+    if (!entity) return;
+    const controller = new AbortController();
+    setTags([]);
+    setSaved([]);
+    getTags(entity, controller.signal).then(setTags).catch(() => undefined);
+    getSavedFilters(entity, controller.signal).then(setSaved).catch(() => undefined);
+    return () => controller.abort();
+  }, [entity]);
 
   useEffect(() => setDraft(typed), [typed, listKey]);
 
@@ -53,11 +75,12 @@ export const ListPage = () => {
     if (!entity) return;
     const controller = new AbortController();
     setLoad({ status: 'loading' });
-    getList({ entity, search, filter, pageSize: PAGE_SIZE, offset }, controller.signal)
+    getList({ entity, search, filter, tagGroups, pageSize: PAGE_SIZE, offset }, controller.signal)
       .then(data => setLoad({ status: 'ready', data }))
       .catch(error => { if (!controller.signal.aborted) setLoad({ status: 'error', message: messageFor(error) }); });
     return () => controller.abort();
-  }, [entity, search, filter, offset, attempt]);
+    // tagGroups is rebuilt on every render; tagKey says when it has really changed.
+  }, [entity, search, filter, tagKey, offset, attempt]);
 
   if (!definition) return <Navigate to="/areas" replace />;
 
@@ -66,12 +89,14 @@ export const ListPage = () => {
   const area = entry ? areaByKey(entry.area) : undefined;
 
   // The address holds the search, the filters (only when they differ from the list's starting ones) and the page.
-  const address = (next: { q?: string; filters?: readonly string[]; from?: number }) => {
+  const address = (next: { q?: string; filters?: readonly string[]; tags?: readonly number[]; from?: number }) => {
     const q = next.q ?? typed;
     const filters = next.filters ?? active;
+    const tagIds = next.tags ?? ticked;
     return {
       ...(q ? { q } : {}),
       ...(sameFilters(filters, starting) ? {} : { f: filters.join(',') }),
+      ...(tagIds.length > 0 ? { t: tagIds.join(',') } : {}),
       ...(next.from ? { from: String(next.from) } : {})
     };
   };
@@ -81,7 +106,11 @@ export const ListPage = () => {
   };
   const goTo = (from: number) => setParams(address({ from }));
   const toggle = (name: string) => setParams(address({ filters: active.includes(name) ? active.filter(other => other !== name) : [...active, name] }));
-  const filtersChanged = !sameFilters(active, starting);
+  const toggleTag = (id: number) => setParams(address({ tags: ticked.includes(id) ? ticked.filter(other => other !== id) : [...ticked, id] }));
+  const filtersChanged = !sameFilters(active, starting) || ticked.length > 0;
+  const everything = () => setParams(address({ filters: [], tags: [] }));
+  const tagNames = namesByColour(tags);
+  const hasPanel = groups.length > 0 || roots.length > 0;
 
   // The list service sorts by the person's saved layout, so a click on a heading saves the new order to it
   // (their own preference, shared with the existing client) and then asks for the list again from the top.
@@ -127,17 +156,17 @@ export const ListPage = () => {
         <p className="list-status" role="status">
           {load.status === 'loading' && 'Loading…'}
           {summary && (summary.total === 0
-            ? (typed ? `Nothing matches “${typed}”.` : active.length > 0 ? `Nothing matches the ${active.length === 1 ? 'filter that is' : 'filters that are'} on: ${active.join(', ')}.` : 'There are no records yet.')
+            ? (typed ? `Nothing matches “${typed}”.` : narrowedBy.length > 0 ? `Nothing matches the ${narrowedBy.length === 1 ? 'filter that is' : 'filters that are'} on: ${narrowedBy.join(', ')}.` : 'There are no records yet.')
             : `Showing ${summary.from} to ${summary.to}${summary.total === undefined ? '' : ` of ${summary.total}`}${typed ? ` matching “${typed}”` : ''}.`)}
-          {summary?.total === 0 && !typed && active.length > 0 && <> <button type="button" className="link-button" onClick={() => setParams(address({ filters: [] }))}>Show everything</button></>}
+          {summary?.total === 0 && !typed && narrowedBy.length > 0 && <> <button type="button" className="link-button" onClick={everything}>Show everything</button></>}
         </p>
       </div>
 
-      <div className={groups.length > 0 ? 'list-layout' : undefined}>
-        {groups.length > 0 && (
+      <div className={hasPanel ? 'list-layout' : undefined}>
+        {hasPanel && (
           <aside className="filters" aria-label="Filters">
             <button type="button" className="filters-toggle" aria-expanded={filtersOpen} aria-controls="list-filters" onClick={() => setFiltersOpen(open => !open)}>
-              {filtersOpen ? 'Hide filters' : `Filters${active.length > 0 ? ` (${active.length} on)` : ''}`}
+              {filtersOpen ? 'Hide filters' : `Filters${narrowedBy.length > 0 ? ` (${narrowedBy.length} on)` : ''}`}
             </button>
             <div className="filters-body" id="list-filters" data-open={filtersOpen}>
             {groups.map(group => (
@@ -151,8 +180,23 @@ export const ListPage = () => {
                 ))}
               </fieldset>
             ))}
-            {filtersChanged && <button type="button" className="link-button" onClick={() => setParams(address({ filters: starting }))}>Back to the usual filters</button>}
-            {active.length > 0 && <button type="button" className="link-button" onClick={() => setParams(address({ filters: [] }))}>Show everything</button>}
+            {roots.map(root => (
+              <fieldset key={`tag-${root.id}`} className="tag-group">
+                <legend>{root.name}</legend>
+                {tagsBelow(root).map(({ tag, depth }) => {
+                  const colour = safeColour(tag.color);
+                  return (
+                    <label key={tag.id} className="filter-option" style={depth > 1 ? { paddingLeft: `${(depth - 1) * 16}px` } : undefined}>
+                      <input type="checkbox" checked={ticked.includes(tag.id)} onChange={() => toggleTag(tag.id)} />
+                      {colour && <span className="tag-mark" style={{ background: colour }} aria-hidden="true" />}
+                      <span>{tag.name}</span>
+                    </label>
+                  );
+                })}
+              </fieldset>
+            ))}
+            {filtersChanged && starting.length > 0 && <button type="button" className="link-button" onClick={() => setParams(address({ filters: starting, tags: [] }))}>Back to the usual filters</button>}
+            {narrowedBy.length > 0 && <button type="button" className="link-button" onClick={everything}>Show everything</button>}
             </div>
           </aside>
         )}
@@ -167,7 +211,7 @@ export const ListPage = () => {
           {sorting === 'failed' && <div className="banner" role="alert">The order could not be changed. The list is still in its previous order.</div>}
 
           {data && data.rows.length > 0 && (
-            <RollTable columns={data.columns} rows={data.rows} recordHref={id => recordAddress(definition, id)} inApp={definition.recordHere} sort={data.sort} onSort={attribute => { void sortBy(attribute); }} busy={sorting === 'saving'} />
+            <RollTable columns={data.columns} rows={data.rows} recordHref={id => recordAddress(definition, id)} inApp={definition.recordHere} sort={data.sort} onSort={attribute => { void sortBy(attribute); }} busy={sorting === 'saving'} tagNames={tagNames} />
           )}
 
           {summary && (summary.hasPrevious || summary.hasNext) && (

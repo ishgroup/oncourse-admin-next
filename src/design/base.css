@@ -222,6 +222,9 @@ a { color: var(--primary-on-tint); }
 .filter-option { display: flex; align-items: center; gap: 10px; min-height: var(--button-height); padding: 0 6px; margin: 0 -6px; border-radius: var(--radius-control); cursor: pointer; line-height: 1.25; }
 .filter-option:hover { background: var(--ground); }
 .filter-option input { width: 18px; height: 18px; flex: none; margin: 0; accent-color: var(--primary); }
+/* Tags: the college's own colours, as small marks. The names travel with them in words. */
+.tag-mark { display: inline-block; width: 10px; height: 10px; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15); }
+.tag-marks { display: inline-flex; gap: 3px; margin-left: 8px; vertical-align: middle; }
 .filters .link-button { justify-self: start; min-height: 32px; color: var(--primary-on-tint); font-weight: 600; text-align: left; }
 .pager { display: flex; gap: 8px; justify-content: flex-end; }
 
