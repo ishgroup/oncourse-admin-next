@@ -2,6 +2,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AllAreasPage } from './pages/AllAreasPage';
 import { ListPage } from './lists/ListPage';
 import { AreaPage } from './pages/AreaPage';
+import { ScheduledPage } from './automation/ScheduledPage';
 import { DeskPage } from './quote/DeskPage';
 import { QuotePage } from './quote/QuotePage';
 import { RecordRoute } from './records/RecordRoute';
@@ -39,6 +40,7 @@ export const App = () => (
           <Route path="/list/:listKey/:id" element={<RecordRoute />} />
           <Route path="/reference/:key" element={<ReferencePage />} />
           <Route path="/timetable" element={<TimetablePage />} />
+          <Route path="/scheduled" element={<ScheduledPage />} />
           <Route path="/roll/:classId/:sessionId" element={<RollPage />} />
           <Route path="/quote" element={<QuotePage />} />
           <Route path="/desk" element={<DeskPage />} />
