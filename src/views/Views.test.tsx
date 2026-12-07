@@ -51,6 +51,18 @@ describe('views for a job', () => {
     await vi.waitFor(async () => expect(await tasks()).toEqual(['Check a payment', 'Find an invoice', 'Look up an enrolment']));
   });
 
+  it('gives each job a colour, on its pill and behind Today, and none behind any other page', async () => {
+    open();
+    const views = await bar();
+    expect(views.getAllByRole('button').map(button => button.getAttribute('data-colour'))).toEqual([null, 'enrolments', 'programs', 'delivery', 'finance']);
+    expect(screen.getByRole('main').getAttribute('data-colour')).toBeNull();
+    await userEvent.click(views.getByRole('button', { name: 'Finance' }));
+    expect(screen.getByRole('main').getAttribute('data-colour')).toBe('finance');
+    await userEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'All areas' }));
+    await vi.waitFor(() => expect(screen.getByRole('main').getAttribute('data-colour')).toBeNull());
+    expect((await bar()).getByRole('button', { name: 'Finance' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('remembers the choice in this browser', async () => {
     open();
     await userEvent.click((await bar()).getByRole('button', { name: 'Training' }));

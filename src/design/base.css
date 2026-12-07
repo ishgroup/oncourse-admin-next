@@ -457,7 +457,19 @@ a { color: var(--primary-on-tint); }
 .view-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 40px; background: var(--surface); border-bottom: 1px solid var(--line); font-size: 14px; }
 .view-bar-label { color: var(--muted); font-weight: 600; margin-right: 4px; }
 .view-choice { min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
-.view-choice:hover { border-color: var(--primary); }
-.view-choice[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+/* Each view has the colour of the area its job mostly works in. The pill carries it, and so does Today behind it. */
+[data-colour='enrolments'] { --view: var(--area-enrolments); }
+[data-colour='programs'] { --view: var(--area-programs); }
+[data-colour='delivery'] { --view: var(--area-delivery); }
+[data-colour='finance'] { --view: var(--area-finance); }
+.view-choice { display: inline-flex; align-items: center; gap: 8px; }
+.view-choice[data-colour]::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--view); flex: none; }
+.view-choice[data-colour] { border-color: color-mix(in srgb, var(--view) 45%, var(--surface)); }
+.view-choice:hover { border-color: var(--view, var(--primary)); }
+.view-choice[aria-pressed='true'] { background: var(--view, var(--ink)); border-color: var(--view, var(--ink)); color: var(--on-colour); }
+.view-choice[aria-pressed='true']::before { background: var(--on-colour); }
+.main[data-colour] { background: color-mix(in srgb, var(--view) 11%, var(--ground)); }
+.main[data-colour] .view-bar { border-bottom: 3px solid var(--view); }
+.main[data-colour] .task-first { background: var(--view); border-color: var(--view); }
 .view-bar-note { color: var(--muted); margin-left: 8px; flex: 1 1 320px; min-width: 0; }
 @media (max-width: 860px) { .view-bar { padding: 8px 16px; } .view-choice { min-height: 44px; } .view-bar-note { flex-basis: 100%; margin-left: 0; } }
