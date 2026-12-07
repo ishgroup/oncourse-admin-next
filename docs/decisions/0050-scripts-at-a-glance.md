@@ -11,6 +11,9 @@ last five to ten scripts that were triggered, with the full page one step away.
   newest first, each marked Ran or Failed with when, a line saying how many failed, and a "More" link to scheduled
   activity. Up to eight are shown.
 - It uses the server's own list of recently run scripts, which is one request and holds the last ten.
+- Each script name opens that script in existing onCourse (`/automation/script/<id>`, the same address the
+  full page uses), where an admin reads the log, fixes the script or runs it again. Nothing about scripts
+  is changed from this client.
 - A role that may not read automation is shown nothing, not an error.
 - The views for a single job (Front desk, Programs, Training, Finance) do not show it. A view keeps to its
   job; this can be switched on for any of them if the people doing that job want it.

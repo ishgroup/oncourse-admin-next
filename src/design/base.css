@@ -138,7 +138,9 @@ a { color: var(--primary-on-tint); }
 .scripts-glance li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 4px 14px; align-items: baseline; padding: 10px 20px; border-top: 1px solid var(--line-soft); }
 .scripts-glance li:first-child { border-top: 0; }
 .scripts-glance .mark { justify-self: start; }
-.scripts-glance-name { font-weight: 600; overflow-wrap: anywhere; }
+.scripts-glance li { align-items: center; padding-block: 0; }
+.scripts-glance-name { font-weight: 600; overflow-wrap: anywhere; display: flex; align-items: center; min-height: 44px; padding-block: 6px; }
+.scripts-glance li:has(.mark-attention) .scripts-glance-name { color: var(--attention-text); }
 .scripts-glance-when { font-size: 14px; white-space: nowrap; }
 @media (max-width: 640px) { .scripts-glance li { grid-template-columns: 64px minmax(0, 1fr); } .scripts-glance-when { grid-column: 2; white-space: normal; } }
 .today-sessions { padding: 0; overflow: hidden; }

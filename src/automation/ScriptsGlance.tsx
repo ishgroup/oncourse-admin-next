@@ -21,6 +21,7 @@ export const getRecentScripts = async (signal?: AbortSignal): Promise<Recent[]> 
 /**
  * Scripts at a glance, for Today: what ran most recently and whether it worked, with the way to the full page.
  * A role that may not read automation is shown nothing at all, not an error.
+ * Each name opens the script in existing onCourse, where an admin reads its log, fixes it or runs it again.
  */
 export const ScriptsGlance = () => {
   const part = usePart(signal => getRecentScripts(signal), 'today:scripts');
@@ -40,7 +41,7 @@ export const ScriptsGlance = () => {
             {scripts.map(script => (
               <li key={script.id}>
                 <span className={script.failed ? 'mark mark-attention' : 'mark mark-success'}>{script.failed ? 'Failed' : 'Ran'}</span>
-                <span className="scripts-glance-name">{script.name}</span>
+                <a className="scripts-glance-name" href={`/automation/script/${script.id}`} aria-label={script.failed ? `${script.name}, failed: open the script` : `${script.name}: open the script`}>{script.name}</a>
                 <span className="muted scripts-glance-when"><When value={script.last} /></span>
               </li>
             ))}
