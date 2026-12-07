@@ -2,7 +2,9 @@ import { Fragment, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useLinkState } from '../shell/origin';
 import type { ListColumn, ListRow, Sorting } from '../api/list';
-import { cellView, isFigure, linkColumn, shownColumns, sortState } from './rules';
+import { cellView, isFigure, linkColumn, shownColumns, sortState, valueIndexOf } from './rules';
+import { TagMarks } from './TagMarks';
+import { rowTagColours } from './tags';
 
 interface Props {
   columns: readonly ListColumn[];
@@ -22,10 +24,13 @@ interface Props {
   alreadySaid?: readonly string[];
   /** What unfolds under a row when asked: a short view of that record, read in place. */
   peek?: (id: string) => ReactNode;
+  /** Tag names by colour, so each record's tag colours can be read in words. */
+  tagNames?: ReadonlyMap<string, readonly string[]>;
 }
 
 /** Records set out as a roll: the columns the server names, values written for reading, one link per row. */
-export const RollTable = ({ columns: allColumns, rows, recordHref, inApp = false, linkAttribute, sort, onSort, busy = false, alreadySaid = [], peek }: Props) => {
+export const RollTable = ({ columns: allColumns, rows, recordHref, inApp = false, linkAttribute, sort, onSort, busy = false, alreadySaid = [], peek, tagNames }: Props) => {
+  const tagIndex = valueIndexOf(allColumns, 'tagColors');
   const state = useLinkState();
   const [unfolded, setUnfolded] = useState<readonly string[]>([]);
   const toggle = (id: string) => setUnfolded(open => open.includes(id) ? open.filter(other => other !== id) : [...open, id]);
@@ -71,6 +76,7 @@ export const RollTable = ({ columns: allColumns, rows, recordHref, inApp = false
                 return (
                   <td key={column.attribute} className={classes || undefined}>
                     {index !== linked ? view.text : inApp ? <Link to={recordHref(row.id)} state={state}>{text}</Link> : <a href={recordHref(row.id)}>{text}</a>}
+                    {index === linked && tagIndex >= 0 && <TagMarks colours={rowTagColours(row.values[tagIndex])} names={tagNames} />}
                     {view.detail && <span className="detail">{view.detail}</span>}
                   </td>
                 );

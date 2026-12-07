@@ -67,6 +67,8 @@ export interface FakeList {
   rows: { id: string; values: (string | null)[]; refs?: Record<string, string> }[];
   /** Stands in for the server's filtering: a piece of a filter expression, and the ids of the rows it selects. */
   selects?: Record<string, readonly string[]>;
+  /** Stands in for the server's tag filtering: a tag id, and the ids of the rows that carry it. */
+  tagged?: Record<string, readonly string[]>;
 }
 
 const json = (body: unknown, status = 200) =>
@@ -132,7 +134,7 @@ export const fakeAnswers = ({ session: startsAs = 'in', signIn, user, denied = [
     if (url.startsWith('/a/v1/list?') && method === 'POST') {
       // Asked the way the real client must ask: the record type in the address, everything else in the body.
       const entity = new URL(url, 'http://localhost').searchParams.get('entity') ?? '';
-      const asked = (body ?? {}) as { search?: string; filter?: string; pageSize?: number; offset?: number };
+      const asked = (body ?? {}) as { search?: string; filter?: string; pageSize?: number; offset?: number; tagGroups?: { tagIds: number[] }[] };
       const query = { get: (name: 'search' | 'pageSize' | 'offset') => asked[name] === undefined ? null : String(asked[name]) };
       const list = records[entity];
       if (denied.includes(entity)) return json({ message: 'Forbidden' }, 403);
@@ -142,7 +144,9 @@ export const fakeAnswers = ({ session: startsAs = 'in', signIn, user, denied = [
       if (search && !/ ~ "| == \d/.test(search)) return json({ message: 'Invalid search expression' }, 400);
       const wanted = search ? (/ ~ "((?:[^"\\]|\\.)*)"/.exec(search)?.[1] ?? '').replace(/\\(.)/g, '$1').toLowerCase() : '';
       const picked = Object.entries(list.selects ?? {}).filter(([piece]) => asked.filter?.includes(piece)).flatMap(([, ids]) => ids);
-      const pool = asked.filter && list.selects ? list.rows.filter(row => picked.includes(row.id)) : list.rows;
+      const filtered = asked.filter && list.selects ? list.rows.filter(row => picked.includes(row.id)) : list.rows;
+      // Tags as the server applies them: every group must match, and any tag within a group.
+      const pool = (asked.tagGroups ?? []).reduce((rows, group) => rows.filter(row => group.tagIds.some(id => list.tagged?.[String(id)]?.includes(row.id))), filtered);
       // "x.id == 5" narrows to what belongs to record 5; "... and id != 9" also leaves record 9 itself out.
       const belongs = /^([\w.]+) == (\d+)(?: and id != (\d+))?$/.exec(search ?? '');
       const owned = belongs && pool.some(row => row.refs) ? pool.filter(row => row.refs?.[belongs[1] ?? ''] === belongs[2] && row.id !== belongs[3]) : pool;

@@ -10,7 +10,7 @@ export interface ShownColumn {
   sortable: boolean;
 }
 
-// Tag and checklist colour columns need their own display; they arrive with the tags work.
+// Tag and checklist colours are not columns of their own: tags are drawn beside each record's name.
 const NOT_YET_SHOWN = new Set(['tagColors', 'checklistsColor']);
 
 /**
@@ -28,6 +28,17 @@ export const shownColumns = (columns: readonly ListColumn[]): ShownColumn[] => {
     valueIndex++;
   }
   return shown;
+};
+
+/** Where a column's value sits in each row, or -1 when the row does not carry it. Counted as `shownColumns` counts. */
+export const valueIndexOf = (columns: readonly ListColumn[], attribute: string): number => {
+  let valueIndex = 0;
+  for (const column of columns) {
+    if (!column.visible && !column.system) continue;
+    if (column.attribute === attribute) return valueIndex;
+    valueIndex++;
+  }
+  return -1;
 };
 
 /**

@@ -52,11 +52,15 @@ export interface ListResponse {
   tagsOrder?: unknown;
 }
 
+export interface TagGroup { tagIds: readonly number[] }
+
 export interface ListQuery {
   entity: string;
   search?: string;
   /** Built-in filters, as one expression. */
   filter?: string;
+  /** Ticked tags: one group per top-level tag; a record must match every group, and any tag within one. */
+  tagGroups?: readonly TagGroup[];
   pageSize: number;
   offset: number;
 }
@@ -66,10 +70,10 @@ export interface ListQuery {
  * It is asked with POST because that is the form that accepts filters; on the server it is a read and saves nothing
  * (EntityApiImpl.getAll, read-only context, release 124.2.2).
  */
-export const getList = ({ entity, search, filter, pageSize, offset }: ListQuery, signal?: AbortSignal): Promise<ListResponse> =>
+export const getList = ({ entity, search, filter, tagGroups, pageSize, offset }: ListQuery, signal?: AbortSignal): Promise<ListResponse> =>
   withRetry(() => apiRequest<ListResponse>(`/list?entity=${encodeURIComponent(entity)}`, {
     method: 'POST',
-    body: { pageSize, offset, ...(search ? { search } : {}), ...(filter ? { filter } : {}) },
+    body: { pageSize, offset, ...(search ? { search } : {}), ...(filter ? { filter } : {}), ...(tagGroups && tagGroups.length > 0 ? { tagGroups } : {}) },
     signal
   }));
 

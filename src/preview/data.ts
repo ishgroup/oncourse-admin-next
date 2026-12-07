@@ -96,12 +96,46 @@ const paymentList: FakeList = {
   rows: PAYMENTS.map(({ id, row }) => ({ id: String(id), values: [row.person.name, id % 5 === 0 ? 'EFTPOS' : 'Credit card', 'Success', String(row.item.course.fee), at(row.item.start, 10, -19 - (row.id % 9)).slice(0, 10), row.id % 3 === 0 ? 'office' : 'web'] }))
 };
 
-const contactRows = [
-  ...PEOPLE.map(person => ({ id: String(person.id), values: [person.last, person.first, `${person.first.toLowerCase()}@example.test`, 'Student'] })),
-  ...TUTORS.map(person => ({ id: String(person.id), values: [person.last, person.first, `${person.first.toLowerCase()}@example.test`, 'Tutor'] })),
-  { id: String(COMPANY.id), values: [COMPANY.name, null, 'training@example.test', 'Company'] }
+// Invented tags for contacts, as a college might set them up: two groups, each with a colour per tag.
+const CONTACT_TAGS = [
+  { id: 900, name: 'Funding', type: 'Tag', color: null, childTags: [
+    { id: 901, name: 'Skills First', type: 'Tag', color: '1f6fa8', childTags: [] },
+    { id: 902, name: 'Fee for service', type: 'Tag', color: '7a3e9d', childTags: [] }
+  ] },
+  { id: 910, name: 'Follow up', type: 'Tag', color: null, childTags: [
+    { id: 911, name: 'Call back', type: 'Tag', color: 'c3352a', childTags: [] },
+    { id: 912, name: 'Prefers email', type: 'Tag', color: '0e7a5f', childTags: [] }
+  ] }
 ];
-const contactList: FakeList = { columns: [text('Last name', 'lastName'), text('First name', 'firstName'), text('Email', 'email'), text('Kind', 'contactType', { sortable: false })], rows: contactRows };
+const COLOUR_OF: Record<number, string> = { 901: '1f6fa8', 902: '7a3e9d', 911: 'c3352a', 912: '0e7a5f' };
+// Which invented contacts carry which tags.
+const TAGGED: Record<string, readonly string[]> = {
+  '901': PEOPLE.filter((_, index) => index % 2 === 0).map(person => String(person.id)),
+  '902': PEOPLE.filter((_, index) => index % 2 === 1).map(person => String(person.id)),
+  '911': [PEOPLE[1], PEOPLE[4], PEOPLE[9]].map(person => String(person!.id)),
+  '912': [PEOPLE[0], PEOPLE[6], PEOPLE[11], TUTORS[0]].map(person => String(person!.id))
+};
+const tagColoursOf = (id: number): string => `[${Object.entries(TAGGED).filter(([, ids]) => ids.includes(String(id))).map(([tag]) => COLOUR_OF[Number(tag)]).join(', ')}]`;
+const SAVED_CONTACT_FILTERS = [{ id: 1, name: 'Gippsland postcodes', entity: 'Contact', expression: 'postcode in ("3840", "3844", "3870")', showForCurrentOnly: false }];
+
+const contactRows = [
+  ...PEOPLE.map(person => ({ id: String(person.id), values: [person.last, person.first, `${person.first.toLowerCase()}@example.test`, 'Student', tagColoursOf(person.id)] })),
+  ...TUTORS.map(person => ({ id: String(person.id), values: [person.last, person.first, `${person.first.toLowerCase()}@example.test`, 'Tutor', tagColoursOf(person.id)] })),
+  { id: String(COMPANY.id), values: [COMPANY.name, null, 'training@example.test', 'Company', '[]'] }
+];
+const contactList: FakeList = {
+  columns: [text('Last name', 'lastName'), text('First name', 'firstName'), text('Email', 'email'), text('Kind', 'contactType', { sortable: false }), text('Tags', 'tagColors', { type: 'Tags', sortable: false })],
+  rows: contactRows,
+  tagged: TAGGED,
+  selects: {
+    'isCompany == true': [String(COMPANY.id)],
+    'isStudent == true': PEOPLE.map(person => String(person.id)),
+    'studentEnrolments.status == SUCCESS': PEOPLE.map(person => String(person.id)),
+    'isTutor == true': TUTORS.map(person => String(person.id)),
+    'tutorCourseClass.isCancelled != true': TUTORS.map(person => String(person.id)),
+    'postcode in ("3840"': PEOPLE.filter((_, index) => index % 3 === 0).map(person => String(person.id))
+  }
+};
 
 const courseList: FakeList = {
   columns: [text('Name', 'name'), text('Code', 'code'), text('Type', 'dataCollectionRuleName', { sortable: false }), text('Current classes', 'currentClassesCount', { sortable: false }), text('Enrolment', 'enrolmentType', { sortable: false })],
@@ -356,6 +390,8 @@ const gets: NonNullable<FakeServer['gets']> = {
   [`/list/plain?entity=Script&columns=name,automationStatus&search=${encodeURIComponent('automationStatus != Hidden')}&pageSize=1000&sortings=name&ascending=true`]: { rows: [...SCRIPTS.map(script => ({ id: String(script.id), values: [script.name, 'Enabled'] })), { id: '20', values: ['Birthday greeting', 'Installed but Disabled'] }] },
   ...Object.fromEntries(SCRIPTS.map(script => [`/list/entity/script/${script.id}`, script])),
   // What the server itself lists as most recently run: only scripts with a run on record.
+  '/tag/list?entityName=Contact': CONTACT_TAGS,
+  '/filter?entity=Contact': SAVED_CONTACT_FILTERS,
   '/list/entity/script/statistic': SCRIPTS.filter(script => script.lastRun.length > 0).map(script => ({ id: script.id, name: script.name, lastRuns: script.lastRun })),
   '/role': [{ id: 200, name: 'Financial Manager', rights: {} }, { id: 201, name: 'Enrolment Officer', rights: {} }, { id: 202, name: 'Course Manager', rights: {} }],
   [`/list/plain?entity=Site&columns=name&search=${encodeURIComponent('isAdministrationCentre == true')}&pageSize=50`]: { rows: [{ id: '1', values: ['Riverbend campus'] }] },
