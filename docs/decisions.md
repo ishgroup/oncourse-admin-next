@@ -698,3 +698,19 @@ run. Moving a session off a holiday, or raising a fee per class, needs the class
 client does not have yet. What a college actually needs here should be confirmed with one before the save
 half is built.
 
+## 45. A view for each job
+
+A row across the top of every page offers a view for a job: Everything, Front desk, Programs, Training,
+Finance. Choosing one changes, at once, the tasks on Today and their order, which areas the menu lists, and
+what Today counts and watches.
+
+- A view changes what is shown. It does not change what a role may do: the server decides that. The bar says
+  so, and "All areas" stays in the menu in every view.
+- A task the role cannot do is still left out, whatever the view.
+- The five views are a first set, drawn from what two colleges' records show office staff doing. They are one
+  list, `VIEWS` in `src/views/views.ts`, meant to be corrected by the people who do the work.
+- The choice is remembered in the browser, per person per device. Nothing is stored on the server.
+- A front-line role that already lands on Front desk is not offered the row.
+- Later, a view could be chosen for a person from their role, so nobody has to pick. That needs a decision on
+  which onCourse role maps to which view at each college.
+

@@ -56,8 +56,22 @@ export const TASKS: readonly Task[] = [
   { key: 'price', title: 'Price an enrolment', about: 'What it would cost and whether it would be accepted, without making it.', to: '/quote', needs: 'enrol' },
   { key: 'timetable', title: "See today's timetable", about: 'What is on, where, and who is teaching. Open a class for its roll.', to: '/timetable', needs: 'CourseClass' },
   { key: 'payments', title: 'Check a payment', about: 'Payments received, newest first.', to: 'list:PaymentIn', needs: 'PaymentIn' },
-  { key: 'invoices', title: 'Find an invoice', about: 'Look up what someone owes or has paid.', to: 'list:AbstractInvoice', needs: 'AbstractInvoice' }
+  { key: 'invoices', title: 'Find an invoice', about: 'Look up what someone owes or has paid.', to: 'list:AbstractInvoice', needs: 'AbstractInvoice' },
+  // Tasks a particular job reaches for. A view names the ones it wants, in its own order.
+  { key: 'addPerson', title: 'Add a new person', about: 'Someone not in onCourse yet. Checks for an existing record first.', to: '/people/new', needs: 'Contact' },
+  { key: 'enrolments', title: 'Look up an enrolment', about: 'Who is enrolled in what, and its status.', to: 'list:Enrolment', needs: 'Enrolment' },
+  { key: 'classes', title: 'Open the classes', about: 'Every class, how full it is and when it runs.', to: 'list:CourseClass', needs: 'CourseClass' },
+  { key: 'courses', title: 'Open the courses', about: 'What the college offers and how each is set up.', to: 'list:Course', needs: 'Course' },
+  { key: 'rollover', title: 'Roll classes into a new period', about: 'See last period recast into the next, with what would need fixing.', to: '/rollover', needs: 'CourseClass' },
+  { key: 'applications', title: 'Answer applications', about: 'Applications waiting for a decision.', to: 'list:Application', needs: 'Application' },
+  { key: 'submissions', title: 'Mark assessments', about: 'Submissions waiting to be marked.', to: 'list:AssessmentSubmission', needs: 'AssessmentSubmission' },
+  { key: 'outcomes', title: 'Set outcomes', about: 'Results for units and modules.', to: 'list:Outcome', needs: 'Outcome' },
+  { key: 'certificates', title: 'Open certificates', about: 'Issued, waiting and revoked.', to: 'list:Certificate', needs: 'Certificate' },
+  { key: 'banking', title: 'Open banking deposits', about: 'What has been banked and when.', to: 'list:Banking', needs: 'Banking' }
 ];
+
+/** The tasks a view shows, in its order. A key that names no task is skipped. */
+export const tasksFor = (keys: readonly string[]): Task[] => keys.flatMap(key => TASKS.find(task => task.key === key) ?? []);
 
 /**
  * The day in one or two sentences, from what has been counted so far. It says nothing it has not been told:
