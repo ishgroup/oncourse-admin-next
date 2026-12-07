@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { fakeServer, type FakeList } from '../test-server';
-import { attention, dayAhead } from './todayRules';
+import { attention, brief, dayAhead } from './todayRules';
 
 const enrolments: FakeList = {
   columns: [{ title: 'Student', attribute: 'student.contact.fullName', visible: true }, { title: 'Course', attribute: 'courseClass.course.name', visible: true }],
@@ -29,7 +29,7 @@ const applications: FakeList = {
 const invoices: FakeList = { columns: [column('Invoice number', 'invoiceNumber'), column('Name', 'contact.fullName')], rows: [{ id: '9', values: ['1009', 'Sam Lee'] }], selects: { 'overdue > 0': ['9'] } };
 const record = (id: number, enrolled: number) => ({ record: { id, code: '3', courseCode: 'BAR', courseName: 'Barista Basics', successAndQueuedEnrolmentsCount: enrolled, maximumPlaces: 12, minimumPlaces: 6, isCancelled: false } });
 const open = (denied: string[] = [], more: object = {}) => {
-  const calls = fakeServer({ denied, ...more, records: { CourseClass: classes, Application: applications, AbstractInvoice: invoices, Enrolment: enrolments, PaymentIn: payments, Contact: { columns: [], rows: [] } }, classes: { '200': record(200, 2), '201': record(201, 12) } });
+  const calls = fakeServer({ denied, ...more, records: { CourseClass: classes, Application: applications, AbstractInvoice: invoices, Enrolment: enrolments, PaymentIn: payments, Contact: { columns: [], rows: [] }, Lead: { columns: [], rows: [] } }, classes: { '200': record(200, 2), '201': record(201, 12) } });
   render(<MemoryRouter initialEntries={['/']}><App /></MemoryRouter>);
   return calls;
 };
@@ -90,8 +90,9 @@ describe('Today', () => {
 
   it('counts the enrolments and payments taken today and the enrolments that failed this week', async () => {
     open();
-    expect(await within(await card(/enrolments taken today/)).findByText('2')).toBeTruthy();
-    expect(await within(await card(/payment received today/)).findByText('1')).toBeTruthy();
+    const soFar = within(await screen.findByRole('list', { name: 'So far today' }));
+    expect((await soFar.findByRole('link', { name: '2 enrolments taken today' })).getAttribute('href')).toBe('/list/enrolments');
+    expect((await soFar.findByRole('link', { name: '1 payment received today' })).getAttribute('href')).toBe('/list/paymentsIn');
     expect(await within(await card(/enrolment failed in the last week/)).findByText('Ari Cole')).toBeTruthy();
   });
 
@@ -103,9 +104,32 @@ describe('Today', () => {
     expect(screen.queryByRole('search', { name: 'Find a person' })).toBeNull();
   });
 
-  it('keeps the nine areas one step away', async () => {
+  it('shows today’s sessions in the timetable’s rows, with what is on now', async () => {
+    const now = new Date();
+    const at = (hour: number, minute = 0) => new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, minute).toISOString();
+    open([], { sessions: [{ id: 1, start: at(0), end: at(23, 59), name: 'Barista Basics', code: 'BAR-3', room: 'Kitchen 2', site: 'Main campus', tutors: ['Rosa Example'], classId: 200 }] });
+    const on = within(await screen.findByRole('region', { name: 'On today' }));
+    expect((await on.findByRole('link', { name: 'Barista Basics' })).getAttribute('href')).toBe('/list/classes/200');
+    expect(on.getByText('On now')).toBeTruthy();
+    expect(await on.findByText('4 more needed to reach the minimum of 6')).toBeTruthy();
+    expect(on.getByRole('link', { name: 'The next two weeks' }).getAttribute('href')).toBe('/timetable');
+    expect(await screen.findByText(/1 class session is on today\./)).toBeTruthy();
+  });
+
+  it('sums the day up in a sentence from what it has counted', async () => {
     open();
-    expect(within(await screen.findByRole('region', { name: 'Areas' })).getAllByRole('link')).toHaveLength(9);
+    expect(await screen.findByText(/No classes are on today\. 3 things need attention\./)).toBeTruthy();
+    expect(brief(2, [{ count: 0, one: 'a', many: 'b' }])).toBe('2 class sessions are on today. Nothing is waiting on you.');
+    expect(brief(undefined, [{ count: 1, one: 'invoice is overdue', many: 'invoices are overdue' }, { count: undefined, one: 'x', many: 'y' }])).toBe('1 invoice is overdue.');
+    expect(brief(0, [{ count: undefined, one: 'x', many: 'y' }])).toBe('No classes are on today.');
+  });
+
+  it('folds what is clear into one quiet line and keeps the list to what needs someone', async () => {
+    open();
+    const waiting = within(await screen.findByRole('region', { name: 'Needs attention' }));
+    await waiting.findByRole('region', { name: /applications are waiting/ });
+    await vi.waitFor(() => expect(waiting.queryByRole('region', { name: /leads? (is|are) open/ })).toBeNull());
+    expect(waiting.getByText(/No leads are open\./)).toBeTruthy();
   });
 });
 
