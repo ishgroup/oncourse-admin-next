@@ -73,6 +73,9 @@ export interface StudentAttendance {
   contactName: string;
   attendanceType: string;
   note: string | null;
+  /** Set only for a part attendance. */
+  attendedFrom?: string | null;
+  attendedUntil?: string | null;
 }
 
 export interface ClassAssessment {
@@ -105,3 +108,10 @@ export const getClassCosts = (id: string, signal?: AbortSignal) => read<ClassCos
 export const getClassAttendance = (id: string, signal?: AbortSignal) => read<StudentAttendance[]>(`${base}/attendance/student/${encodeURIComponent(id)}`, signal);
 export const getClassAssessments = (id: string, signal?: AbortSignal) => read<ClassAssessment[]>(`${base}/assessment/${encodeURIComponent(id)}`, signal);
 export const getClassTrainingPlan = (id: string, signal?: AbortSignal) => read<TrainingPlanLine[]>(`${base}/trainingPlan/${encodeURIComponent(id)}`, signal);
+
+/**
+ * Saves marks on a class's roll. This saves. Each line is one student's mark for one session, sent whole and
+ * named by its own id; the server changes the lines it is sent and no others.
+ */
+export const saveAttendance = (classId: string, lines: readonly object[]) =>
+  apiRequest<void>(`${base}/attendance/student/${encodeURIComponent(classId)}`, { method: 'POST', body: lines, noAnswer: true });

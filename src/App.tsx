@@ -6,6 +6,7 @@ import { DeskPage } from './quote/DeskPage';
 import { QuotePage } from './quote/QuotePage';
 import { RecordRoute } from './records/RecordRoute';
 import { ReferencePage } from './reference/ReferencePage';
+import { RollPage } from './roll/RollPage';
 import { TimetablePage } from './timetable/TimetablePage';
 import { TodayPage } from './pages/TodayPage';
 import { UsersPage } from './users/UsersPage';
@@ -36,6 +37,7 @@ export const App = () => (
           <Route path="/list/:listKey/:id" element={<RecordRoute />} />
           <Route path="/reference/:key" element={<ReferencePage />} />
           <Route path="/timetable" element={<TimetablePage />} />
+          <Route path="/roll/:classId/:sessionId" element={<RollPage />} />
           <Route path="/quote" element={<QuotePage />} />
           <Route path="/desk" element={<DeskPage />} />
           <Route path="/users" element={<UsersPage />} />

@@ -632,3 +632,18 @@ seventy records, with the area tiles repeated beneath. A design review found no 
 - The area tiles are gone from Today. The menu already carries the nine areas on every page.
 - The session rows are one shared component, used by Today and the timetable.
 
+## 41. Marking a roll
+
+A session's roll can be marked in this client, at `/roll/<class>/<session>`. It is reached from "Mark the roll"
+beside a session on Today and the timetable, and from each session on a class page.
+
+- It saves through the existing attendance service: each changed line, whole, by its own id. Lines that did
+  not change are not sent.
+- Three marks are set here: here, absent, absent with a reason. A reason is required for the last, as the
+  server requires, and is asked for before anything is sent.
+- A part attendance needs exact times and stays on the existing screen. One already recorded is left alone
+  unless a mark is chosen to replace it.
+- There is no confirm step: a mark is easy to correct and a roll is marked with people waiting. The result is
+  always stated, and a refusal and a lost answer are told apart, as elsewhere.
+- Marking the rest of a class as here touches only lines that are still unmarked.
+
