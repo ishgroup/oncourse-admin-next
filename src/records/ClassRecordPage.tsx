@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { getClass, getClassAssessments, getClassAttendance, getClassCosts, getClassSessions, getClassTrainingPlan, getClassTutors, type ClassAssessment, type ClassCost, type ClassRecord, type ClassSession, type ClassTutor, type StudentAttendance, type TrainingPlanLine } from '../api/classes';
 import { formatMoney, whenParts } from '../lists/rules';
+import { FillStrip } from './FillStrip';
 import { assessmentProgress, attendanceRows, attendanceTotals, classCode, classPlaces, classStanding, inOrder, nextSession, sessionHours } from './classRules';
 import { Day, Fact, PartNote, RecordFrame, RecordLink, RelatedList, Section, Standing, usePart, When } from './kit';
 
@@ -31,9 +32,7 @@ const ClassBody = ({ value, id }: { value: ClassRecord; id: string }) => {
           <p className="places-figure">
             <strong>{places.enrolled}</strong> enrolled{places.maximum !== null && <> of {places.maximum}</>}
           </p>
-          {places.maximum !== null && (
-            <div className="meter" role="img" aria-label={`${places.percent}% of places filled`}><span style={{ width: `${places.percent}%` }} /></div>
-          )}
+          <FillStrip enrolled={places.enrolled} maximum={places.maximum} minimum={places.minimum} cancelled={value.isCancelled} size="large" />
           {places.note && <p className={`mark mark-${places.note.tone}`}>{places.note.text}</p>}
           {!value.isCancelled && <p><Link to={`/quote?class=${value.id}`}>Price an enrolment in this class</Link></p>}
           <dl className="facts">

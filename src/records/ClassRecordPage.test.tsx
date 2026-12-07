@@ -71,7 +71,8 @@ describe('a class record', () => {
     const places = await screen.findByRole('region', { name: 'Places' });
     expect(places.textContent).toContain('3 enrolled of 12');
     expect(places.textContent).toContain('5 more needed to reach the minimum of 8');
-    expect(within(places).getByRole('img').getAttribute('aria-label')).toBe('25% of places filled');
+    expect(within(places).getByRole('img').getAttribute('aria-label')).toBe('3 of 12 places filled, below the minimum to run');
+    expect(within(places).getByRole('img').getAttribute('data-band')).toBe('below');
   });
 
   it('lists the sessions in order, the tutors, the budget lines and the enrolments', async () => {

@@ -35,6 +35,12 @@
   --attention-border: #E9B872;
   --success-text: #1A5B38;
   --success-tint: #DFF1E4;
+  /* How full a class is: one colour for each band, each at least 3:1 against white. */
+  --fill-below: #C3352A;
+  --fill-low: #B87100;
+  --fill-good: #4A9A47;
+  --fill-strong: #1E6B3A;
+  --fill-empty: #FFFFFF;
 
   --font-heading: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif;
   --font-body: 'Barlow', system-ui, sans-serif;

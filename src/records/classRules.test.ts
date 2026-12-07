@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assessmentProgress, attendanceRows, attendanceTotals, classCode, classPlaces, classStanding, inOrder, nextSession, sessionHours } from './classRules';
+import { assessmentProgress, attendanceRows, attendanceTotals, classCode, classFill, classPlaces, classStanding, inOrder, nextSession, sessionHours } from './classRules';
 
 const now = new Date('2027-02-15T00:00:00Z');
 const base = { isCancelled: false, isActive: true, isShownOnWeb: true, endDateTime: '2027-06-01T06:00:00Z' };
@@ -99,5 +99,41 @@ describe('an assessment in a class', () => {
   it('knows when the due date has passed', () => {
     expect(assessmentProgress({ dueDate: '2027-02-01T00:00:00Z', submissions: [] }, now).overdue).toBe(true);
     expect(assessmentProgress({ dueDate: null, submissions: [] }, now).overdue).toBe(false);
+  });
+});
+
+describe('classFill', () => {
+  const band = (enrolled: number, maximum: number | null, minimum: number | null) => classFill({ enrolled, maximum, minimum })?.band;
+
+  it('reads a class of 12 with a minimum of 5 the way colleges do', () => {
+    expect([0, 1, 2, 3, 4].map(n => band(n, 12, 5))).toEqual(Array(5).fill('below'));
+    expect([5, 6, 7].map(n => band(n, 12, 5))).toEqual(['low', 'low', 'low']);
+    expect([8, 9, 10].map(n => band(n, 12, 5))).toEqual(['good', 'good', 'good']);
+    expect([11, 12].map(n => band(n, 12, 5))).toEqual(['strong', 'strong']);
+  });
+
+  it('with no minimum, a third full or less is red', () => {
+    expect(band(4, 12, null)).toBe('below');
+    expect(band(5, 12, null)).toBe('low');
+  });
+
+  it('below the minimum is red however full the class looks', () => {
+    expect(band(9, 12, 10)).toBe('below');
+  });
+
+  it('draws squares up to 20 places and a bar above', () => {
+    expect(classFill({ enrolled: 3, maximum: 20, minimum: null })?.squares).toBe(true);
+    expect(classFill({ enrolled: 3, maximum: 21, minimum: null })?.squares).toBe(false);
+  });
+
+  it('never draws more filled places than there are, and says full when full', () => {
+    const over = classFill({ enrolled: 14, maximum: 12, minimum: 5 });
+    expect(over?.filled).toBe(12);
+    expect(over?.words).toBe('full');
+  });
+
+  it('shows nothing with no maximum or for a cancelled class', () => {
+    expect(classFill({ enrolled: 3, maximum: null, minimum: null })).toBeUndefined();
+    expect(classFill({ enrolled: 3, maximum: 12, minimum: 5, cancelled: true })).toBeUndefined();
   });
 });

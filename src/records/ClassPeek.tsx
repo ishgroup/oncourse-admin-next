@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { getClass } from '../api/classes';
 import { formatMoney } from '../lists/rules';
 import { useLinkState } from '../shell/origin';
+import { FillStrip } from './FillStrip';
 import { classCode, classPlaces, classStanding } from './classRules';
 import { Fact, Standing, usePart, When } from './kit';
 
@@ -24,7 +25,7 @@ export const ClassPeek = ({ id }: { id: string }) => {
         <Standing items={[...classStanding(value), ...(places.note ? [{ label: places.note.text, tone: places.note.tone }] : [])]} />
       </div>
       <dl className="facts peek-facts">
-        <Fact label="Places">{places.enrolled}{places.maximum === null ? ' enrolled' : ` of ${places.maximum}`}</Fact>
+        <Fact label="Places"><span className="fill-cell"><FillStrip enrolled={places.enrolled} maximum={places.maximum} minimum={places.minimum} cancelled={value.isCancelled} /><span className="fill-figure">{places.enrolled}{places.maximum === null ? ' enrolled' : ` of ${places.maximum}`}</span></span></Fact>
         <Fact label="Starts"><When value={value.startDateTime} /></Fact>
         <Fact label="Ends"><When value={value.endDateTime} /></Fact>
         <Fact label="Fee, before GST">{value.feeExcludeGST === null ? null : formatMoney(value.feeExcludeGST)}</Fact>
