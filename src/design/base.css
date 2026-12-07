@@ -264,6 +264,13 @@ a { color: var(--primary-on-tint); }
 .timetable-table td { overflow-wrap: anywhere; }
 .timetable-table .detail { margin-top: 4px; }
 .timetable-gaps { margin: 0; }
+/* Scheduled activity: each script's recent runs as a row of dots, newest first. Shape and label carry it, not colour alone. */
+.scheduled .record-section { margin: 0; }
+.scheduled-table .detail { display: block; margin-top: 2px; }
+.scheduled-table code { font-size: 13px; }
+.run-dots { display: inline-flex; gap: 4px; align-items: center; }
+.run-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--success-text); }
+.run-dot-failed { border-radius: 2px; background: var(--attention-text); }
 .timetable-clock { white-space: nowrap; }
 .page-wide > * { min-width: 0; }
 .reference-roll { max-height: none; min-height: 0; }
@@ -436,11 +443,3 @@ a { color: var(--primary-on-tint); }
 .rollover-table input[type='checkbox'] { width: 20px; height: 20px; }
 .rollover .roll { max-height: 520px; overflow: auto; }
 .rollover-findings { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-
-/* Scheduled activity: each script's recent runs as a row of dots, newest first. Shape and label carry it, not colour alone. */
-.scheduled .record-section { margin: 0; }
-.scheduled-table .detail { display: block; margin-top: 2px; }
-.scheduled-table code { font-size: 13px; }
-.run-dots { display: inline-flex; gap: 4px; align-items: center; }
-.run-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--success-text); }
-.run-dot-failed { border-radius: 2px; background: var(--attention-text); }
