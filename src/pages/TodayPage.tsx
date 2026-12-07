@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { getClass } from '../api/classes';
 import { getList, type ListResponse } from '../api/list';
+import { ScriptsGlance } from '../automation/ScriptsGlance';
 import { LISTS, recordAddress, type ListDefinition } from '../lists/definitions';
 import { cellView, linkColumn, shownColumns } from '../lists/rules';
 import { classPlaces } from '../records/classRules';
@@ -230,6 +231,9 @@ export const TodayPage = () => {
           {clear.length > 0 && <p className="today-empty">{open.length === 0 ? 'Nothing is waiting on you. ' : ''}{clear.map(item => item.clear).join(' ')}</p>}
         </section>
       )}
+
+      {/* Automation is everyone's concern in the general view; a job's own view keeps to that job. */}
+      {view.key === 'all' && <ScriptsGlance />}
 
       {ahead.length > 0 && (
         <section className="today-block" aria-labelledby="today-ahead">
