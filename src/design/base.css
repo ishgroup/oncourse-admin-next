@@ -246,6 +246,22 @@ a { color: var(--primary-on-tint); }
 /* A date that is not set draws nothing, so the fact says so itself. */
 .fact dd:empty::after { content: 'Not set'; color: var(--quiet); font-weight: 400; }
 .quiet { color: var(--quiet); font-weight: 400; }
+/* How full a class is: a square per place, coloured by band; the figure beside it says the same in words. */
+.fill { --band: var(--fill-good); display: inline-flex; flex-wrap: wrap; gap: 2px; align-items: center; vertical-align: middle; max-width: 100%; }
+.fill[data-band='below'] { --band: var(--fill-below); }
+.fill[data-band='low'] { --band: var(--fill-low); }
+.fill[data-band='good'] { --band: var(--fill-good); }
+.fill[data-band='strong'] { --band: var(--fill-strong); }
+.fill-place { width: 10px; height: 10px; border-radius: 2px; border: 1px solid var(--band); background: var(--fill-empty); }
+.fill-taken { background: var(--band); }
+.fill-bar { display: block; width: 140px; height: 10px; border-radius: 4px; border: 1px solid var(--band); background: var(--fill-empty); overflow: hidden; }
+.fill-bar span { display: block; height: 100%; background: var(--band); }
+.fill[data-size='large'] { gap: 4px; margin: 8px 0 4px; }
+.fill[data-size='large'] .fill-place { width: 18px; height: 18px; border-radius: 4px; border-width: 2px; }
+.fill[data-size='large'] .fill-bar { width: 100%; max-width: 360px; height: 14px; border-radius: 7px; border-width: 2px; }
+.fill-cell { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.fill-cell-end { justify-content: flex-end; }
+.fill-cell .fill-figure { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .places-figure { font-size: 16px; }
 .places-figure strong { font-family: var(--font-heading); font-size: 40px; line-height: 1; margin-right: 4px; }
 .meter { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }

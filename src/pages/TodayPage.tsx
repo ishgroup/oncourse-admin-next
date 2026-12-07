@@ -6,6 +6,7 @@ import { ScriptsGlance } from '../automation/ScriptsGlance';
 import { LISTS, recordAddress, type ListDefinition } from '../lists/definitions';
 import { cellView, linkColumn, shownColumns } from '../lists/rules';
 import { classPlaces } from '../records/classRules';
+import { FillStrip } from '../records/FillStrip';
 import { useListFor, usePart, type Part } from '../records/kit';
 import { FUNCTIONS } from '../registry';
 import { useSession } from '../session/SessionContext';
@@ -25,7 +26,8 @@ const Places = ({ id }: { id: string }) => {
   const places = classPlaces(part.value);
   return (
     <span className="attention-places">
-      {places.enrolled}{places.maximum === null ? ' enrolled' : ` of ${places.maximum}`}
+      <FillStrip enrolled={places.enrolled} maximum={places.maximum} minimum={places.minimum} cancelled={part.value.isCancelled} />
+      <span>{places.enrolled}{places.maximum === null ? ' enrolled' : ` of ${places.maximum}`}</span>
       {places.note && <span className={`mark mark-${places.note.tone}`}>{places.note.text}</span>}
     </span>
   );

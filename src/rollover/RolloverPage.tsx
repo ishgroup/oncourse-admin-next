@@ -6,6 +6,7 @@ import { areaByKey } from '../registry';
 import { Band } from '../shell/Band';
 import { findSource, MOST, plan, type Planned } from './api';
 import { dateOnly, moved, weekShift, type Finding, type SourceClass } from './rules';
+import { FillStrip } from '../records/FillStrip';
 
 const day = new Intl.DateTimeFormat('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 const short = new Intl.DateTimeFormat('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -107,7 +108,7 @@ export const RolloverPage = () => {
                         <td><input type="checkbox" aria-label={`Roll over ${item.name} ${item.code}`} checked={chosen.has(item.id)} onChange={() => toggle(item.id)} /></td>
                         <td className="link"><RecordLink entity="CourseClass" id={item.id}>{item.name}</RecordLink> <span className="quiet">{item.code}</span></td>
                         <td className="short">{item.starts ? day.format(new Date(item.starts)) : 'No date'}</td>
-                        <td className="figure">{item.enrolled ?? '–'}{item.maximum !== null && ` of ${item.maximum}`}</td>
+                        <td className="figure"><span className="fill-cell fill-cell-end">{item.enrolled !== null && <FillStrip enrolled={item.enrolled} maximum={item.maximum} minimum={null} cancelled={item.cancelled} />}<span className="fill-figure">{item.enrolled ?? '–'}{item.maximum !== null && ` of ${item.maximum}`}</span></span></td>
                         <td>{item.cancelled ? <span className="mark mark-attention">Cancelled</span> : item.enrolled === 0 ? <span className="mark">Nobody enrolled</span> : item.maximum !== null && item.enrolled !== null && item.enrolled >= item.maximum ? <span className="mark mark-success">Full</span> : 'Ran'}</td>
                       </tr>
                     ))}

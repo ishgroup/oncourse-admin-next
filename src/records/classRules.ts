@@ -44,6 +44,43 @@ export const classPlaces = (record: Pick<ClassRecord, 'successAndQueuedEnrolment
   return { enrolled, maximum, minimum, left, percent, note };
 };
 
+/** How full a class is, in four bands. */
+export type FillBand = 'below' | 'low' | 'good' | 'strong';
+
+export interface Fill {
+  band: FillBand;
+  /** Filled places to draw, never more than the maximum. */
+  filled: number;
+  /** One square for each place up to this many; a single bar above it. */
+  squares: boolean;
+  /** The band in words, for anyone who cannot tell the colours apart. */
+  words: string;
+}
+
+/** Most places drawn as one square each. */
+export const MOST_SQUARES = 20;
+
+/**
+ * How full a class is, as a colour band.
+ * Red: below the class's minimum to run, or, with no minimum set, a third full or less.
+ * Amber: under 60%. Light green: 60% to under 90%. Dark green: 90% or more.
+ * Nothing for a class with no maximum, or a cancelled class.
+ */
+export const classFill = ({ enrolled, maximum, minimum, cancelled = false }: { enrolled: number; maximum: number | null; minimum: number | null; cancelled?: boolean }): Fill | undefined => {
+  if (cancelled || maximum === null || maximum <= 0) return undefined;
+  const count = Math.max(0, enrolled);
+  const share = count / maximum;
+  const short = minimum !== null && minimum > 0 ? count < minimum : count <= maximum / 3;
+  const band: FillBand = short ? 'below' : share >= 0.9 ? 'strong' : share >= 0.6 ? 'good' : 'low';
+  const words = {
+    below: minimum !== null && minimum > 0 ? 'below the minimum to run' : 'a third full or less',
+    low: 'under 60% full',
+    good: '60% full or more',
+    strong: count >= maximum ? 'full' : '90% full or more',
+  }[band];
+  return { band, filled: Math.min(count, maximum), squares: maximum <= MOST_SQUARES, words };
+};
+
 /** Sessions in the order they happen. */
 export const inOrder = (sessions: readonly ClassSession[]): ClassSession[] => [...sessions].sort((a, b) => a.start.localeCompare(b.start));
 
