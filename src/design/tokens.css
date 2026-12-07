@@ -41,6 +41,8 @@
   --fill-good: #4A9A47;
   --fill-strong: #1E6B3A;
   --fill-empty: #FFFFFF;
+  /* The present moment on a timeline. */
+  --now: #C3352A;
 
   --font-heading: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif;
   --font-body: 'Barlow', system-ui, sans-serif;
