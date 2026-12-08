@@ -26,10 +26,14 @@ interface Props {
   peek?: (id: string) => ReactNode;
   /** Tag names by colour, so each record's tag colours can be read in words. */
   tagNames?: ReadonlyMap<string, readonly string[]>;
+  /** Opens a record beside the list instead of leaving it. A click with a modifier key still opens the full page. */
+  onOpen?: (id: string) => void;
+  /** The record open beside the list, marked in its row. */
+  openId?: string | null;
 }
 
 /** Records set out as a roll: the columns the server names, values written for reading, one link per row. */
-export const RollTable = ({ columns: allColumns, rows, recordHref, inApp = false, linkAttribute, sort, onSort, busy = false, alreadySaid = [], peek, tagNames }: Props) => {
+export const RollTable = ({ columns: allColumns, rows, recordHref, inApp = false, linkAttribute, sort, onSort, busy = false, alreadySaid = [], peek, tagNames, onOpen, openId }: Props) => {
   const tagIndex = valueIndexOf(allColumns, 'tagColors');
   const state = useLinkState();
   const [unfolded, setUnfolded] = useState<readonly string[]>([]);
@@ -61,7 +65,7 @@ export const RollTable = ({ columns: allColumns, rows, recordHref, inApp = false
         <tbody>
           {rows.map(row => (
             <Fragment key={row.id}>
-            <tr>
+            <tr className={openId === row.id ? 'row-open' : undefined}>
               {peek && (
                 <td className="short">
                   <button type="button" className="link-button" aria-expanded={unfolded.includes(row.id)} onClick={() => toggle(row.id)}>
@@ -75,7 +79,7 @@ export const RollTable = ({ columns: allColumns, rows, recordHref, inApp = false
                 const text = view.text || 'Open';
                 return (
                   <td key={column.attribute} className={classes || undefined}>
-                    {index !== linked ? view.text : inApp ? <Link to={recordHref(row.id)} state={state}>{text}</Link> : <a href={recordHref(row.id)}>{text}</a>}
+                    {index !== linked ? view.text : inApp ? <Link to={recordHref(row.id)} state={state} aria-current={openId === row.id ? 'true' : undefined} onClick={onOpen ? event => { if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); onOpen(row.id); } : undefined}>{text}</Link> : <a href={recordHref(row.id)}>{text}</a>}
                     {index === linked && tagIndex >= 0 && <TagMarks colours={rowTagColours(row.values[tagIndex])} names={tagNames} />}
                     {view.detail && <span className="detail">{view.detail}</span>}
                   </td>
