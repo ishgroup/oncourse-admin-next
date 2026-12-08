@@ -10,6 +10,7 @@ import { FillStrip } from '../records/FillStrip';
 import { useListFor, usePart, type Part } from '../records/kit';
 import { FUNCTIONS } from '../registry';
 import { useSession } from '../session/SessionContext';
+import { useClock } from '../timetable/clock';
 import { DayTimeline } from '../timetable/DayTimeline';
 import { loadSessions, SessionTable, useSessionExtras } from '../timetable/SessionTable';
 import type { TimetableSession } from '../timetable/rules';
@@ -129,6 +130,8 @@ const OnToday = ({ now, onCount }: { now: Date; onCount: (count: number | undefi
   const part = usePart<TimetableSession[]>(signal => loadSessions(from, to, signal), 'today:sessions');
   const sessions = useMemo(() => part.status === 'ready' ? [...part.value].sort((a, b) => a.start.localeCompare(b.start)) : undefined, [part]);
   const { classes, marks } = useSessionExtras(sessions, now);
+  // What is shown keeps time while the page stays open; what was fetched for today does not change.
+  const clock = useClock();
   const [shape, setShape] = useState<'timeline' | 'list'>('timeline');
   // A timeline cannot be read on a narrow screen, so there the list is shown instead.
   const narrow = useNarrow();
@@ -149,8 +152,8 @@ const OnToday = ({ now, onCount }: { now: Date; onCount: (count: number | undefi
             <button type="button" aria-pressed={shape === 'list'} onClick={() => setShape('list')}>List</button>
           </div>}
           {shape === 'timeline' && !narrow
-            ? <div className="card today-timeline"><DayTimeline sessions={sessions} day={from} now={now} classes={classes} marks={marks} /></div>
-            : <div className="card today-sessions"><SessionTable sessions={sessions} now={now} classes={classes} marks={marks} showHead /></div>}
+            ? <div className="card today-timeline"><DayTimeline sessions={sessions} day={from} now={clock} classes={classes} marks={marks} /></div>
+            : <div className="card today-sessions"><SessionTable sessions={sessions} now={clock} classes={classes} marks={marks} showHead /></div>}
         </>
       )}
     </section>

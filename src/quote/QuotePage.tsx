@@ -23,7 +23,7 @@ export const Finder = <T extends { id: number }>({ label, hint, find, has, onAdd
   };
   return (
     <div className="finder">
-      <form className="list-search" role="search" onSubmit={search}>
+      <form className="list-search" role="search" aria-label={`Search to ${label.charAt(0).toLowerCase()}${label.slice(1)}`} onSubmit={search}>
         <label htmlFor={field}>{label}</label>
         <input id={field} type="search" value={typed} onChange={event => setTyped(event.target.value)} placeholder={hint} autoComplete="off" />
         <button type="submit" className="button">Search</button>

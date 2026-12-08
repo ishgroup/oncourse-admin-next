@@ -44,6 +44,9 @@
   /* The present moment on a timeline. */
   --now: #C3352A;
 
+  /* Motion: one curve for everything that moves, quick to start and soft to finish. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
   --font-heading: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif;
   --font-body: 'Barlow', system-ui, sans-serif;
   --radius-card: 8px;
