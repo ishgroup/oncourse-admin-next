@@ -7,6 +7,7 @@ import { useSession } from '../session/SessionContext';
 import { Band } from '../shell/Band';
 import { listByKey, recordAddress } from './definitions';
 import { activeFilters, buildFilter, sameFilters } from './filters';
+import { chipsFor, chosenChip } from './chips';
 import { RecordPanel } from './RecordPanel';
 import { RollTable } from './RollTable';
 import { useMedia } from '../shell/useMedia';
@@ -56,13 +57,17 @@ export const ListPage = () => {
   const savedGroup = savedFilterGroup(saved, builtIn);
   const groups = savedGroup ? [...builtIn, savedGroup] : builtIn;
   const starting = definition?.startingFilters ?? [];
-  const active = activeFilters(filterParam, starting, groups);
-  const filter = buildFilter(groups, active);
+  const chips = chipsFor(entity);
+  const chip = chosenChip(entity, params.get('c'));
+  // While a quick filter is chosen the boxes below stand aside, so none shows as ticked.
+  const active = chip ? [] : activeFilters(filterParam, starting, groups);
+  // A quick filter, when one is chosen, asks its own question in place of the filters below it.
+  const filter = chip ? chip.filter(new Date()) : buildFilter(groups, active);
   const roots = tagRoots(tags);
   const ticked = tickedTags(params.get('t'), tags);
   const tagGroups = tagGroupsFor(tags, ticked);
   const tagKey = tagGroups.map(group => group.tagIds.join('.')).join('|');
-  const narrowedBy = [...active, ...tickedNames(tags, ticked)];
+  const narrowedBy = [...(chip ? [chip.title] : active), ...tickedNames(tags, ticked)];
 
   useEffect(() => {
     if (!entity) return;
@@ -94,7 +99,7 @@ export const ListPage = () => {
   const area = entry ? areaByKey(entry.area) : undefined;
 
   // The address holds the search, the filters (only when they differ from the list's starting ones) and the page.
-  const address = (next: { q?: string; filters?: readonly string[]; tags?: readonly number[]; from?: number }) => {
+  const address = (next: { q?: string; filters?: readonly string[]; tags?: readonly number[]; from?: number; chip?: string | null }) => {
     const q = next.q ?? typed;
     const filters = next.filters ?? active;
     const tagIds = next.tags ?? ticked;
@@ -102,6 +107,7 @@ export const ListPage = () => {
       ...(q ? { q } : {}),
       ...(sameFilters(filters, starting) ? {} : { f: filters.join(',') }),
       ...(tagIds.length > 0 ? { t: tagIds.join(',') } : {}),
+      ...((next.chip === undefined ? chip?.key : next.chip) ? { c: next.chip ?? chip?.key } : {}),
       ...(next.from ? { from: String(next.from) } : {})
     };
   };
@@ -110,10 +116,12 @@ export const ListPage = () => {
     setParams(address({ q: draft.trim() }));
   };
   const goTo = (from: number) => setParams(address({ from }));
-  const toggle = (name: string) => setParams(address({ filters: active.includes(name) ? active.filter(other => other !== name) : [...active, name] }));
+  const toggle = (name: string) => setParams(address({ chip: null, filters: active.includes(name) ? active.filter(other => other !== name) : [...active, name] }));
   const toggleTag = (id: number) => setParams(address({ tags: ticked.includes(id) ? ticked.filter(other => other !== id) : [...ticked, id] }));
-  const filtersChanged = !sameFilters(active, starting) || ticked.length > 0;
-  const everything = () => setParams(address({ filters: [], tags: [] }));
+  const filtersChanged = !sameFilters(active, starting) || ticked.length > 0 || chip !== undefined;
+  // Choosing a quick filter sets the boxes below aside; ticking a box sets the quick filter aside. "All" clears both.
+  const choose = (key: string | null) => setParams(key ? address({ filters: [], chip: key, from: 0 }) : address({ filters: [], tags: [], chip: null, from: 0 }));
+  const everything = () => setParams(address({ filters: [], tags: [], chip: null }));
   const tagNames = namesByColour(tags);
   const hasPanel = groups.length > 0 || roots.length > 0;
 
@@ -167,6 +175,15 @@ export const ListPage = () => {
         </p>
       </div>
 
+      {chips.length > 0 && (
+        <div className="chips" role="group" aria-label="Quick filters">
+          <button type="button" className="chip" aria-pressed={!chip && active.length === 0 && ticked.length === 0} onClick={() => choose(null)}>All</button>
+          {chips.map(item => (
+            <button key={item.key} type="button" className="chip" aria-pressed={chip?.key === item.key} onClick={() => choose(item.key)}>{item.title}</button>
+          ))}
+        </div>
+      )}
+
       <div className={hasPanel ? `list-layout${wide && definition.recordHere && openId ? ' record-open' : ''}` : undefined}>
         {hasPanel && (
           <aside className="filters" aria-label="Filters">
@@ -200,7 +217,7 @@ export const ListPage = () => {
                 })}
               </fieldset>
             ))}
-            {filtersChanged && starting.length > 0 && <button type="button" className="link-button" onClick={() => setParams(address({ filters: starting, tags: [] }))}>Back to the usual filters</button>}
+            {filtersChanged && starting.length > 0 && <button type="button" className="link-button" onClick={() => setParams(address({ filters: starting, tags: [], chip: null }))}>Back to the usual filters</button>}
             {narrowedBy.length > 0 && <button type="button" className="link-button" onClick={everything}>Show everything</button>}
             </div>
           </aside>

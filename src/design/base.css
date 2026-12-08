@@ -254,6 +254,11 @@ a { color: var(--primary-on-tint); }
 .roll-table .detail { display: block; font-size: 13px; color: var(--quiet); }
 .list-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; align-items: start; }
 .list-main { display: grid; gap: 16px; min-width: 0; }
+/* Quick filters above a list (design system chips): one chosen at a time, the chosen one in the brand colour. */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.chip { min-height: var(--button-height); padding: 0 16px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); font: inherit; font-weight: 500; cursor: pointer; }
+.chip:hover { border-color: var(--control-border); }
+.chip[aria-pressed='true'] { background: var(--primary); border-color: var(--primary); color: var(--on-colour); }
 /* A record beside its list (design system, List and record): the row stays marked and the list stays in view. */
 .list-with-panel { display: grid; grid-template-columns: minmax(0, 1fr) var(--size-record-panel); gap: 16px; align-items: start; }
 .roll-table tr.row-open > td { background: var(--primary-tint); }

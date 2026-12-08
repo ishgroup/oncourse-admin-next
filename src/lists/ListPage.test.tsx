@@ -403,3 +403,30 @@ describe('a record beside its list', () => {
     expect(within(screen.getByRole('table')).getByRole('link', { name: 'Course 1' }).getAttribute('href')).toBe('/list/classes/201');
   });
 });
+
+describe('quick filters', () => {
+  const lastAsked = (calls: { url?: string; body?: unknown }[]) => (calls.filter(call => call.url?.includes('/list?entity=CourseClass')).at(-1)!.body as { filter?: string }).filter;
+
+  it('asks the chosen question in place of the boxes below, and keeps it in the address', async () => {
+    const calls = fakeServer({ records: { CourseClass: classes(3) } });
+    open('/list/classes');
+    await screen.findByRole('table');
+    const row = screen.getByRole('group', { name: 'Quick filters' });
+    await userEvent.click(within(row).getByRole('button', { name: 'No tutor' }));
+    await waitFor(() => expect(lastAsked(calls)).toBe('tutorRoles is null and isCancelled is false and endDateTime >= today'));
+    expect(within(row).getByRole('button', { name: 'No tutor' }).getAttribute('aria-pressed')).toBe('true');
+    expect((screen.getByRole('checkbox', { name: 'Current classes' }) as HTMLInputElement).checked).toBe(false);
+  });
+
+  it('sets the quick filter aside when a box is ticked, and All clears everything', async () => {
+    const calls = fakeServer({ records: { CourseClass: classes(3) } });
+    open('/list/classes?c=completed');
+    await screen.findByRole('table');
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Current classes' }));
+    await waitFor(() => expect(lastAsked(calls)).toContain('startDateTime < tomorrow and endDateTime >= today'));
+    expect(screen.getByRole('button', { name: 'Completed' }).getAttribute('aria-pressed')).toBe('false');
+    await userEvent.click(screen.getByRole('button', { name: 'All' }));
+    await waitFor(() => expect(lastAsked(calls)).toBeUndefined());
+    expect(screen.getByRole('button', { name: 'All' }).getAttribute('aria-pressed')).toBe('true');
+  });
+});
