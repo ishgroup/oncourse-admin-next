@@ -450,6 +450,32 @@ a { color: var(--primary-on-tint); }
 .desk-done h2 { font-size: 34px; margin: 0 0 6px; }
 .desk-lead { font-size: 20px; margin: 0 0 16px; }
 .desk-foot { margin-top: 18px; font-size: 15px; }
+/* Front desk in four steps with a running summary beside them (design system, Front desk). */
+.desk:has(.desk-layout) { max-width: 1080px; }
+.desk-steps { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; padding: 0; }
+.desk-steps-button { display: inline-flex; align-items: center; gap: 10px; min-height: var(--button-height); padding: 0 16px 0 8px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface); color: var(--muted); font: inherit; font-weight: 600; }
+.desk-steps-button:not(:disabled):not([aria-disabled]) { color: var(--ink); cursor: pointer; }
+.desk-steps-button .desk-number { width: 28px; height: 28px; font-size: 15px; background: var(--off-tint); color: var(--muted); }
+.desk-steps [aria-current='step'] .desk-steps-button { border-color: var(--primary); background: var(--primary-tint); color: var(--primary-on-tint); }
+.desk-steps [aria-current='step'] .desk-number { background: var(--primary); color: var(--on-colour); }
+.desk-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+@media (max-width: 900px) { .desk-layout { grid-template-columns: minmax(0, 1fr); } }
+.desk-summary { position: sticky; top: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 16px 18px; }
+.desk-summary h2 { font-size: var(--type-card-title-size); line-height: var(--type-card-title-leading); margin: 0 0 8px; }
+.desk-summary .facts { display: grid; grid-template-columns: 1fr; gap: 2px; }
+.desk-summary .facts dt { color: var(--muted); font-size: 14px; margin-top: 8px; }
+.desk-summary .facts dd { margin: 0; }
+.desk-summary dd strong { font-size: 24px; }
+.desk-next { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin: 16px 0 0; }
+.desk-cash { display: grid; gap: 6px; max-width: 320px; margin: 0 0 12px; }
+.desk-cash label { font-weight: 600; }
+.desk-cash input { min-height: 48px; font-size: 20px; padding: 0 12px; border: 1px solid var(--control-border); border-radius: var(--radius-control); }
+.desk-change { margin: 0; }
+.desk-change strong { font-size: 22px; }
+.desk-log { margin-top: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 16px 18px; }
+.desk-log h2 { font-size: var(--type-card-title-size); margin: 0 0 8px; }
+.desk-log li { padding: 8px 0; border-top: 1px solid var(--line-soft); }
+.desk-log li > span:first-child { color: var(--muted); margin-right: 8px; font-variant-numeric: tabular-nums; }
 
 /* Users: a short form, each field with its label above and its problem beneath. */
 .user-form { display: grid; gap: 14px; max-width: 480px; margin-top: 12px; }

@@ -1,0 +1,38 @@
+/**
+ * The front desk as four steps, in the design system's shape (Patterns.md, Front desk): Student, Classes,
+ * Payment, Done. These rules decide where the person can go; the screen only shows it.
+ */
+export type DeskStage = 'student' | 'classes' | 'payment';
+export const DESK_STAGES: readonly { key: DeskStage; title: string }[] = [
+  { key: 'student', title: 'Student' },
+  { key: 'classes', title: 'Classes' },
+  { key: 'payment', title: 'Payment' }
+];
+
+/** Whether a step can be opened: each needs what the one before it chose. Going back is always allowed. */
+export const canOpenStage = (stage: DeskStage, chosen: { people: number; classes: number }): boolean => {
+  if (stage === 'student') return true;
+  if (stage === 'classes') return chosen.people > 0;
+  return chosen.people > 0 && chosen.classes > 0;
+};
+
+/** The step after this one, or undefined at the last. */
+export const nextStage = (stage: DeskStage): DeskStage | undefined => DESK_STAGES[DESK_STAGES.findIndex(item => item.key === stage) + 1]?.key;
+
+/** Whether a way of paying is cash, by the name the college gave it. Only then does the desk work out change. */
+export const isCash = (name: string | undefined): boolean => /\bcash\b/i.test(name ?? '');
+
+/**
+ * Change from cash handed over, in cents to avoid rounding. Nothing is worked out from an amount that is not a
+ * number; an amount short of the total says how much more is needed.
+ */
+export const cashChange = (total: number, handed: string): { change: number } | { short: number } | undefined => {
+  const typed = handed.replace(/[$,\s]/g, '');
+  if (!/^\d+(\.\d{1,2})?$/.test(typed)) return undefined;
+  const cents = Math.round(Number(typed) * 100) - Math.round(total * 100);
+  return cents >= 0 ? { change: cents / 100 } : { short: -cents / 100 };
+};
+
+/** Where the desk opens: the first step that still needs something, so a person and class sent from a record go straight to payment. */
+export const firstStage = (chosen: { people: number; classes: number }): DeskStage =>
+  chosen.people === 0 ? 'student' : chosen.classes === 0 ? 'classes' : 'payment';

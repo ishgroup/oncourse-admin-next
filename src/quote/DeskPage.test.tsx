@@ -82,10 +82,11 @@ describe('the front desk', () => {
     await userEvent.click(await within(step).findByRole('radio', { name: /Cash/ }));
     await userEvent.click(within(step).getByRole('button', { name: /Enrol and record/ }));
     await userEvent.click(within(step).getByRole('button', { name: 'Confirm' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Next person' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Enrol another student' }));
     expect(await screen.findByLabelText('Find the person')).toBeTruthy();
-    expect(screen.queryByText('Sam Lee')).toBeNull();
+    expect(within(screen.getByRole('complementary', { name: 'Summary' })).getAllByText('Not chosen yet')).toHaveLength(2);
     expect(screen.queryByRole('region', { name: /How are they paying/ })).toBeNull();
+    expect(within(screen.getByRole('region', { name: 'At the desk today' })).getByRole('listitem').textContent).toContain('Sam Lee in Barista Basics, $165.00 by Cash');
     expect(saves(calls)).toHaveLength(1);
   });
 
@@ -108,9 +109,12 @@ describe('the front desk', () => {
   it('puts a second person on the same invoice and says who pays', async () => {
     const calls = open();
     await pay();
+    const steps = screen.getByRole('navigation', { name: 'Front desk steps' });
+    await userEvent.click(within(steps).getByRole('button', { name: /Student/ }));
     const box = screen.getByLabelText('Add another person');
     await userEvent.type(box, 'kim{Enter}');
     await userEvent.click(await screen.findByRole('button', { name: 'Add' }));
+    await userEvent.click(within(steps).getByRole('button', { name: /Payment/ }));
     await waitFor(() => expect(screen.getByText('One invoice, made out to Sam Lee.')).toBeTruthy());
     const step = await pay();
     await userEvent.click(await within(step).findByRole('radio', { name: /Cash/ }));
@@ -148,9 +152,38 @@ describe('the front desk', () => {
   it('shows no way to pay until the cart has a price', async () => {
     open({}, '/desk');
     expect(await screen.findByLabelText('Find the person')).toBeTruthy();
-    expect(screen.getByText('Choose a person and a class to see the price.')).toBeTruthy();
+    const steps = screen.getByRole('navigation', { name: 'Front desk steps' });
+    expect((within(steps).getByRole('button', { name: /Payment/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Next: classes' }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByRole('region', { name: /How are they paying/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Enrol/ })).toBeNull();
+  });
+
+  it('works out change when they pay cash, and says when it is short', async () => {
+    open();
+    const step = await pay();
+    await userEvent.click(await within(step).findByRole('radio', { name: /Cash/ }));
+    const handed = within(step).getByLabelText('Cash handed over');
+    await userEvent.type(handed, '200');
+    expect(within(step).getByText(/Change to give/).textContent).toBe('Change to give: $35.00');
+    await userEvent.clear(handed);
+    await userEvent.type(handed, '150');
+    expect(within(step).getByText(/Short by/).textContent).toBe('Short by $15.00');
+    await userEvent.click(within(step).getByRole('radio', { name: /EFTPOS terminal/ }));
+    expect(within(step).queryByLabelText('Cash handed over')).toBeNull();
+  });
+
+  it('opens at payment when a person and class come from a record, with the summary beside it and places left', async () => {
+    open();
+    await pay();
+    const summary = within(screen.getByRole('complementary', { name: 'Summary' }));
+    expect(summary.getByText('Sam Lee')).toBeTruthy();
+    expect(summary.getByText('Barista Basics')).toBeTruthy();
+    expect(summary.getByText('$165.00')).toBeTruthy();
+    const steps = screen.getByRole('navigation', { name: 'Front desk steps' });
+    expect(within(steps).getByRole('button', { name: /Payment/ }).closest('li')?.getAttribute('aria-current')).toBe('step');
+    await userEvent.click(within(steps).getByRole('button', { name: /Classes/ }));
+    expect(screen.getByText('3 left').className).toContain('mark-warn');
   });
 
   it('is closed, with the reason, to a role that does not include enrolling', async () => {
