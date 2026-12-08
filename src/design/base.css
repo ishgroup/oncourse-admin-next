@@ -699,3 +699,14 @@ input, select, textarea { font-size: 14px; }
 .desk-summary, .desk-log { border-radius: var(--radius-card); }
 /* Touch screens keep 44px controls; a mouse or trackpad gets the design system's 36px (decision 62). */
 @media (pointer: coarse) { :root { --button-height: 44px; } }
+
+/* The components page (/design): layout only; everything on it is drawn by the design system's own styles. */
+.gallery { display: grid; gap: 16px; padding: 24px; max-width: 1200px; }
+.gallery-title { font-size: var(--type-page-title-size); line-height: var(--type-page-title-leading); margin: 0 0 4px; }
+.gallery-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.gallery-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; align-items: start; }
+.gallery-stack { display: grid; gap: 16px; }
+.gallery-facts { display: grid; grid-template-columns: 120px 1fr; gap: 6px 12px; margin: 0 0 12px; }
+.gallery-facts dt { color: var(--muted); font-size: 13px; }
+.gallery-facts dd { margin: 0; }
+.gallery-nav .oc-nav { width: 100%; border: 0; }

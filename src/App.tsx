@@ -1,3 +1,4 @@
+import { GalleryPage } from './ui/GalleryPage';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AllAreasPage } from './pages/AllAreasPage';
 import { ListPage } from './lists/ListPage';
@@ -35,6 +36,7 @@ export const App = () => (
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/areas" element={<AllAreasPage />} />
+          <Route path="/design" element={<GalleryPage />} />
           <Route path="/area/:areaKey" element={<AreaPage />} />
           <Route path="/list/:listKey" element={<ListPage />} />
           <Route path="/list/:listKey/:id" element={<RecordRoute />} />
