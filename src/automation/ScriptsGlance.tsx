@@ -40,7 +40,7 @@ export const ScriptsGlance = () => {
           <ul className="card scripts-glance">
             {scripts.map(script => (
               <li key={script.id}>
-                <span className={script.failed ? 'mark mark-attention' : 'mark mark-success'}>{script.failed ? 'Failed' : 'Ran'}</span>
+                <span className={script.failed ? 'mark mark-bad' : 'mark mark-ok'}>{script.failed ? 'Failing' : 'Passing'}</span>
                 <a className="scripts-glance-name" href={`/automation/script/${script.id}`} aria-label={script.failed ? `${script.name}, failed: open the script` : `${script.name}: open the script`}>{script.name}</a>
                 <span className="muted scripts-glance-when"><When value={script.last} /></span>
               </li>

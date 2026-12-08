@@ -24,7 +24,7 @@ describe('a contact', () => {
 describe('where an invoice stands', () => {
   it('is paid at nothing owing, unpaid with something owing, and overdue past its date', () => {
     expect(invoiceStanding({ type: 'Invoice', amountOwing: 0, overdue: 0 }).label).toBe('Paid');
-    expect(invoiceStanding({ type: 'Invoice', amountOwing: 120, overdue: 0 })).toEqual({ label: 'Unpaid', tone: 'attention' });
+    expect(invoiceStanding({ type: 'Invoice', amountOwing: 120, overdue: 0 })).toEqual({ label: 'Unpaid', tone: 'warn' });
     expect(invoiceStanding({ type: 'Invoice', amountOwing: 120, overdue: 120 }).label).toBe('Overdue');
   });
   it('does not call a credit unpaid, or a quote anything but a quote', () => {

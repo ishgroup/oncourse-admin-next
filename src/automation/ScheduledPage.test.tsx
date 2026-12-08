@@ -33,9 +33,9 @@ describe('scheduled activity', () => {
     open();
     const region = await screen.findByRole('region', { name: 'Runs on a schedule' });
     expect(within(region).getAllByRole('link').map(link => link.textContent)).toEqual(['Nightly export', 'Overdue invoices', 'Class reminder', 'Month end']);
-    expect(rowOf(region, 'Overdue invoices').getByText('Failed on its last run').className).toContain('mark-attention');
+    expect(rowOf(region, 'Overdue invoices').getByText('Failed on its last run').className).toContain('mark-bad');
     expect(rowOf(region, 'Nightly export').getByText('Has not run when expected')).toBeTruthy();
-    expect(rowOf(region, 'Class reminder').getByText('Ran').className).toContain('mark-success');
+    expect(rowOf(region, 'Class reminder').getByText('Ran').className).toContain('mark-ok');
     expect(rowOf(region, 'Class reminder').getByRole('img').getAttribute('aria-label')).toBe('Last 2 runs, newest first: ran, ran');
   });
 

@@ -105,7 +105,7 @@ const ClassBody = ({ value, id }: { value: ClassRecord; id: string }) => {
                   <strong>{rollTotals.rate === null ? 'No rolls marked yet' : `${rollTotals.rate}% attendance`}</strong>
                   <span className="muted"> across {rollTotals.sessionsHeld} {rollTotals.sessionsHeld === 1 ? 'session' : 'sessions'} held</span>
                 </p>
-                {rollTotals.unmarked > 0 && <p className="mark mark-attention">{rollTotals.unmarked} {rollTotals.unmarked === 1 ? 'mark' : 'marks'} still to enter for sessions already held</p>}
+                {rollTotals.unmarked > 0 && <p className="mark mark-warn">{rollTotals.unmarked} {rollTotals.unmarked === 1 ? 'mark' : 'marks'} still to enter for sessions already held</p>}
                 <div className="roll">
                   <table className="roll-table">
                     <thead><tr><th scope="col">Student</th><th scope="col" className="figure">Attended</th><th scope="col" className="figure">Part</th><th scope="col" className="figure">Absent, with reason</th><th scope="col" className="figure">Absent, no reason</th><th scope="col" className="figure">Not marked</th><th scope="col" className="figure">Rate</th></tr></thead>
@@ -138,7 +138,7 @@ const ClassBody = ({ value, id }: { value: ClassRecord; id: string }) => {
                     <span>
                       <strong>{assessment.assessmentName || assessment.assessmentCode}</strong>
                       <span className="muted">{assessment.dueDate ? <>, due <Day value={assessment.dueDate} /></> : ', no due date'}</span>
-                      {progress.toMark > 0 && <span className="mark mark-attention">{progress.toMark} to mark</span>}
+                      {progress.toMark > 0 && <span className="mark mark-warn">{progress.toMark} to mark</span>}
                     </span>
                     <span className="figure">{progress.marked} marked of {progress.submitted} submitted</span>
                   </li>
@@ -171,7 +171,7 @@ const ClassBody = ({ value, id }: { value: ClassRecord; id: string }) => {
               {tutors.value.map(tutor => (
                 <li key={tutor.id}>
                   <strong>{tutor.tutorName}</strong>{tutor.roleName && <span className="muted">, {tutor.roleName}</span>}
-                  {!tutor.confirmedOn && <span className="mark mark-attention">Not confirmed</span>}
+                  {!tutor.confirmedOn && <span className="mark mark-warn">Not confirmed</span>}
                 </li>
               ))}
             </ul>

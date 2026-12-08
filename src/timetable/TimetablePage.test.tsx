@@ -30,13 +30,13 @@ describe('timetable', () => {
     open();
     const second = (await screen.findAllByRole('region'))[1]!;
     expect(second.textContent).toContain('No room set');
-    expect(second.textContent).toContain('No tutor set');
+    expect(second.textContent).toContain('No tutor');
   });
 
   it('flags a missing room or tutor on the row and counts them at the top', async () => {
     open();
     const second = (await screen.findAllByRole('region'))[1]!;
-    expect(within(second).getByText('No room set').className).toContain('mark-attention');
+    expect(within(second).getByText('No room set').className).toContain('mark-warn');
     expect(screen.getByText('1 session needs a room or a tutor in these two weeks.')).toBeTruthy();
   });
 
@@ -107,7 +107,7 @@ describe('timetable rules', () => {
   it('places a session of today against the clock and says nothing about other days', () => {
     const now = new Date(2026, 11, 7, 9, 30);
     const on = (startHour: number, endHour: number, day = 7) => ({ start: new Date(2026, 11, day, startHour).toISOString(), end: new Date(2026, 11, day, endHour).toISOString() });
-    expect(nowCue(on(9, 12), now)).toEqual({ text: 'On now', tone: 'success' });
+    expect(nowCue(on(9, 12), now)).toEqual({ text: 'On now', tone: 'ok' });
     expect(nowCue(on(11, 15), now)).toEqual({ text: 'Starts in 1 h 30 min', tone: 'plain' });
     expect(nowCue(on(10, 12), now)?.text).toBe('Starts in 30 min');
     expect(nowCue(on(7, 9), now)?.text).toBe('Finished');
@@ -117,9 +117,9 @@ describe('timetable rules', () => {
     const now = new Date(2026, 11, 7, 12);
     const held = { id: 1, start: new Date(2026, 11, 7, 9).toISOString() };
     const mark = (attendanceType: string) => ({ sessionId: 1, attendanceType });
-    expect(rollState(held, [mark('Unmarked'), mark('Unmarked')], now)).toEqual({ text: 'Roll not marked', tone: 'attention' });
+    expect(rollState(held, [mark('Unmarked'), mark('Unmarked')], now)).toEqual({ text: 'Roll not marked', tone: 'warn' });
     expect(rollState(held, [mark('Attended'), mark('Unmarked')], now)?.text).toBe('Roll part marked: 1 of 2');
-    expect(rollState(held, [mark('Attended'), mark('Partial'), mark('Absent with reason')], now)).toEqual({ text: 'Roll marked: 2 of 3 here', tone: 'success' });
+    expect(rollState(held, [mark('Attended'), mark('Partial'), mark('Absent with reason')], now)).toEqual({ text: 'Roll marked: 2 of 3 here', tone: 'ok' });
     expect(rollState(held, [], now)).toBeUndefined();
     expect(rollState(held, undefined, now)).toBeUndefined();
     expect(rollState({ id: 1, start: new Date(2026, 11, 7, 14).toISOString() }, [mark('Unmarked')], now)).toBeUndefined();

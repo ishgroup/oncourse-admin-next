@@ -86,16 +86,16 @@ describe('more record pages', () => {
 
 describe('rules for the new record types', () => {
   it('say who an application is waiting on', () => {
-    expect(applicationStanding({ status: 'New' })).toEqual({ label: 'New, waiting for review', tone: 'attention' });
-    expect(applicationStanding({ status: 'Offered' }).tone).toBe('neutral');
-    expect(applicationStanding({ status: 'Accepted' }).tone).toBe('success');
-    expect(applicationStanding({ status: 'Withdrawn' })).toEqual({ label: 'Withdrawn', tone: 'neutral' });
+    expect(applicationStanding({ status: 'New' })).toEqual({ label: 'New, waiting for review', tone: 'warn' });
+    expect(applicationStanding({ status: 'Offered' }).tone).toBe('off');
+    expect(applicationStanding({ status: 'Accepted' }).tone).toBe('ok');
+    expect(applicationStanding({ status: 'Withdrawn' })).toEqual({ label: 'Withdrawn', tone: 'off' });
   });
 
   it('call a payment received only when it succeeded', () => {
     expect(paymentStanding({ status: 'Success' }).label).toBe('Received');
-    expect(paymentStanding({ status: 'Card declined' }).tone).toBe('attention');
-    expect(paymentStanding({ status: 'Queued' }).tone).toBe('neutral');
+    expect(paymentStanding({ status: 'Card declined' }).tone).toBe('warn');
+    expect(paymentStanding({ status: 'Queued' }).tone).toBe('off');
   });
 
   it('work out what a payment paid and what is left', () => {

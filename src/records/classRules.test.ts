@@ -14,7 +14,7 @@ describe('the code a class is known by', () => {
 
 describe('where a class stands', () => {
   it('says only Cancelled for a cancelled class', () => {
-    expect(classStanding({ ...base, isCancelled: true, isShownOnWeb: true }, now)).toEqual([{ label: 'Cancelled', tone: 'attention' }]);
+    expect(classStanding({ ...base, isCancelled: true, isShownOnWeb: true }, now)).toEqual([{ label: 'Cancelled', tone: 'off' }]);
   });
   it('says when a class is on the website', () => {
     expect(classStanding(base, now).map(item => item.label)).toEqual(['Shown on the website']);
@@ -30,11 +30,11 @@ describe('how full a class is', () => {
     expect(places(7, 15, 5)).toMatchObject({ enrolled: 7, left: 8, percent: 47, note: undefined });
   });
   it('warns when enrolments are below the minimum to run', () => {
-    expect(places(3, 12, 8).note).toEqual({ text: '5 more needed to reach the minimum of 8', tone: 'attention' });
+    expect(places(3, 12, 8).note).toEqual({ text: '5 more needed to reach the minimum of 8', tone: 'warn' });
   });
   it('says Full at the maximum, and never shows fewer than zero places left', () => {
-    expect(places(10, 10, 5)).toMatchObject({ left: 0, percent: 100, note: { text: 'Full', tone: 'success' } });
-    expect(places(12, 10, 5)).toMatchObject({ left: 0, percent: 100, note: { text: 'Over the maximum by 2', tone: 'attention' } });
+    expect(places(10, 10, 5)).toMatchObject({ left: 0, percent: 100, note: { text: 'Full', tone: 'ok' } });
+    expect(places(12, 10, 5)).toMatchObject({ left: 0, percent: 100, note: { text: 'Over the maximum by 2', tone: 'warn' } });
   });
   it('makes no claim about places for a class with no maximum, or a cancelled class', () => {
     expect(places(4, null, null)).toMatchObject({ left: null, percent: 0, note: undefined });

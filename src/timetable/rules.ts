@@ -52,13 +52,13 @@ export const whereHeld = ({ room, site }: Pick<TimetableSession, 'room' | 'site'
 export const inGroups = <T,>(items: readonly T[], size: number): T[][] =>
   Array.from({ length: Math.ceil(items.length / size) }, (_, index) => items.slice(index * size, index * size + size));
 
-export interface Cue { text: string; tone: 'success' | 'attention' | 'plain' }
+export interface Cue { text: string; tone: 'ok' | 'warn' | 'plain' }
 
 /** Where a session of today stands against the clock. Nothing is said about other days. */
 export const nowCue = (session: Pick<TimetableSession, 'start' | 'end'>, now: Date): Cue | undefined => {
   const start = new Date(session.start), end = new Date(session.end);
   if (Number.isNaN(start.getTime()) || dayKey(start) !== dayKey(now)) return undefined;
-  if (now >= start && (Number.isNaN(end.getTime()) || now < end)) return { text: 'On now', tone: 'success' };
+  if (now >= start && (Number.isNaN(end.getTime()) || now < end)) return { text: 'On now', tone: 'ok' };
   if (now < start) {
     const minutes = Math.round((start.getTime() - now.getTime()) / 60000);
     const hours = Math.floor(minutes / 60), rest = minutes % 60;
@@ -79,9 +79,9 @@ export const rollState = (session: Pick<TimetableSession, 'id' | 'start'>, marks
   if (lines.length === 0) return undefined;
   const marked = lines.filter(line => line.attendanceType !== 'Unmarked');
   const here = marked.filter(line => line.attendanceType === 'Attended' || line.attendanceType === 'Partial').length;
-  if (marked.length === 0) return { text: 'Roll not marked', tone: 'attention' };
-  if (marked.length < lines.length) return { text: `Roll part marked: ${marked.length} of ${lines.length}`, tone: 'attention' };
-  return { text: `Roll marked: ${here} of ${lines.length} here`, tone: 'success' };
+  if (marked.length === 0) return { text: 'Roll not marked', tone: 'warn' };
+  if (marked.length < lines.length) return { text: `Roll part marked: ${marked.length} of ${lines.length}`, tone: 'warn' };
+  return { text: `Roll marked: ${here} of ${lines.length} here`, tone: 'ok' };
 };
 
 /** How many sessions still need a room or a tutor. */

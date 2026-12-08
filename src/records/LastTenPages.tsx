@@ -11,7 +11,7 @@ import { CertificateRevoke } from './CertificateRevoke';
 import { CertificatePeek, OutcomePeek } from './Peeks';
 import { certificateStanding, certificateTitle, discountAmount, discountWindow, membershipLength, outcomeStanding, payslipTotal, productStanding, safeWebAddress, submissionStanding } from './recordRules';
 
-const onWeb = (shown: boolean) => ({ label: shown ? 'Shown on the website' : 'Not shown on the website', tone: shown ? 'success' as const : 'neutral' as const });
+const onWeb = (shown: boolean) => ({ label: shown ? 'Shown on the website' : 'Not shown on the website', tone: shown ? 'ok' as const : 'off' as const });
 const names = (items: readonly (string | null)[]) => items.filter(Boolean).join(', ');
 
 export const FacultyRecordPage = () => (
@@ -40,9 +40,9 @@ export const DiscountRecordPage = () => (
       <>
         <div className="record-head">
           <Standing items={[
-            { label: value.code ? 'Needs a promotional code' : 'Applied without a code', tone: 'neutral' },
-            { label: value.hideOnWeb ? 'Hidden on the website' : 'Advertised on the website', tone: value.hideOnWeb ? 'neutral' : 'success' },
-            ...(value.addByDefault ? [{ label: 'Offered on new classes', tone: 'neutral' as const }] : [])
+            { label: value.code ? 'Needs a promotional code' : 'Applied without a code', tone: 'off' },
+            { label: value.hideOnWeb ? 'Hidden on the website' : 'Advertised on the website', tone: value.hideOnWeb ? 'off' : 'ok' },
+            ...(value.addByDefault ? [{ label: 'Offered on new classes', tone: 'off' as const }] : [])
           ]} />
         </div>
         <div className="record-grid">
@@ -121,7 +121,7 @@ export const AssessmentRecordPage = () => (
       <>
         <div className="record-head">
           <p className="record-code">{value.code}</p>
-          <Standing items={[{ label: value.active ? 'In use' : 'Retired', tone: value.active ? 'success' : 'neutral' }]} />
+          <Standing items={[{ label: value.active ? 'In use' : 'Retired', tone: value.active ? 'ok' : 'off' }]} />
         </div>
         {value.description && <Section title="What students are asked to do"><p className="note">{value.description}</p></Section>}
         <RelatedList title="Submissions" entity="AssessmentSubmission" search={`assessmentClass.assessment.id == ${value.id}`} empty="No student has submitted this task yet." recordKey={`assessment/${value.id}`} />
@@ -166,7 +166,7 @@ export const LeadRecordPage = () => (
     {value => (
       <>
         <div className="record-head">
-          <Standing items={[{ label: value.status ?? 'No status', tone: /open/i.test(value.status ?? '') ? 'attention' : 'neutral' }]} />
+          <Standing items={[{ label: value.status ?? 'No status', tone: /open/i.test(value.status ?? '') ? 'warn' : 'off' }]} />
         </div>
         <div className="record-grid">
           <Section title="The enquiry">
@@ -291,7 +291,7 @@ export const PayslipRecordPage = () => (
     {value => (
       <>
         <div className="record-head">
-          <Standing items={[{ label: value.status ?? 'No status', tone: /paid|final/i.test(value.status ?? '') ? 'success' : /new|hollow/i.test(value.status ?? '') ? 'attention' : 'neutral' }]} />
+          <Standing items={[{ label: value.status ?? 'No status', tone: /paid|final/i.test(value.status ?? '') ? 'ok' : /new|hollow/i.test(value.status ?? '') ? 'warn' : 'off' }]} />
         </div>
         <div className="record-grid">
           <Section title="Total">

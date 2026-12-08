@@ -58,7 +58,7 @@ export const DocumentRecordPage = () => (
         <>
           <div className="record-head">
             <p className="record-code">{current?.fileName}</p>
-            <Standing items={[documentAccess(value), ...(value.shared ? [{ label: 'Can be attached to more than one record', tone: 'neutral' }] : [])]} />
+            <Standing items={[documentAccess(value), ...(value.shared ? [{ label: 'Can be attached to more than one record', tone: 'off' }] : [])]} />
           </div>
           <div className="record-grid">
             <Section title="The file">
@@ -92,7 +92,7 @@ export const DocumentRecordPage = () => (
                   <tbody>
                     {versions.map(version => (
                       <tr key={version.id}>
-                        <td>{version.fileName}{version.current && <span className="mark mark-success timetable-today">Current</span>}</td>
+                        <td>{version.fileName}{version.current && <span className="mark mark-ok timetable-today">Current</span>}</td>
                         <td><When value={version.added} /></td>
                         <td>{version.createdBy}</td>
                         <td>{version.size}</td>
@@ -115,7 +115,7 @@ export const AuditRecordPage = () => (
     {value => (
       <>
         <div className="record-head">
-          <Standing items={[{ label: auditAction(value.action), tone: /FAIL|COLLISION|DELETE/.test(value.action ?? '') ? 'attention' : 'neutral' }]} />
+          <Standing items={[{ label: auditAction(value.action), tone: /FAIL|COLLISION|DELETE/.test(value.action ?? '') ? 'warn' : 'off' }]} />
         </div>
         <div className="record-grid">
           <Section title="Who and when">

@@ -56,7 +56,7 @@ describe('a document', () => {
   });
 
   it('flags a document the public can see, and one in the bin', () => {
-    expect(documentAccess({ access: 'Public', removed: false })).toEqual({ label: 'Anyone on the website can see it', tone: 'attention' });
+    expect(documentAccess({ access: 'Public', removed: false })).toEqual({ label: 'Anyone on the website can see it', tone: 'warn' });
     expect(documentAccess({ access: 'Public', removed: true }).label).toBe('In the bin');
     expect(documentAccess({ access: 'Private', removed: false }).label).toBe('Staff only');
   });

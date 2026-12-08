@@ -18,7 +18,7 @@ export const OutcomePeek = ({ id }: { id: string }) => {
     <div className="peek" data-area="delivery" role="group" aria-label={outcomeTitle(value)}>
       <div className="peek-head">
         <strong>{outcomeTitle(value)}</strong>
-        <Standing items={[outcomeStanding(value), ...(value.isPriorLearning ? [{ label: 'Prior learning', tone: 'neutral' }] : []), ...(value.hasCertificate ? [{ label: 'On a certificate', tone: 'success' }] : [])]} />
+        <Standing items={[outcomeStanding(value), ...(value.isPriorLearning ? [{ label: 'Prior learning', tone: 'off' }] : []), ...(value.hasCertificate ? [{ label: 'On a certificate', tone: 'ok' }] : [])]} />
       </div>
       <dl className="facts peek-facts">
         <Fact label="Starts"><Day value={value.startDate} /></Fact>

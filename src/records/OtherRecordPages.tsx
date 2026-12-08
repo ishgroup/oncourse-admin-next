@@ -83,7 +83,7 @@ const ContactBody = ({ value, id }: { value: ContactRecord; id: string }) => {
         </Section>
         <Section title="Money">
           <p className="places-figure"><strong>{formatMoney(Math.abs(owing))}</strong> {owing > 0 ? 'owing' : owing < 0 ? 'in credit' : 'owing'}</p>
-          {owing > 0 && <p className="mark mark-attention">Has an amount outstanding</p>}
+          {owing > 0 && <p className="mark mark-warn">Has an amount outstanding</p>}
         </Section>
       </div>
       {value.student && <RelatedList title="Enrolments" entity="Enrolment" search={`student.contact.id == ${value.id}`} empty="No enrolments." linkAttribute="courseClass.course.name" recordKey={id} known={[contactName(value)]} />}
@@ -103,7 +103,7 @@ export const ContactRecordPage = () => (
 const EnrolmentBody = ({ value, id }: { value: EnrolmentRecord; id: string }) => (
   <>
     <div className="record-head">
-      <Standing items={[{ label: value.displayStatus, tone: /active|success/i.test(value.displayStatus) ? 'success' : /cancel|fail|refund/i.test(value.displayStatus) ? 'attention' : 'neutral' }]} />
+      <Standing items={[{ label: value.displayStatus, tone: /active|success/i.test(value.displayStatus) ? 'ok' : /cancel|fail|refund/i.test(value.displayStatus) ? 'warn' : 'off' }]} />
     </div>
     <div className="record-grid">
       <Section title="Who and what">
