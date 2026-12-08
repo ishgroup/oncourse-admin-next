@@ -24,8 +24,8 @@ what it may do.
 4. **Money is confirmed before it is sent**, not undone after. An Undo cannot recall a card payment.
 5. **Motion** follows decision 58 (small, quick, none for reduced motion).
 
-## The kiosk is the front desk
+## The kiosk is a separate build
 
-The design system's kiosk is the same idea as our Front desk: a signed-in admin with a cut-down, very simple
-screen, not a public self-service terminal. Its kiosk sizes (`size-kiosk-control`, `radius-kiosk`) apply to Front
-desk. It still stops before payment (card payments stay on existing screens until a developer works alongside).
+The design system's student kiosk (full screen, no admin chrome, 60px targets) is not part of this client for now
+and is left for a separate build (Peter, 8 December). Its tokens (`size-kiosk-control`, `radius-kiosk`) are
+generated but unused. Front desk stays a signed-in admin screen, cut down to be very simple.
