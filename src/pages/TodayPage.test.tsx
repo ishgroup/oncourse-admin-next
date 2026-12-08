@@ -132,7 +132,7 @@ describe('Today', () => {
       { id: 3, name: 'Never ran', lastRuns: [] }
     ] } });
     const glance = within(await screen.findByRole('region', { name: 'Scheduled scripts, latest' }));
-    expect(glance.getAllByRole('listitem').map(item => [item.querySelector('.mark')?.textContent, item.querySelector('.scripts-glance-name')?.textContent])).toEqual([['Failed', 'Overdue invoices'], ['Ran', 'Class reminder']]);
+    expect(glance.getAllByRole('listitem').map(item => [item.querySelector('.mark')?.textContent, item.querySelector('.scripts-glance-name')?.textContent])).toEqual([['Failing', 'Overdue invoices'], ['Passing', 'Class reminder']]);
     expect(glance.getByText('The last 2 to run. 1 failed on its last run.')).toBeTruthy();
     expect(glance.getByRole('link', { name: 'More: all scheduled activity' }).getAttribute('href')).toBe('/scheduled');
     const failedLink = glance.getAllByRole('link').find(link => (link.getAttribute('aria-label') ?? '').includes(', failed: open the script'));

@@ -112,7 +112,7 @@ export const RolloverPage = () => {
                         <td className="link"><RecordLink entity="CourseClass" id={item.id}>{item.name}</RecordLink> <span className="quiet">{item.code}</span></td>
                         <td className="short">{item.starts ? day.format(new Date(item.starts)) : 'No date'}</td>
                         <td className="figure"><span className="fill-cell fill-cell-end">{item.enrolled !== null && <FillStrip enrolled={item.enrolled} maximum={item.maximum} minimum={null} cancelled={item.cancelled} />}<span className="fill-figure">{item.enrolled ?? '–'}{item.maximum !== null && ` of ${item.maximum}`}</span></span></td>
-                        <td>{item.cancelled ? <span className="mark mark-attention">Cancelled</span> : item.enrolled === 0 ? <span className="mark">Nobody enrolled</span> : item.maximum !== null && item.enrolled !== null && item.enrolled >= item.maximum ? <span className="mark mark-success">Full</span> : 'Ran'}</td>
+                        <td>{item.cancelled ? <span className="mark mark-off">Cancelled</span> : item.enrolled === 0 ? <span className="mark">Nobody enrolled</span> : item.maximum !== null && item.enrolled !== null && item.enrolled >= item.maximum ? <span className="mark mark-ok">Full</span> : 'Ran'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -163,11 +163,11 @@ export const RolloverPage = () => {
                         <td className="short">{item.firstNew ? day.format(item.firstNew) : 'No sessions'}</td>
                         <td className="figure">{item.sessions}</td>
                         <td>
-                          {item.unread && <span className="mark mark-attention">Sessions could not be read</span>}
+                          {item.unread && <span className="mark mark-warn">Sessions could not be read</span>}
                           {!item.unread && item.findings.length === 0 && <span className="quiet">Nothing</span>}
                           {item.findings.length > 0 && (
                             <ul className="rollover-findings">
-                              {item.findings.slice(0, 6).map((finding, index) => <li key={index}><span className="mark mark-attention">{KIND[finding.kind]}</span> {short.format(finding.when)}: {finding.what}</li>)}
+                              {item.findings.slice(0, 6).map((finding, index) => <li key={index}><span className="mark mark-warn">{KIND[finding.kind]}</span> {short.format(finding.when)}: {finding.what}</li>)}
                               {item.findings.length > 6 && <li className="muted">and {item.findings.length - 6} more</li>}
                             </ul>
                           )}

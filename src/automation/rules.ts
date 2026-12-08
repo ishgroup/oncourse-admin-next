@@ -48,7 +48,7 @@ export const toScriptRuns = (answer: ScriptAnswer): ScriptRuns | undefined => {
   return { id: answer.id, name: answer.name?.trim() || 'Script', does: answer.shortDescription?.trim() || null, kind, when, custom, withinHours: kind === 'schedule' && schedule ? WITHIN[schedule] : undefined, runs };
 };
 
-export type Standing = { tone: 'attention'; text: string } | { tone: 'success'; text: string } | { tone: 'plain'; text: string };
+export type Standing = { tone: 'bad' | 'warn' | 'ok' | 'plain'; text: string };
 
 /**
  * How a script stands, from the runs the audit log holds. It never says a script ran when no run is recorded,
@@ -56,13 +56,13 @@ export type Standing = { tone: 'attention'; text: string } | { tone: 'success'; 
  */
 export const standing = (script: ScriptRuns, now: Date): Standing => {
   const last = script.runs[0];
-  if (last?.failed) return { tone: 'attention', text: 'Failed on its last run' };
+  if (last?.failed) return { tone: 'bad', text: 'Failed on its last run' };
   if (script.kind === 'schedule' && script.withinHours !== undefined) {
-    if (!last) return { tone: 'attention', text: 'No run recorded' };
-    if (now.getTime() - new Date(last.date).getTime() > script.withinHours * 3600000) return { tone: 'attention', text: 'Has not run when expected' };
+    if (!last) return { tone: 'warn', text: 'No run recorded' };
+    if (now.getTime() - new Date(last.date).getTime() > script.withinHours * 3600000) return { tone: 'warn', text: 'Has not run when expected' };
   }
   if (!last) return { tone: 'plain', text: 'No run recorded' };
-  return { tone: 'success', text: 'Ran' };
+  return { tone: 'ok', text: 'Ran' };
 };
 
-export const needsLook = (script: ScriptRuns, now: Date) => standing(script, now).tone === 'attention';
+export const needsLook = (script: ScriptRuns, now: Date) => ['bad', 'warn'].includes(standing(script, now).tone);

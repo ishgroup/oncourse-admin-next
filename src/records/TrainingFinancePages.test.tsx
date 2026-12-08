@@ -121,11 +121,11 @@ describe('finance records', () => {
 
 describe('rules for training and finance records', () => {
   it('read an outcome status without treating "not set" as a result', () => {
-    expect(outcomeStanding({ status: 'Not set' })).toEqual({ label: 'Not marked yet', tone: 'neutral' });
+    expect(outcomeStanding({ status: 'Not set' })).toEqual({ label: 'Not marked yet', tone: 'off' });
     expect(outcomeStanding({ status: null }).label).toBe('Not marked yet');
-    expect(outcomeStanding({ status: 'Competency achieved/pass (20)' }).tone).toBe('success');
-    expect(outcomeStanding({ status: 'Competency not achieved/fail (30)' }).tone).toBe('attention');
-    expect(outcomeStanding({ status: 'Withdrawn (40)' }).tone).toBe('neutral');
+    expect(outcomeStanding({ status: 'Competency achieved/pass (20)' }).tone).toBe('ok');
+    expect(outcomeStanding({ status: 'Competency not achieved/fail (30)' }).tone).toBe('warn');
+    expect(outcomeStanding({ status: 'Withdrawn (40)' }).tone).toBe('off');
     expect(outcomeTitle({ moduleCode: 'HLTAID011', moduleName: 'Provide First Aid' })).toBe('HLTAID011 Provide First Aid');
   });
 

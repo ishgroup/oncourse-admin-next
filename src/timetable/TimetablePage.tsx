@@ -41,7 +41,7 @@ export const TimetablePage = () => {
         {missing > 0 && <p className="banner timetable-gaps">{missing} {missing === 1 ? 'session needs' : 'sessions need'} a room or a tutor in these two weeks.</p>}
         {days.map((day, index) => (
           <section key={day.key} className="card record-section" aria-label={day.heading}>
-            <h2>{day.heading}{day.today && <span className="mark mark-success timetable-today">Today</span>}<span className="count"> {day.sessions.length} {day.sessions.length === 1 ? 'session' : 'sessions'}</span></h2>
+            <h2>{day.heading}{day.today && <span className="mark mark-ok timetable-today">Today</span>}<span className="count"> {day.sessions.length} {day.sessions.length === 1 ? 'session' : 'sessions'}</span></h2>
             <SessionTable sessions={day.sessions} now={now} classes={classes} marks={marks} showHead={index === 0} />
           </section>
         ))}

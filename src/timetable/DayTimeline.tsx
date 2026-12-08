@@ -13,8 +13,8 @@ const stateOf = (session: TimetableSession, now: Date, marks: readonly StudentAt
   const roll = rollState(session, marks, now);
   const cue = nowCue(session, now);
   if (cue?.text === 'On now') return { state: 'now', roll };
-  if (roll?.tone === 'attention') return { state: 'due', roll };
-  if (roll?.tone === 'success') return { state: 'marked', roll };
+  if (roll?.tone === 'warn') return { state: 'due', roll };
+  if (roll?.tone === 'ok') return { state: 'marked', roll };
   if (new Date(session.start) > now) return { state: 'later', roll };
   return { state: 'done', roll };
 };
@@ -40,9 +40,9 @@ export const DayTimeline = ({ sessions, day, now, classes, marks }: { sessions: 
       {lanes.map(lane => (
         <div className="timeline-lane" key={lane.key}>
           <div className="timeline-room">
-            {lane.room ?? <span className="mark mark-attention">No room set</span>}
+            {lane.room ?? <span className="mark mark-warn">No room set</span>}
             {lane.site && <span className="quiet">{lane.site}</span>}
-            {lane.clash && <span className="mark mark-attention">Sessions overlap</span>}
+            {lane.clash && <span className="mark mark-warn">Sessions overlap</span>}
           </div>
           <div className="timeline-track" style={{ height: `${lane.lines.length * LINE}px` }}>
             {hourMarks(span).map(mark => <span key={mark.hour} className="timeline-tick" style={{ left: `${mark.left}%` }} aria-hidden="true" />)}
@@ -52,7 +52,7 @@ export const DayTimeline = ({ sessions, day, now, classes, marks }: { sessions: 
               const record = session.classId === null ? undefined : classes[session.classId];
               const places = record ? classPlaces(record) : undefined;
               const { state, roll } = stateOf(session, now, session.classId === null ? undefined : marks[session.classId]);
-              const rollDue = roll && roll.tone === 'attention' && session.classId !== null;
+              const rollDue = roll && roll.tone === 'warn' && session.classId !== null;
               return (
                 <div key={session.id} className="timeline-block" data-state={state} style={{ left: `${place.left}%`, width: `${place.width}%`, top: `${row * LINE + 4}px` }}>
                   <span className="timeline-title"><RecordLink entity="CourseClass" id={session.classId}>{session.name ?? 'Class'}</RecordLink> <span className="timeline-code">{session.code}</span></span>
@@ -60,7 +60,7 @@ export const DayTimeline = ({ sessions, day, now, classes, marks }: { sessions: 
                     {timeRange(session)}
                     {places && <> · {places.enrolled}{places.maximum === null ? '' : ` of ${places.maximum}`}</>}
                     {state === 'now' && ' · on now'}
-                    {roll?.tone === 'success' && ' · roll marked'}
+                    {roll?.tone === 'ok' && ' · roll marked'}
                   </span>
                   {rollDue && <Link className="timeline-roll" to={`/roll/${session.classId}/${session.id}`}>Mark the roll</Link>}
                 </div>

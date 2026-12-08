@@ -11,7 +11,7 @@ import { OutcomeResult } from './OutcomeResult';
 import { CertificatePeek, OutcomePeek } from './Peeks';
 import { accountKind, assessmentProgress, bankingTotals, dateSource, fundingIdentifiers, outcomeStanding, outcomeTitle, paymentStanding } from './recordRules';
 
-const offered = (isOffered: boolean) => [{ label: isOffered ? 'Offered by this college' : 'Not offered by this college', tone: isOffered ? 'success' as const : 'neutral' as const }];
+const offered = (isOffered: boolean) => [{ label: isOffered ? 'Offered by this college' : 'Not offered by this college', tone: isOffered ? 'ok' as const : 'off' as const }];
 
 export const QualificationRecordPage = () => (
   <RecordFrame<QualificationRecord> noun="qualification" load={getQualification} title={record => record.title ?? 'Qualification'}>
@@ -98,7 +98,7 @@ const OutcomeBody = ({ value }: { value: OutcomeRecord }) => {
     <>
       <div className="record-head">
         <p className="record-code">{outcomeTitle(value)}</p>
-        <Standing items={[outcomeStanding({ status: result }), ...(value.isPriorLearning ? [{ label: 'Prior learning', tone: 'neutral' as const }] : []), ...(value.hasCertificate ? [{ label: 'On a certificate', tone: 'success' as const }] : []), ...(value.printed ? [{ label: 'Printed', tone: 'success' as const }] : [])]} />
+        <Standing items={[outcomeStanding({ status: result }), ...(value.isPriorLearning ? [{ label: 'Prior learning', tone: 'off' as const }] : []), ...(value.hasCertificate ? [{ label: 'On a certificate', tone: 'ok' as const }] : []), ...(value.printed ? [{ label: 'Printed', tone: 'ok' as const }] : [])]} />
       </div>
       <div className="record-grid">
         <Section title="Who and what">
@@ -211,7 +211,7 @@ const BankingBody = ({ value }: { value: BankingRecord }) => {
   return (
     <>
       <div className="record-head">
-        <Standing items={[{ label: value.reconciledStatus ?? 'Not reconciled', tone: /^(yes|reconciled|y)$/i.test(value.reconciledStatus ?? '') ? 'success' : 'neutral' }]} />
+        <Standing items={[{ label: value.reconciledStatus ?? 'Not reconciled', tone: /^(yes|reconciled|y)$/i.test(value.reconciledStatus ?? '') ? 'ok' : 'off' }]} />
       </div>
       <div className="record-grid">
         <Section title="Amount">
@@ -263,7 +263,7 @@ export const AccountRecordPage = () => (
       <>
         <div className="record-head">
           <p className="record-code">{value.accountCode}</p>
-          <Standing items={[{ label: accountKind(value.type), tone: 'neutral' }, { label: value.isEnabled ? 'In use' : 'Disabled', tone: value.isEnabled ? 'success' : 'neutral' }, ...(value.isDefaultAccount ? [{ label: 'A default account', tone: 'neutral' as const }] : [])]} />
+          <Standing items={[{ label: accountKind(value.type), tone: 'off' }, { label: value.isEnabled ? 'In use' : 'Disabled', tone: value.isEnabled ? 'ok' : 'off' }, ...(value.isDefaultAccount ? [{ label: 'A default account', tone: 'off' as const }] : [])]} />
         </div>
         <RelatedList title="Transactions" entity="AccountTransaction" search={`account.id == ${value.id}`} empty="This account has no transactions." recordKey={`account/${value.id}`} />
       </>
@@ -331,7 +331,7 @@ export const VoucherProductRecordPage = () => (
       <>
         <div className="record-head">
           <p className="record-code">{value.code}</p>
-          <Standing items={[{ label: value.status ?? 'Status not set', tone: /can be purchased/i.test(value.status ?? '') ? 'success' : 'neutral' }]} />
+          <Standing items={[{ label: value.status ?? 'Status not set', tone: /can be purchased/i.test(value.status ?? '') ? 'ok' : 'off' }]} />
         </div>
         <div className="record-grid">
           <Section title="Price and value">
@@ -364,7 +364,7 @@ export const SaleRecordPage = () => (
       <>
         <div className="record-head">
           <p className="record-code">{value.productType}</p>
-          <Standing items={[{ label: value.status ?? 'Status not set', tone: /active/i.test(value.status ?? '') ? 'success' : /cancel|expired|credited/i.test(value.status ?? '') ? 'attention' : 'neutral' }]} />
+          <Standing items={[{ label: value.status ?? 'Status not set', tone: /active/i.test(value.status ?? '') ? 'ok' : /cancel|expired|credited/i.test(value.status ?? '') ? 'warn' : 'off' }]} />
         </div>
         <div className="record-grid">
           <Section title="Amount">

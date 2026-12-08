@@ -8,9 +8,9 @@ export const contactName = ({ isCompany, firstName, lastName }: Pick<ContactReco
 /** What a contact is to the college. A contact can be more than one of these. */
 export const contactKinds = (contact: Pick<ContactRecord, 'isCompany' | 'student' | 'tutor'>): Standing[] => {
   const kinds: Standing[] = [];
-  if (contact.isCompany) kinds.push({ label: 'Company', tone: 'neutral' });
-  if (contact.student) kinds.push({ label: 'Student', tone: 'neutral' });
-  if (contact.tutor) kinds.push({ label: 'Tutor', tone: 'neutral' });
+  if (contact.isCompany) kinds.push({ label: 'Company', tone: 'off' });
+  if (contact.student) kinds.push({ label: 'Student', tone: 'off' });
+  if (contact.tutor) kinds.push({ label: 'Tutor', tone: 'off' });
   return kinds;
 };
 
@@ -24,11 +24,11 @@ export const totalOwing = (lines: readonly ContactMoney[]): number =>
 
 /** Where an invoice stands. Money owed to the customer (a credit) is not "unpaid". */
 export const invoiceStanding = (invoice: Pick<InvoiceRecord, 'type' | 'amountOwing' | 'overdue'>): Standing => {
-  if (invoice.type === 'Quote') return { label: 'Quote', tone: 'neutral' };
+  if (invoice.type === 'Quote') return { label: 'Quote', tone: 'off' };
   const owing = invoice.amountOwing ?? 0;
-  if (owing < 0) return { label: 'Credit owed to the customer', tone: 'neutral' };
-  if (owing === 0) return { label: 'Paid', tone: 'success' };
-  return (invoice.overdue ?? 0) > 0 ? { label: 'Overdue', tone: 'attention' } : { label: 'Unpaid', tone: 'attention' };
+  if (owing < 0) return { label: 'Credit owed to the customer', tone: 'off' };
+  if (owing === 0) return { label: 'Paid', tone: 'ok' };
+  return (invoice.overdue ?? 0) > 0 ? { label: 'Overdue', tone: 'bad' } : { label: 'Unpaid', tone: 'warn' };
 };
 
 /** The number an invoice or quote is known by. */
@@ -54,9 +54,9 @@ export const courseClassCounts = (course: CourseRecord): { label: string; count:
 ].filter(item => item.count > 0);
 
 export const courseStanding = (course: Pick<CourseRecord, 'status' | 'isVET' | 'isTraineeship'>): Standing[] => [
-  { label: course.status, tone: /disabled/i.test(course.status) ? 'neutral' : 'success' },
-  ...(course.isTraineeship ? [{ label: 'Traineeship', tone: 'neutral' as const }] : []),
-  ...(course.isVET ? [{ label: 'VET', tone: 'neutral' as const }] : [])
+  { label: course.status, tone: /disabled/i.test(course.status) ? 'off' : 'ok' },
+  ...(course.isTraineeship ? [{ label: 'Traineeship', tone: 'off' as const }] : []),
+  ...(course.isVET ? [{ label: 'VET', tone: 'off' as const }] : [])
 ];
 
 /**
@@ -64,17 +64,17 @@ export const courseStanding = (course: Pick<CourseRecord, 'status' | 'isVET' | '
  * on the student.
  */
 export const applicationStanding = ({ status }: Pick<ApplicationRecord, 'status'>): Standing => {
-  if (status === 'New' || status === 'In progress') return { label: status === 'New' ? 'New, waiting for review' : status, tone: 'attention' };
-  if (status === 'Accepted') return { label: 'Accepted', tone: 'success' };
-  if (status === 'Offered') return { label: 'Offered, waiting for the student', tone: 'neutral' };
-  return { label: status, tone: 'neutral' };
+  if (status === 'New' || status === 'In progress') return { label: status === 'New' ? 'New, waiting for review' : status, tone: 'warn' };
+  if (status === 'Accepted') return { label: 'Accepted', tone: 'ok' };
+  if (status === 'Offered') return { label: 'Offered, waiting for the student', tone: 'off' };
+  return { label: status, tone: 'off' };
 };
 
 /** Where a payment stands. Only "Success" means the money arrived. */
 export const paymentStanding = ({ status }: Pick<PaymentInRecord, 'status'>): Standing => {
-  if (status === 'Success') return { label: 'Received', tone: 'success' };
-  if (/fail|declin|reject/i.test(status)) return { label: status, tone: 'attention' };
-  return { label: status, tone: 'neutral' };
+  if (status === 'Success') return { label: 'Received', tone: 'ok' };
+  if (/fail|declin|reject/i.test(status)) return { label: status, tone: 'warn' };
+  return { label: status, tone: 'off' };
 };
 
 /** How much of a payment went to invoices, and how much is left over. */
@@ -85,9 +85,9 @@ export const paymentSplit = ({ amount, invoices }: Pick<PaymentInRecord, 'amount
 
 /** What kind of place a site is. */
 export const siteKinds = (site: Pick<SiteRecord, 'isVirtual' | 'isAdministrationCentre' | 'isShownOnWeb'>): Standing[] => [
-  { label: site.isVirtual ? 'Online' : 'In person', tone: 'neutral' },
-  ...(site.isAdministrationCentre ? [{ label: 'Administration centre', tone: 'neutral' as const }] : []),
-  { label: site.isShownOnWeb ? 'Shown on the website' : 'Not on the website', tone: site.isShownOnWeb ? 'success' as const : 'neutral' as const }
+  { label: site.isVirtual ? 'Online' : 'In person', tone: 'off' },
+  ...(site.isAdministrationCentre ? [{ label: 'Administration centre', tone: 'off' as const }] : []),
+  { label: site.isShownOnWeb ? 'Shown on the website' : 'Not on the website', tone: site.isShownOnWeb ? 'ok' as const : 'off' as const }
 ];
 
 /** The seats across a site's rooms. Rooms with no number recorded count as none. */
@@ -97,10 +97,10 @@ export const siteSeats = ({ rooms }: Pick<SiteRecord, 'rooms'>): number =>
 /** Where an outcome stands. "Not set" means nobody has marked it, which is not a failure. */
 export const outcomeStanding = ({ status }: Pick<OutcomeRecord, 'status'>): Standing => {
   const text = status ?? 'Not set';
-  if (/^not set$/i.test(text)) return { label: 'Not marked yet', tone: 'neutral' };
-  if (/not yet competent|not achieved|fail|did not start|not completed/i.test(text)) return { label: text, tone: 'attention' };
-  if (/competen|pass|satisfactor|achieved|granted/i.test(text)) return { label: text, tone: 'success' };
-  return { label: text, tone: 'neutral' };
+  if (/^not set$/i.test(text)) return { label: 'Not marked yet', tone: 'off' };
+  if (/not yet competent|not achieved|fail|did not start|not completed/i.test(text)) return { label: text, tone: 'warn' };
+  if (/competen|pass|satisfactor|achieved|granted/i.test(text)) return { label: text, tone: 'ok' };
+  return { label: text, tone: 'off' };
 };
 
 /** What an outcome is for: a unit by its code and title, or the class as a whole. */
@@ -144,9 +144,9 @@ export const discountWindow = (discount: Pick<DiscountRecord, 'validFrom' | 'val
 
 /** Whether a product can be bought, and where. */
 export const productStanding = ({ status }: Pick<ProductRecord, 'status'>): Standing => {
-  if (/online/i.test(status ?? '')) return { label: 'Sold in the office and online', tone: 'success' };
-  if (/office/i.test(status ?? '')) return { label: 'Sold in the office only', tone: 'neutral' };
-  return { label: status ?? 'Not for sale', tone: 'neutral' };
+  if (/online/i.test(status ?? '')) return { label: 'Sold in the office and online', tone: 'ok' };
+  if (/office/i.test(status ?? '')) return { label: 'Sold in the office only', tone: 'off' };
+  return { label: status ?? 'Not for sale', tone: 'off' };
 };
 
 /** How long a membership lasts. */
@@ -159,17 +159,17 @@ export const membershipLength = ({ expiryType, expiryDays }: Pick<ProductRecord,
 
 /** Where a submission stands: marked, or waiting for a tutor. */
 export const submissionStanding = ({ markedOn, submittedOn }: Pick<SubmissionRecord, 'markedOn' | 'submittedOn'>): Standing => {
-  if (markedOn) return { label: 'Marked', tone: 'success' };
-  if (submittedOn) return { label: 'Submitted, waiting to be marked', tone: 'attention' };
-  return { label: 'Not submitted', tone: 'neutral' };
+  if (markedOn) return { label: 'Marked', tone: 'ok' };
+  if (submittedOn) return { label: 'Submitted, waiting to be marked', tone: 'warn' };
+  return { label: 'Not submitted', tone: 'off' };
 };
 
 /** Where a certificate stands. Revoked outranks everything; printed outranks awarded. */
 export const certificateStanding = ({ revokedOn, printedOn, issuedOn }: Pick<CertificateRecord, 'revokedOn' | 'printedOn' | 'issuedOn'>): Standing => {
-  if (revokedOn) return { label: 'Revoked', tone: 'attention' };
-  if (printedOn) return { label: 'Printed', tone: 'success' };
-  if (issuedOn) return { label: 'Issued', tone: 'success' };
-  return { label: 'Awarded, not printed yet', tone: 'neutral' };
+  if (revokedOn) return { label: 'Revoked', tone: 'warn' };
+  if (printedOn) return { label: 'Printed', tone: 'ok' };
+  if (issuedOn) return { label: 'Issued', tone: 'ok' };
+  return { label: 'Awarded, not printed yet', tone: 'off' };
 };
 
 /** A certificate's kind and what it is in: "Statement of attainment towards CHC33021 Certificate III in Individual Support". */
@@ -218,27 +218,27 @@ export const safeWebAddress = (value: string | null | undefined): string | undef
 /** A recommendation score in the usual three bands: 9 or 10 promotes, 7 or 8 is neutral, 6 or less detracts. */
 export const recommendation = (score: number | null): Standing | undefined => {
   if (score === null || score === undefined) return undefined;
-  if (score >= 9) return { label: 'Would recommend', tone: 'success' };
-  if (score >= 7) return { label: 'Neutral', tone: 'neutral' };
-  return { label: 'Would not recommend', tone: 'attention' };
+  if (score >= 9) return { label: 'Would recommend', tone: 'ok' };
+  if (score >= 7) return { label: 'Neutral', tone: 'off' };
+  return { label: 'Would not recommend', tone: 'warn' };
 };
 
 /** Where a piece of feedback stands as a testimonial. */
 export const feedbackStanding = ({ visibility }: Pick<SurveyRecord, 'visibility'>): Standing => {
-  if (visibility === 'Public testimonial') return { label: 'Published as a testimonial', tone: 'success' };
-  if (visibility === 'Waiting review') return { label: 'Waiting for review', tone: 'attention' };
-  if (visibility === 'Hidden by student') return { label: 'Hidden by the student', tone: 'neutral' };
-  return { label: visibility ?? 'Not a testimonial', tone: 'neutral' };
+  if (visibility === 'Public testimonial') return { label: 'Published as a testimonial', tone: 'ok' };
+  if (visibility === 'Waiting review') return { label: 'Waiting for review', tone: 'warn' };
+  if (visibility === 'Hidden by student') return { label: 'Hidden by the student', tone: 'off' };
+  return { label: visibility ?? 'Not a testimonial', tone: 'off' };
 };
 
 /** Who can see a document, in a sentence. */
 export const documentAccess = ({ access, removed }: Pick<DocumentRecord, 'access' | 'removed'>): Standing => {
-  if (removed) return { label: 'In the bin', tone: 'attention' };
-  if (access === 'Public') return { label: 'Anyone on the website can see it', tone: 'attention' };
-  if (access === 'Link') return { label: 'Anyone with the link can see it', tone: 'attention' };
-  if (access === 'Tutors and enrolled students') return { label: 'Tutors and enrolled students can see it', tone: 'neutral' };
-  if (access === 'Tutors only') return { label: 'Tutors can see it', tone: 'neutral' };
-  return { label: 'Staff only', tone: 'success' };
+  if (removed) return { label: 'In the bin', tone: 'warn' };
+  if (access === 'Public') return { label: 'Anyone on the website can see it', tone: 'warn' };
+  if (access === 'Link') return { label: 'Anyone with the link can see it', tone: 'warn' };
+  if (access === 'Tutors and enrolled students') return { label: 'Tutors and enrolled students can see it', tone: 'off' };
+  if (access === 'Tutors only') return { label: 'Tutors can see it', tone: 'off' };
+  return { label: 'Staff only', tone: 'ok' };
 };
 
 /** The list key for a record type named by the server, where this client has a list for it. */
