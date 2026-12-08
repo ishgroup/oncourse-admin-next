@@ -10,18 +10,17 @@ interface Props {
 }
 
 /**
- * How full a class is, drawn as one square per place (a bar for big classes), coloured by band.
- * The figure beside it stays as text: colour is never the only signal.
+ * How full a class is, as the design system's capacity bar (Table note: "capacity is an oc-progress bar").
+ * Chosen over the coloured squares on 9 December 2026 (decision 64). The figure beside it stays as text, and the
+ * bar's name says whether the class is below its minimum, so colour is never the only signal.
  */
 export const FillStrip = ({ enrolled, maximum, minimum, cancelled, size = 'small' }: Props) => {
   const fill = classFill({ enrolled, maximum, minimum, cancelled });
   if (!fill || maximum === null) return null;
   const label = `${enrolled} of ${maximum} places filled, ${fill.words}`;
   return (
-    <span className="fill" data-band={fill.band} data-size={size} role="img" aria-label={label} title={label}>
-      {fill.squares
-        ? Array.from({ length: maximum }, (_, index) => <span key={index} className={index < fill.filled ? 'fill-place fill-taken' : 'fill-place'} />)
-        : <span className="fill-bar"><span style={{ width: `${Math.round((fill.filled / maximum) * 100)}%` }} /></span>}
+    <span className="oc-progress fill" data-band={fill.band} data-size={size} role="img" aria-label={label} title={label}>
+      <span className="oc-progress__track"><span className="oc-progress__fill" style={{ width: `${Math.min(100, Math.round((fill.filled / maximum) * 100))}%` }} /></span>
     </span>
   );
 };

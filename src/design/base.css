@@ -710,3 +710,6 @@ input, select, textarea { font-size: 14px; }
 .gallery-facts dt { color: var(--muted); font-size: 13px; }
 .gallery-facts dd { margin: 0; }
 .gallery-nav .oc-nav { width: 100%; border: 0; }
+
+/* Class capacity uses the design system's bar (decision 64). A class's own page shows it wider. */
+.fill[data-size='large'] .oc-progress__track { width: 160px; height: 8px; border-radius: 4px; }
