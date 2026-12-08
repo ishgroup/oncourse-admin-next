@@ -1,0 +1,25 @@
+{
+  "note": "What this client needs that the design system does not yet have. Each is proposed to Sambid to adopt, replace or reject. Where a value here overrides one of his, it says why.",
+  "overrides": [
+    { "name": "button-height", "value": "44px", "replaces": "size-control (36px)", "why": "The client's own rule: every control is at least 44px high, on every device (WCAG 2.5.5 target size, and AGENTS.md rule 4)." }
+  ],
+  "tokens": [
+    { "name": "control-border", "value": "#8E8BA8", "why": "Input and button borders need 3:1 against white to be seen as controls; the design system's line (#e5e4ef) is decorative only, by its own note." },
+    { "name": "area-programs", "value": "#3D348B", "why": "One colour per area marks where you are (the band and its number). The design system has no area colours yet. Programs uses the brand indigo." },
+    { "name": "area-enrolments", "value": "#0E7A5F", "why": "Area colour; white text passes 4.5:1." },
+    { "name": "area-people", "value": "#B4470F", "why": "Area colour; white text passes 4.5:1." },
+    { "name": "area-delivery", "value": "#7A3E9D", "why": "Area colour; white text passes 4.5:1." },
+    { "name": "area-finance", "value": "#1F6FA8", "why": "Area colour; white text passes 4.5:1." },
+    { "name": "area-marketing", "value": "#B0336A", "why": "Area colour; white text passes 4.5:1." },
+    { "name": "area-compliance", "value": "#5C6470", "why": "Area colour; white text passes 4.5:1." },
+    { "name": "area-reports", "value": "#7A5E00", "why": "Area colour; white text passes 4.5:1." },
+    { "name": "area-setup", "value": "#2F3A45", "why": "Area colour; white text passes 4.5:1." },
+    { "name": "fill-below", "value": "#C3352A", "why": "How full a class is: below its minimum. The design system's flame (#F35B04) is close; this is darker to reach 3:1 against white as a square's edge." },
+    { "name": "fill-low", "value": "#B87100", "why": "How full a class is: under 60%. The design system's amber (#F7B801) is 1.9:1 on white, too faint for an outline." },
+    { "name": "fill-good", "value": "#4A9A47", "why": "How full a class is: 60% or more." },
+    { "name": "fill-strong", "value": "#1E6B3A", "why": "How full a class is: 90% or more." },
+    { "name": "now", "value": "#B23A0A", "why": "The present moment on a timeline: the design system's bad colour, so it reads as 'act now'." },
+    { "name": "ease-out", "value": "cubic-bezier(0.23, 1, 0.32, 1)", "why": "One curve for the few things that move (decision 58)." },
+    { "name": "measure", "value": "68ch", "why": "Longest comfortable line of reading text." }
+  ]
+}

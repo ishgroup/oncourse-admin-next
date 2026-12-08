@@ -1,9 +1,9 @@
 *, *::before, *::after { box-sizing: border-box; }
 html, body, #root { height: 100%; }
-body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--font-body); font-size: var(--text-body); line-height: var(--leading-body); font-variant-numeric: tabular-nums; }
 h1, h2, h3 { font-family: var(--font-heading); font-weight: 700; margin: 0; }
-h1 { font-size: 44px; line-height: 1.05; }
-h2 { font-size: 24px; line-height: 1.15; }
+h1 { font-size: var(--type-page-title-size); line-height: var(--type-page-title-leading); letter-spacing: var(--type-page-title-tracking); }
+h2 { font-size: var(--type-record-title-size); line-height: var(--type-record-title-leading); letter-spacing: var(--type-record-title-tracking); }
 p { margin: 0; }
 a { color: var(--primary-on-tint); }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
