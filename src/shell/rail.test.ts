@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FUNCTIONS } from '../registry';
-import { countLabel, RAIL, railFor } from './rail';
+import { countLabel, crumbFor, RAIL, railFor } from './rail';
 
 describe('the main menu', () => {
   it('points only at functions the registry knows', () => {
@@ -18,5 +18,16 @@ describe('the main menu', () => {
     expect(countLabel(0)).toBeUndefined();
     expect(countLabel(20)).toBe('20');
     expect(countLabel(250)).toBe('99+');
+  });
+});
+
+describe('where you are', () => {
+  it('names the menu group and place, including inside a record', () => {
+    expect(crumbFor('/')).toBe('Today');
+    expect(crumbFor('/list/classes')).toBe('Teach / Classes');
+    expect(crumbFor('/list/classes/200')).toBe('Teach / Classes');
+    expect(crumbFor('/desk')).toBe('Front desk');
+    expect(crumbFor('/areas')).toBe('All areas');
+    expect(crumbFor('/list/rooms')).toBe('');
   });
 });

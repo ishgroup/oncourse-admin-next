@@ -55,14 +55,14 @@ describe('reference screens', () => {
     expect(await screen.findByRole('heading', { name: 'All areas' })).toBeTruthy();
   });
 
-  it('are reached from their area and from its tabs, marked as new screens', async () => {
+  it('are reached from their area, marked as new screens, alongside the area\'s other places', async () => {
     open('/area/finance');
     const link = await screen.findByRole('link', { name: /^Tax types\s*New screen$/ });
     expect(link.getAttribute('href')).toBe('/reference/taxTypes');
-    await userEvent.click(link);
-    const tabs = within(await screen.findByRole('navigation', { name: 'In Finance' }));
-    expect(tabs.getByRole('link', { name: 'Tax types' }).getAttribute('aria-current')).toBe('page');
+    const tabs = within(screen.getByRole('navigation', { name: 'In Finance' }));
     expect(tabs.getByRole('link', { name: 'Payment types' }).getAttribute('href')).toBe('/reference/paymentTypes');
+    await userEvent.click(link);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tax types' })).toBeTruthy();
   });
 
   it('read subjects in two steps and tutor roles with their pay rates', async () => {

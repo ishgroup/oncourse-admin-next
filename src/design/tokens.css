@@ -129,7 +129,7 @@
   --now: #B23A0A;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --measure: 68ch;
-  --button-height: 44px;
+  --button-height: 36px;
 }
 
 /* The dark theme, from the design system. Not switched on yet; the client ships light first. */

@@ -51,3 +51,13 @@ export const railFor = (canOpen: (functionKey: string) => boolean, canEnrol: boo
 /** A count is shown only when there is something to act on, and large numbers are capped so the menu stays narrow. */
 export const countLabel = (count: number | undefined): string | undefined =>
   count === undefined || count <= 0 ? undefined : count > 99 ? '99+' : String(count);
+
+/** Where you are, as the top bar says it: the menu group and place ("Teach / Classes"), or the page alone. */
+export const crumbFor = (pathname: string): string => {
+  if (pathname === '/') return 'Today';
+  const match = RAIL.flatMap(group => group.items.map(item => ({ group: group.title, item })))
+    .filter(({ item }) => pathname === item.to || pathname.startsWith(`${item.to}/`))
+    .sort((a, b) => b.item.to.length - a.item.to.length)[0];
+  if (!match) return pathname.startsWith('/area') ? 'All areas' : '';
+  return match.group === match.item.title ? match.item.title : `${match.group} / ${match.item.title}`;
+};

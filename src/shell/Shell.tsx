@@ -6,9 +6,13 @@ import { attention } from '../pages/todayRules';
 import { usePart } from '../records/kit';
 import { FUNCTIONS } from '../registry';
 import { useSession } from '../session/SessionContext';
+import { Award, Calendar, ClipboardCheck, CreditCard, ExternalLink, FileText, GraduationCap, LayoutGrid, LayoutList, Megaphone, Monitor, Search, ShoppingCart, UserRound, Users, Zap, type LucideIcon } from 'lucide-react';
 import { CommandPalette } from './CommandPalette';
 import { BUILD, buildLines } from './build';
-import { countLabel, railFor, type RailItem } from './rail';
+import { countLabel, crumbFor, railFor, type RailItem } from './rail';
+
+/** One icon per menu item, as in the design system's side menu. Decorative: the words say what each is. */
+const ICONS: Record<string, LucideIcon> = { courses: GraduationCap, classes: Monitor, timetable: Calendar, desk: UserRound, contacts: Users, enrolments: ShoppingCart, outcomes: ClipboardCheck, certificates: Award, invoices: FileText, payments: CreditCard, marketing: Megaphone, automation: Zap };
 
 const label = buildLines(BUILD);
 
@@ -57,17 +61,13 @@ export const Shell = ({ children }: { children: ReactNode }) => {
     <div className="shell">
       <nav className="sidebar" aria-label="Main">
         <div className="sidebar-top">
-          <div className="brand">onCourse</div>
+          <div className="brand"><span className="brand-mark" aria-hidden="true">ish</span>onCourse</div>
           <button type="button" className="menu-button" aria-expanded={menuOpen} aria-controls="main-menu" onClick={() => setMenuOpen(open => !open)}>
             {menuOpen ? 'Close menu' : 'Menu'}
           </button>
         </div>
-        <button type="button" className="search-button" onClick={() => setPaletteOpen(true)}>
-          <span>Find anything</span>
-          <span className="kbd">Ctrl K</span>
-        </button>
         <div className="nav-items" id="main-menu" data-open={menuOpen}>
-        <NavLink className="nav-link" to="/" end state={deskFirst ? { today: true } : undefined}>Today</NavLink>
+        <NavLink className="nav-link" to="/" end state={deskFirst ? { today: true } : undefined}><span className="nav-label"><LayoutGrid aria-hidden="true" size={18} />Today</span></NavLink>
         {railFor(may, canEnrol !== false).map(group => (
           <div key={group.title} className="nav-group" role="group" aria-labelledby={`nav-${group.title}`}>
             <p className="nav-group-title" id={`nav-${group.title}`}>{group.title}</p>
@@ -75,7 +75,7 @@ export const Shell = ({ children }: { children: ReactNode }) => {
               const count = item.count ? countLabel(counts[item.count]) : undefined;
               return (
                 <NavLink key={item.key} className="nav-link" to={item.to}>
-                  <span>{item.title}</span>
+                  <span className="nav-label">{(() => { const Icon = ICONS[item.key]; return Icon ? <Icon aria-hidden="true" size={18} /> : null; })()}{item.title}</span>
                   {count && <span className="nav-count" aria-label={`${count} to look at`}>{count}</span>}
                 </NavLink>
               );
@@ -83,8 +83,8 @@ export const Shell = ({ children }: { children: ReactNode }) => {
           </div>
         ))}
         <hr className="nav-rule" />
-        <NavLink className="nav-link" to="/areas">All areas</NavLink>
-        <a className="nav-link" href="/">Existing onCourse</a>
+        <NavLink className="nav-link" to="/areas"><span className="nav-label"><LayoutList aria-hidden="true" size={18} />All areas</span></NavLink>
+        <a className="nav-link" href="/"><span className="nav-label"><ExternalLink aria-hidden="true" size={18} />Existing onCourse</span></a>
         <p className="build-label" aria-label="This build" title={label.change}>
           <strong>{label.version}</strong>
           {label.by && <span>{label.by}</span>}
@@ -95,7 +95,18 @@ export const Shell = ({ children }: { children: ReactNode }) => {
         {leaving === 'failed' && <p className="signed-in-as" role="alert">You are still signed in: onCourse could not be reached. Try again.</p>}
         </div>
       </nav>
-      <main className="main">{children}</main>
+      <div className="main-column">
+        <header className="topbar">
+          <p className="crumb">{crumbFor(pathname)}</p>
+          <button type="button" className="search-button" onClick={() => setPaletteOpen(true)}>
+            <Search aria-hidden="true" size={16} />
+            <span>Search courses, classes, people, invoices…</span>
+            <span className="kbd">Ctrl K</span>
+          </button>
+          {userName && <span className="avatar" title={userName} aria-hidden="true">{userName.split(' ').map(part => part[0]).join('').slice(0, 2).toUpperCase()}</span>}
+        </header>
+        <main className="main">{children}</main>
+      </div>
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </div>
   );
