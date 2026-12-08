@@ -1,16 +1,27 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
-import { areaNumber, AREAS, FUNCTIONS } from '../registry';
+import { NavLink, useLocation } from 'react-router-dom';
+import { getList } from '../api/list';
+import { getRecentScripts } from '../automation/ScriptsGlance';
+import { attention } from '../pages/todayRules';
+import { usePart } from '../records/kit';
+import { FUNCTIONS } from '../registry';
 import { useSession } from '../session/SessionContext';
 import { CommandPalette } from './CommandPalette';
-
-/** The lists a front-line role is shown directly in its menu. */
-import { useView, ViewBar } from '../views/ViewContext';
 import { BUILD, buildLines } from './build';
+import { countLabel, railFor, type RailItem } from './rail';
 
 const label = buildLines(BUILD);
 
-const DESK_LISTS = ['contacts', 'classes', 'enrolments'] as const;
+/** The counts beside menu items: the same questions Today asks, one small request each. A role that may not ask is shown no count. */
+const useCounts = (may: (functionKey: string) => boolean): Partial<Record<NonNullable<RailItem['count']>, number>> => {
+  const overdue = attention(new Date()).find(item => item.key === 'overdue');
+  const invoices = usePart(signal => overdue && may('invoices') ? getList({ entity: overdue.entity, filter: overdue.filter, pageSize: 1, offset: 0 }, signal).then(answer => answer.filteredCount ?? 0) : Promise.resolve(0), 'rail:overdue');
+  const scripts = usePart(signal => may('automation') ? getRecentScripts(signal).then(list => list.filter(script => script.failed).length) : Promise.resolve(0), 'rail:scripts');
+  return {
+    'overdue-invoices': invoices.status === 'ready' ? invoices.value : undefined,
+    'failing-scripts': scripts.status === 'ready' ? scripts.value : undefined
+  };
+};
 
 const isEditing = (target: EventTarget | null) =>
   target instanceof HTMLElement
@@ -21,15 +32,11 @@ export const Shell = ({ children }: { children: ReactNode }) => {
   // On a phone the menu folds away so the page comes first. On a wide screen it is always open.
   const [menuOpen, setMenuOpen] = useState(false);
   const { state, canOpen, canEnrol, deskFirst, leave } = useSession();
-  const { view } = useView();
+  const may = (functionKey: string) => { const entry = FUNCTIONS.find(item => item.key === functionKey); return entry !== undefined && canOpen(entry); };
+  const counts = useCounts(may);
   const [leaving, setLeaving] = useState<'no' | 'going' | 'failed'>('no');
   const signOutNow = () => { setLeaving('going'); void leave().then(left => setLeaving(left ? 'no' : 'failed')); };
   const { pathname } = useLocation();
-  // The area you are in, whether on its own page or on one of its lists.
-  const [, section, key] = pathname.split('/');
-  // Screens that are not lists still belong to an area, and the menu says which.
-  const OWN: Readonly<Record<string, string>> = { timetable: 'delivery', scheduled: 'setup', roll: 'delivery', people: 'people', rollover: 'programs', users: 'setup', desk: 'enrolments', quote: 'enrolments' };
-  const currentArea = section === 'area' ? key : section === 'list' || section === 'reference' ? FUNCTIONS.find(entry => entry.key === key)?.area : OWN[section ?? ''];
   const userName = state.status === 'signed-in' ? `${state.user.firstName} ${state.user.lastName}`.trim() : '';
 
   useEffect(() => { setMenuOpen(false); }, [pathname]);
@@ -60,35 +67,21 @@ export const Shell = ({ children }: { children: ReactNode }) => {
           <span className="kbd">Ctrl K</span>
         </button>
         <div className="nav-items" id="main-menu" data-open={menuOpen}>
-        {deskFirst ? (
-          <>
-            {/* A front-line role: the desk first, then the three lists the desk leads to. Everything else is under All areas. */}
-            <NavLink className="nav-link" to="/desk">Front desk</NavLink>
-            <NavLink className="nav-link" to="/" end state={{ today: true }}>Today</NavLink>
-            <hr className="nav-rule" />
-            {DESK_LISTS.map(key => FUNCTIONS.find(entry => entry.key === key)).filter(entry => entry !== undefined && canOpen(entry)).map(entry => entry && (
-              <NavLink key={entry.key} className="nav-link" to={`/list/${entry.key}`}>{entry.title}</NavLink>
-            ))}
-          </>
-        ) : (
-          <>
-            <NavLink className="nav-link" to="/" end>Today</NavLink>
-            {canEnrol !== false && <NavLink className="nav-link" to="/desk">Front desk</NavLink>}
-            <hr className="nav-rule" />
-            {(view.areas ? view.areas.flatMap(key => AREAS.find(area => area.key === key) ?? []) : AREAS).map(area => (
-              <Link
-                key={area.key}
-                className="nav-link"
-                to={`/area/${area.key}`}
-                data-area={area.key}
-                data-number={areaNumber(area.key)}
-                aria-current={currentArea === area.key ? (section === 'area' ? 'page' : 'true') : undefined}
-              >
-                {area.title}
-              </Link>
-            ))}
-          </>
-        )}
+        <NavLink className="nav-link" to="/" end state={deskFirst ? { today: true } : undefined}>Today</NavLink>
+        {railFor(may, canEnrol !== false).map(group => (
+          <div key={group.title} className="nav-group" role="group" aria-labelledby={`nav-${group.title}`}>
+            <p className="nav-group-title" id={`nav-${group.title}`}>{group.title}</p>
+            {group.items.map(item => {
+              const count = item.count ? countLabel(counts[item.count]) : undefined;
+              return (
+                <NavLink key={item.key} className="nav-link" to={item.to}>
+                  <span>{item.title}</span>
+                  {count && <span className="nav-count" aria-label={`${count} to look at`}>{count}</span>}
+                </NavLink>
+              );
+            })}
+          </div>
+        ))}
         <hr className="nav-rule" />
         <NavLink className="nav-link" to="/areas">All areas</NavLink>
         <a className="nav-link" href="/">Existing onCourse</a>
@@ -102,8 +95,7 @@ export const Shell = ({ children }: { children: ReactNode }) => {
         {leaving === 'failed' && <p className="signed-in-as" role="alert">You are still signed in: onCourse could not be reached. Try again.</p>}
         </div>
       </nav>
-      {/* On Today the background takes the colour of the chosen view, so the page and its pill read as one. */}
-      <main className="main" data-colour={!deskFirst && pathname === '/' && view.colour ? view.colour : undefined}>{!deskFirst && <ViewBar />}{children}</main>
+      <main className="main">{children}</main>
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </div>
   );

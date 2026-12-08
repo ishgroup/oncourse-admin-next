@@ -97,7 +97,8 @@ describe('a rebuilt list', () => {
 });
 
 describe('filters', () => {
-  const lastFilter = (calls: { body?: unknown }[]) => (calls.at(-1)!.body as { filter?: string }).filter;
+  // The menu's own count of overdue invoices is a separate question; the list's is the last one it asked.
+  const lastFilter = (calls: { url?: string; body?: unknown }[]) => (calls.filter(call => call.url?.includes('/list?entity=') && !call.url.includes('entity=AbstractInvoice')).at(-1)!.body as { filter?: string }).filter;
 
   it('starts with the filters the existing screen starts with, so both show the same records', async () => {
     const calls = fakeServer({ records: { CourseClass: classes(3) } });

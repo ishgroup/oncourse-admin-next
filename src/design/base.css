@@ -34,6 +34,11 @@ a { color: var(--primary-on-tint); }
 .nav-link[data-area][aria-current] { background: var(--area); color: var(--on-colour); }
 .nav-link[data-area][aria-current]::before { background: var(--on-colour); color: var(--area); }
 .nav-rule { border: 0; border-top: 1px solid var(--line); margin: 8px 4px; }
+/* Menu groups by job (design system side menu). The heading is a quiet label; the count marks something to act on. */
+.nav-group { display: grid; gap: 2px; margin-top: 12px; }
+.nav-group-title { margin: 0 0 2px; padding: 0 12px; font-size: 13px; font-weight: 500; color: var(--faint); }
+.nav-link { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.nav-count { min-width: 22px; padding: 1px 7px; border-radius: var(--radius-pill); background: var(--bad-mark); color: var(--on-colour); font-size: 12px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
 .sidebar-top { display: flex; align-items: center; justify-content: space-between; }
 .menu-button { display: none; }
 .nav-items { display: flex; flex-direction: column; gap: 4px; flex: 1; }

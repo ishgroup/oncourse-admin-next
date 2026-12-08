@@ -61,10 +61,10 @@ describe('timetable', () => {
     expect(days.map(day => day.querySelector('thead')?.className ?? '')).toEqual(['', 'visually-hidden']);
   });
 
-  it('marks Delivery in the menu while the timetable is open', async () => {
+  it('marks Timetable in the menu while the timetable is open', async () => {
     open();
     await screen.findAllByRole('region');
-    expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Delivery' }).getAttribute('aria-current')).toBe('true');
+    expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Timetable' }).getAttribute('aria-current')).toBe('page');
   });
 
   it('moves a fortnight at a time and comes back to today', async () => {

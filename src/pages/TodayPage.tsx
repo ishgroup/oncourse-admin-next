@@ -14,8 +14,6 @@ import { useClock } from '../timetable/clock';
 import { DayTimeline } from '../timetable/DayTimeline';
 import { loadSessions, SessionTable, useSessionExtras } from '../timetable/SessionTable';
 import type { TimetableSession } from '../timetable/rules';
-import { GENERAL_TASKS } from '../views/views';
-import { useView } from '../views/ViewContext';
 import { attention, brief, tasksFor, type Attention, type Task } from './todayRules';
 
 const today = new Intl.DateTimeFormat('en-AU', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -196,10 +194,9 @@ export const TodayPage = () => {
   const { canOpen, state } = useSession();
   const firstName = state.status === 'signed-in' ? state.user.firstName : '';
   const now = useMemo(() => new Date(), []);
-  const { view } = useView();
-  // A view narrows what Today watches to what that job acts on.
-  const items = useMemo(() => attention(now).filter(item => !view.today || view.today.includes(item.key)), [now, view]);
-  const tasks = tasksFor(view.tasks ?? GENERAL_TASKS);
+  const items = useMemo(() => attention(now), [now]);
+  /** The tasks most offices share, from what two colleges' records show office staff doing. */
+  const tasks = tasksFor(['enrol', 'price', 'timetable', 'payments', 'invoices']);
   // The list each question is asked of, for this person. A question about a list they cannot open is dropped.
   const lists = useMemo(() => Object.fromEntries(items.map(item => {
     const open = LISTS.filter(list => list.entity === item.entity && FUNCTIONS.some(entry => entry.key === list.key && canOpen(entry)));
@@ -216,7 +213,7 @@ export const TodayPage = () => {
   const ahead = asked.filter(item => item.group === 'ahead');
   const open = waiting.filter(item => countOf(answers[item.key]) !== 0);
   const clear = waiting.filter(item => countOf(answers[item.key]) === 0);
-  const said = brief(seesTimetable && view.sessions ? onToday : undefined, waiting.map(item => ({ count: countOf(answers[item.key]), one: item.one, many: item.many })));
+  const said = brief(seesTimetable ? onToday : undefined, waiting.map(item => ({ count: countOf(answers[item.key]), one: item.one, many: item.many })));
 
   return (
     <div className="page page-wide today-page">
@@ -250,7 +247,7 @@ export const TodayPage = () => {
         </ul>
       )}
 
-      {seesTimetable && view.sessions && <OnToday now={now} onCount={setOnToday} />}
+      {seesTimetable && <OnToday now={now} onCount={setOnToday} />}
 
       {waiting.length > 0 && (
         <section className="today-block" aria-labelledby="today-waiting">
@@ -277,8 +274,7 @@ export const TodayPage = () => {
         </section>
       )}
 
-      {/* Automation is everyone's concern in the general view; a job's own view keeps to that job. */}
-      {view.key === 'all' && <ScriptsGlance />}
+      <ScriptsGlance />
 
       {FUNCTIONS.filter(canOpen).length === 0 && <p className="muted">Your role does not open any list here yet.</p>}
     </div>

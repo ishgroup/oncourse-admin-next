@@ -55,7 +55,8 @@ describe('scheduled activity', () => {
     expect(within(region).getByRole('link', { name: 'Class reminder' }).getAttribute('href')).toBe('/automation/script/1');
     expect(screen.queryByText('Old thing')).toBeNull();
     expect(screen.getByText(/1 more script is installed and switched off\./)).toBeTruthy();
-    expect(calls.filter(call => call.method !== 'GET' && call.url !== '/a/v1/access')).toEqual([]);
+    // The menu counts overdue invoices with the list service's read-only POST; nothing else may be sent.
+    expect(calls.filter(call => call.method !== 'GET' && call.url !== '/a/v1/access' && !call.url.includes('/list?entity=AbstractInvoice'))).toEqual([]);
   });
 
   it('says so when the role may not read automation', async () => {

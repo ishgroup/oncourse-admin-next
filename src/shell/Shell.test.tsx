@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { LISTS } from '../lists/definitions';
-import { AREAS, FUNCTIONS } from '../registry';
+import { FUNCTIONS } from '../registry';
 import { fakeServer } from '../test-server';
 import { addressHere } from './here';
 
@@ -14,12 +14,21 @@ afterEach(() => vi.unstubAllGlobals());
 const renderAt = (path: string) => render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
 
 describe('shell', () => {
-  it('shows Today, the front desk, the nine areas and All areas in the navigation', async () => {
+  it('groups the menu by job, with All areas and existing onCourse at the foot', async () => {
     renderAt('/');
     const nav = await screen.findByRole('navigation', { name: 'Main' });
-    const titles = [...nav.querySelectorAll('a')].map(link => link.textContent);
-    expect(titles).toEqual(['Today', 'Front desk', ...AREAS.map(area => area.title), 'All areas', 'Existing onCourse']);
-    expect(AREAS).toHaveLength(9);
+    const groups = within(nav).getAllByRole('group').map(group => [group.querySelector('.nav-group-title')?.textContent, [...group.querySelectorAll('a')].map(link => link.firstChild?.textContent)]);
+    expect(groups).toEqual([
+      ['Teach', ['Courses', 'Classes', 'Timetable']],
+      ['Front desk', ['Front desk', 'Contacts', 'Enrolments']],
+      ['Training', ['Outcomes', 'Certificates']],
+      ['Money', ['Invoices', 'Payments']],
+      ['Grow', ['Marketing', 'Automation']]
+    ]);
+    const links = [...nav.querySelectorAll('a')].map(link => link.textContent);
+    expect(links[0]).toBe('Today');
+    expect(links.slice(-2)).toEqual(['All areas', 'Existing onCourse']);
+    expect(screen.queryByRole('group', { name: 'View for' })).toBeNull();
   });
 
   it('lists every function on All areas: rebuilt lists and screens open here, the rest open their existing screen', async () => {
@@ -51,21 +60,12 @@ describe('shell', () => {
 });
 
 describe('wayfinding', () => {
-  it('numbers the nine areas in a fixed order in the menu', async () => {
-    renderAt('/areas');
-    const nav = await screen.findByRole('navigation', { name: 'Main' });
-    const numbers = [...nav.querySelectorAll('a[data-number]')].map(link => link.getAttribute('data-number'));
-    expect(numbers).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9']);
-  });
-
   it('says where you are on an area page, in that area\'s colour', async () => {
     renderAt('/area/finance');
     const heading = await screen.findByRole('heading', { level: 1, name: 'Finance' });
     const band = heading.closest('.band');
     expect(band?.getAttribute('data-area')).toBe('finance');
     expect(band?.querySelector('.band-number')?.textContent).toBe('5');
-    const nav = screen.getByRole('navigation', { name: 'Main' });
-    expect(nav.querySelector('a[aria-current]')?.textContent).toBe('Finance');
   });
 
   it('keeps the area marked while you are in one of its lists, with the other lists one step away', async () => {
@@ -73,7 +73,7 @@ describe('wayfinding', () => {
     const tabs = await screen.findByRole('navigation', { name: 'In Finance' });
     expect(tabs.querySelector('a[aria-current="page"]')?.textContent).toBe('Invoices');
     expect([...tabs.querySelectorAll('a')].map(link => link.textContent)).toContain('Payments In');
-    expect(screen.getByRole('navigation', { name: 'Main' }).querySelector('a[aria-current]')?.textContent).toBe('Finance');
+    expect(screen.getByRole('navigation', { name: 'Main' }).querySelector('a[aria-current]')?.textContent).toBe('Invoices');
   });
 
   it('opens a list in this client from search, not its old screen', async () => {
@@ -98,8 +98,7 @@ describe('wayfinding', () => {
     renderAt('/');
     await screen.findByRole('navigation', { name: 'Main' });
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 401, headers: { 'content-type': 'application/json' } })));
-    await userEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Programs' }));
-    await userEvent.click(await screen.findByRole('link', { name: 'Classes' }));
+    await userEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Classes' }));
     expect(await screen.findByRole('heading', { name: 'Your session has ended' })).toBeTruthy();
     expect(screen.getByLabelText('Password')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Use the existing onCourse sign-in page' }).getAttribute('href')).toBe('/login');
@@ -108,11 +107,14 @@ describe('wayfinding', () => {
   describe('for a front-line role, which may enrol and may not see the accounts', () => {
     const titles = () => [...screen.getByRole('navigation', { name: 'Main' }).querySelectorAll('a')].map(link => link.textContent);
 
-    it('opens on the front desk with a short menu', async () => {
-      fakeServer({ denied: ['Account', 'AccountTransaction', 'Banking'] });
+    it('opens on the front desk, and the menu leaves out what the role may not open', async () => {
+      fakeServer({ denied: ['Account', 'AccountTransaction', 'Banking', 'AbstractInvoice', 'PaymentIn'] });
       renderAt('/');
       expect(await screen.findByRole('heading', { level: 1, name: 'Front desk' })).toBeTruthy();
-      await waitFor(() => expect(titles()).toEqual(['Front desk', 'Today', 'Contacts', 'Classes', 'Enrolments', 'All areas', 'Existing onCourse']));
+      await waitFor(() => expect(titles()).toContain('Contacts'));
+      expect(titles()).not.toContain('Invoices');
+      expect(titles()).not.toContain('Payments');
+      expect(screen.queryByText('Money')).toBeNull();
     });
 
     it('still reaches Today when it is chosen from the menu', async () => {
@@ -129,7 +131,7 @@ describe('wayfinding', () => {
       await screen.findByRole('heading', { level: 1, name: 'All areas' });
       // Without Enrolment the role cannot enrol either, so it is not a front-line role and keeps the full menu.
       await waitFor(() => expect(titles()).not.toContain('Front desk'));
-      expect(titles()).toContain('Programs');
+      expect(titles()).toContain('Classes');
     });
   });
 
