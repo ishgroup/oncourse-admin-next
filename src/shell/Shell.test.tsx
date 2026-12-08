@@ -60,20 +60,20 @@ describe('shell', () => {
 });
 
 describe('wayfinding', () => {
-  it('says where you are on an area page, in that area\'s colour', async () => {
+  it('shows an area page with its places as tabs', async () => {
     renderAt('/area/finance');
     const heading = await screen.findByRole('heading', { level: 1, name: 'Finance' });
-    const band = heading.closest('.band');
-    expect(band?.getAttribute('data-area')).toBe('finance');
-    expect(band?.querySelector('.band-number')?.textContent).toBe('5');
+    expect(heading.closest('.band')?.getAttribute('data-area')).toBe('finance');
+    expect(within(screen.getByRole('navigation', { name: 'In Finance' })).getByRole('link', { name: 'Invoices' })).toBeTruthy();
+    expect(document.querySelector('.crumb')?.textContent).toBe('All areas');
   });
 
-  it('keeps the area marked while you are in one of its lists, with the other lists one step away', async () => {
+  it('says where you are in the top bar and marks the place in the menu while you are in a list', async () => {
     renderAt('/list/invoices');
-    const tabs = await screen.findByRole('navigation', { name: 'In Finance' });
-    expect(tabs.querySelector('a[aria-current="page"]')?.textContent).toBe('Invoices');
-    expect([...tabs.querySelectorAll('a')].map(link => link.textContent)).toContain('Payments In');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Invoices' })).toBeTruthy();
+    expect(document.querySelector('.crumb')?.textContent).toBe('Money / Invoices');
     expect(screen.getByRole('navigation', { name: 'Main' }).querySelector('a[aria-current]')?.textContent).toBe('Invoices');
+    expect(screen.queryByRole('navigation', { name: 'In Finance' })).toBeNull();
   });
 
   it('opens a list in this client from search, not its old screen', async () => {

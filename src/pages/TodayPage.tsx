@@ -218,7 +218,6 @@ export const TodayPage = () => {
   return (
     <div className="page page-wide today-page">
       <header className="today-head">
-        <p className="location">You are here: Today</p>
         <h1>{today.format(now)}</h1>
         <p className="today-brief" aria-live="polite">{firstName ? `Good to see you, ${firstName}. ` : ''}{said}</p>
       </header>

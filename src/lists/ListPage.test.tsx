@@ -297,11 +297,11 @@ describe('a list inside a record', () => {
   });
 });
 
-describe('filters on a narrow screen', () => {
-  it('fold behind a button that says how many are on', async () => {
+describe('the filter panel', () => {
+  it('folds behind a More filters button that says how many are on', async () => {
     fakeServer({ records: { CourseClass: { columns: [{ title: 'Course', attribute: 'course.name', visible: true }], rows: [{ id: '200', values: ['Barista Basics'] }] } } });
     render(<MemoryRouter initialEntries={['/list/classes']}><App /></MemoryRouter>);
-    const toggle = await screen.findByRole('button', { name: /^Filters/ });
+    const toggle = await screen.findByRole('button', { name: /^More filters/ });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(toggle.textContent).toMatch(/\(\d+ on\)/);
     await userEvent.click(toggle);

@@ -610,3 +610,92 @@ a { color: var(--primary-on-tint); }
 .main[data-colour] .task-first { background: var(--view); border-color: var(--view); }
 .view-bar-note { color: var(--muted); margin-left: 16px; flex: 1 1 320px; min-width: 0; }
 @media (max-width: 860px) { .view-bar { padding: 8px 16px; } .view-choice { min-height: 44px; } .view-bar-note { flex-basis: 100%; margin-left: 0; } }
+
+/* ===== The design system's look (decision 62) =====
+   White cards on a pale ground, a quiet side menu with icons, a top bar that says where you are, small pill
+   filters. These rules come last so they set the look over the older ones above. */
+.shell { grid-template-columns: var(--size-sidebar) minmax(0, 1fr); }
+.sidebar { padding: 16px 12px; gap: 2px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 14px; font-size: 17px; font-weight: 700; color: var(--ink); }
+.brand-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--radius-md, 9px); background: var(--primary); color: var(--on-colour); font-size: 14px; font-weight: 700; letter-spacing: -0.02em; }
+.nav-items { gap: 2px; }
+.nav-link { gap: 8px; padding: 0 10px; font-size: 14px; font-weight: 500; color: var(--ink); }
+.nav-label { display: inline-flex; align-items: center; gap: 10px; }
+.nav-label svg { flex: none; color: var(--muted); }
+.nav-link:hover { background: var(--surface-2); }
+.nav-link[aria-current] { background: var(--primary-tint); color: var(--primary-on-tint); font-weight: 600; }
+.nav-link[aria-current] .nav-label svg { color: var(--primary); }
+.nav-group { margin-top: 10px; gap: 2px; }
+.nav-group-title { font-size: 12.5px; padding: 0 10px; margin: 0 0 4px; color: var(--faint); }
+.nav-count { background: var(--accent); }
+.nav-rule { margin: 10px 4px; border-top-color: var(--line); }
+.build-label, .signed-in-as { font-size: 12px; }
+
+.main-column { display: grid; grid-template-rows: auto 1fr; min-width: 0; }
+.topbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 16px; height: var(--size-topbar); padding: 0 20px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.crumb { margin: 0 auto 0 0; font-size: 13.5px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar .search-button { width: min(480px, 45vw); margin: 0; justify-content: flex-start; gap: 10px; background: var(--surface-2); border-color: var(--line); font-size: 14px; color: var(--faint); }
+.topbar .search-button .kbd { margin-left: auto; }
+.avatar { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--radius-pill); background: var(--periwinkle); color: var(--on-colour); font-size: 12.5px; font-weight: 700; }
+
+/* Page headers: the title and its actions, no number tile or coloured edge. */
+.band { background: transparent; border: 0; padding: 24px 24px 0; }
+.band-top { padding-bottom: 12px; }
+.band h1 { font-size: var(--type-page-title-size); line-height: var(--type-page-title-leading); letter-spacing: var(--type-page-title-tracking); }
+.band .location { font-size: 13px; }
+.band-tabs { border-bottom: 1px solid var(--line); }
+.band-tab { padding: 0 14px; font-size: 14px; border-bottom-width: 2px; }
+.band-tab[aria-current] { border-bottom-color: var(--primary); }
+.page { padding: 24px 24px 40px; }
+
+/* Controls */
+.button { padding: 0 14px; font-size: 14px; gap: 6px; }
+.button-quiet { background: var(--surface); }
+input, select, textarea { font-size: 14px; }
+
+/* Cards */
+.card { border-radius: var(--radius-card); border-color: var(--line); box-shadow: none; }
+
+/* Lists: the search, quick filters, filters and table sit together in one card. */
+.list-body { margin: 0 24px 32px; padding: 16px 0 0; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); overflow: hidden; }
+.list-body > .list-bar, .list-body > .chips { padding: 0 16px; }
+.list-body > .list-layout, .list-body > .list-table, .list-body > .list-with-panel { padding: 0; }
+.chips { gap: 6px; margin: 0; }
+.chip { min-height: 32px; padding: 0 12px; font-size: 13.5px; font-weight: 500; color: var(--muted); border-color: var(--line); }
+.chip[aria-pressed='true'] { background: var(--primary-tint); border-color: var(--primary-tint); color: var(--primary-on-tint); font-weight: 600; }
+@media (pointer: coarse) { .chip { min-height: 44px; } }
+.list-layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.filters { margin: 0 16px 12px; padding: 0; background: none; border: 0; gap: 10px; }
+.filters-toggle { display: inline-flex; align-items: center; gap: 6px; justify-self: start; min-height: 32px; padding: 0 12px; border: 1px dashed var(--control-border); border-radius: var(--radius-pill); background: var(--surface); color: var(--muted); font: inherit; font-size: 13.5px; cursor: pointer; }
+.filters-body[data-open='false'] { display: none; }
+.filters-body[data-open='true'] { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px 20px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface-2); }
+.roll-table th { background: var(--surface); font-size: 12.5px; font-weight: 500; color: var(--muted); border-bottom: 1px solid var(--line); }
+.roll-table td { padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.roll-table tbody tr:hover td { background: var(--surface-2); }
+.roll-table td.link a { font-weight: 500; color: var(--ink); }
+.roll-scroll, .roll { border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+.list-with-panel { padding: 0 16px 16px; }
+.record-panel { box-shadow: none; }
+.mark { border-radius: var(--radius-pill); font-size: 12.5px; font-weight: 500; padding: 2px 9px; }
+.mark::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: currentColor; vertical-align: 1px; }
+
+/* Today, in the dashboard's shape. */
+.today-page h1 { font-size: 30px; letter-spacing: -0.02em; }
+.today-brief { font-size: 15px; color: var(--muted); }
+.today-block-head h2 { font-size: 16px; font-weight: 600; }
+
+/* Front desk: the steps as tabs across the top of the work card, at the design system's sizes. */
+.desk { max-width: 1080px; font-size: 14px; }
+.desk-step h2 { font-size: 20px; }
+.desk .list-search input { min-height: 44px; font-size: 15px; }
+.desk .list-search .button, .desk .finder-results .button { min-height: var(--button-height); font-size: 14px; }
+.task-title { font-size: 15px; font-weight: 600; }
+.task-about { font-size: 13px; }
+.desk-steps { margin: 0 0 12px; padding: 6px; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); }
+.desk-steps li { flex: 1 1 0; }
+.desk-steps-button { width: 100%; border: 0; border-radius: var(--radius-control); background: transparent; font-size: 14px; font-weight: 500; }
+.desk-steps [aria-current='step'] .desk-steps-button { background: var(--primary-tint); }
+.desk-step { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 20px 22px; }
+.desk-summary, .desk-log { border-radius: var(--radius-card); }
+/* Touch screens keep 44px controls; a mouse or trackpad gets the design system's 36px (decision 62). */
+@media (pointer: coarse) { :root { --button-height: 44px; } }

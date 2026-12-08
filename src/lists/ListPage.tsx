@@ -188,7 +188,7 @@ export const ListPage = () => {
         {hasPanel && (
           <aside className="filters" aria-label="Filters">
             <button type="button" className="filters-toggle" aria-expanded={filtersOpen} aria-controls="list-filters" onClick={() => setFiltersOpen(open => !open)}>
-              {filtersOpen ? 'Hide filters' : `Filters${narrowedBy.length > 0 ? ` (${narrowedBy.length} on)` : ''}`}
+              {filtersOpen ? 'Hide filters' : `More filters${narrowedBy.length > 0 ? ` (${narrowedBy.length} on)` : ''}`}
             </button>
             <div className="filters-body" id="list-filters" data-open={filtersOpen}>
             {groups.map(group => (

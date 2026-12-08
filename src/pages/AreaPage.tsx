@@ -16,7 +16,7 @@ export const AreaPage = () => {
 
   return (
     <>
-      <Band area={area} title={area.title} />
+      <Band area={area} title={area.title} places />
       <div className="page">
         <p className="lede">{area.summary}. {entries.length} functions available to you.</p>
         {entries.length === 0 && <p className="muted">Your role does not include any functions in this area.</p>}
