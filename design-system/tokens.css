@@ -1,0 +1,85 @@
+/* onCourse Design System tokens, generated from tokens.json */
+:root, [data-theme="light"] {
+  --bg: #f6f6fa;
+  --surface: #ffffff;
+  --surface-2: #f1f1f7;
+  --line: #e5e4ef;
+  --ink: #15132b;
+  --muted: #5f5d78;
+  --faint: #9896ad;
+  --brand: #3D348B;
+  --on-brand: #ffffff;
+  --brand-soft: #ECEBFC;
+  --periwinkle: #7678ED;
+  --accent: #F18701;
+  --amber: #F7B801;
+  --flame: #F35B04;
+  --ok: #0b7a48;
+  --ok-soft: #e3f6ec;
+  --warn: #8F6B00;
+  --warn-soft: #FEF6D9;
+  --bad: #b23a0a;
+  --bad-soft: #FEE9DC;
+  --off-soft: #efeff4;
+}
+[data-theme="dark"] {
+  --bg: #0f0e17;
+  --surface: #18172a;
+  --surface-2: #222038;
+  --line: #2e2c48;
+  --ink: #ecebf7;
+  --muted: #a3a1bd;
+  --faint: #6f6d8a;
+  --brand: #9a9bf5;
+  --on-brand: #15132b;
+  --brand-soft: #29265a;
+  --periwinkle: #7678ED;
+  --accent: #F18701;
+  --amber: #F7B801;
+  --flame: #F35B04;
+  --ok: #3fd08b;
+  --ok-soft: #123224;
+  --warn: #F7B801;
+  --warn-soft: #332a0a;
+  --bad: #ff8a4c;
+  --bad-soft: #3a1d0c;
+  --off-soft: #26253a;
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-sm: 6px;
+  --radius-md: 9px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+  --radius-kiosk: 20px;
+  --radius-pill: 999px;
+  --shadow-pop: 0 12px 32px rgba(21,19,43,0.16);
+  --shadow-modal: 0 24px 60px rgba(0,0,0,0.25);
+  --size-sidebar: 232px;
+  --size-rail: 68px;
+  --size-topbar: 60px;
+  --size-record-panel: 400px;
+  --size-control: 36px;
+  --size-kiosk-control: 60px;
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, Menlo, Consolas, monospace;
+}
+.page-title { font-family: var(--font-sans); font-size: 24px; line-height: 28px; font-weight: 700; letter-spacing: -0.48px; }
+.record-title { font-family: var(--font-sans); font-size: 19px; line-height: 24px; font-weight: 700; letter-spacing: -0.19px; }
+.card-title { font-family: var(--font-sans); font-size: 15px; line-height: 20px; font-weight: 600; }
+.kpi { font-family: var(--font-sans); font-size: 28px; line-height: 32px; font-weight: 700; letter-spacing: -0.56px; }
+.body { font-family: var(--font-sans); font-size: 14px; line-height: 21px; font-weight: 400; }
+.body-strong { font-family: var(--font-sans); font-size: 14px; line-height: 21px; font-weight: 500; }
+.small { font-family: var(--font-sans); font-size: 13px; line-height: 19px; font-weight: 400; }
+.caption { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 500; }
+.code { font-family: var(--font-mono); font-size: 12px; line-height: 16px; font-weight: 400; }
+.kiosk-title { font-family: var(--font-sans); font-size: 48px; line-height: 52px; font-weight: 700; letter-spacing: -1.2px; }
+.kiosk-card { font-family: var(--font-sans); font-size: 34px; line-height: 38px; font-weight: 700; letter-spacing: -0.68px; }
+.kiosk-item { font-family: var(--font-sans); font-size: 21px; line-height: 26px; font-weight: 700; }
+.kiosk-body { font-family: var(--font-sans); font-size: 20px; line-height: 28px; font-weight: 400; }

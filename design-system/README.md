@@ -15,3 +15,10 @@ writing rules for this client.
 
 To take a new version of the design system: replace `tokens.json` with Sambid's export, run `npm run tokens`,
 look at the preview, and open a pull request.
+
+## In this client
+
+`design-system/components/` is copied unchanged from the hand-off. `npm run tokens` writes it, with his tokens, to
+`src/design/system.css`, leaving out only his type classes and the line that loads Inter from Google (fonts are
+bundled). `src/ui/` draws each component as React with his markup and classes. Every component, in each state, is
+on one page at `/design` in the client, to check against the design system.
