@@ -353,7 +353,8 @@ classList.selects = {
   'isCancelled is false and endDateTime before today': ids(CLASSES.filter(item => !item.cancelled && held(item))),
   'isCancelled is true': ids(CLASSES.filter(item => item.cancelled)),
   'course.isTraineeship == false': ids(CLASSES),
-  'isMinEnrolments == false': ['208']
+  'isMinEnrolments == false': ['208'],
+  'tutorRoles is null': ['207']
 };
 applicationList.selects = Object.fromEntries(['New', 'In progress', 'Offered', 'Accepted', 'Rejected', 'Withdrawn'].map(status =>
   [`(status == ${status.toUpperCase().replace(' ', '_')})`, ids(APPLICATIONS.filter(item => item.status === status))]));

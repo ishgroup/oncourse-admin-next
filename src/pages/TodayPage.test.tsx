@@ -38,7 +38,7 @@ const card = (name: RegExp) => screen.findByRole('region', { name });
 describe('Needs you', () => {
   it("asks about problems in the design system's order, then the work queues", () => {
     const waiting = attention(new Date(2026, 11, 8)).filter(item => item.group === 'waiting').map(item => item.key);
-    expect(waiting).toEqual(['below-minimum', 'overdue', 'payment-pending', 'failed', 'applications', 'marking', 'leads']);
+    expect(waiting).toEqual(['below-minimum', 'no-tutor', 'overdue', 'payment-pending', 'failed', 'applications', 'marking', 'leads']);
   });
 
   it('asks the server for classes below their minimum, starting within 30 days, not cancelled', () => {
