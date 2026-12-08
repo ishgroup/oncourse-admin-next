@@ -366,3 +366,39 @@ describe('tags and saved filters in a list', () => {
     expect(screen.queryByRole('group', { name: 'Funding' })).toBeNull();
   });
 });
+
+describe('a record beside its list', () => {
+  const wide = (matches: boolean) => vi.stubGlobal('matchMedia', (media: string) => ({ matches, media, addEventListener: () => undefined, removeEventListener: () => undefined }));
+
+  it('opens beside the list on a wide screen, marks the row, and keeps the list in view', async () => {
+    wide(true);
+    fakeServer({ records: { CourseClass: classes(3) } });
+    open('/list/classes');
+    const table = await screen.findByRole('table');
+    await userEvent.click(within(table).getByRole('link', { name: 'Barista Basics' }));
+    const panel = await screen.findByRole('complementary', { name: 'Barista Basics' });
+    expect(within(panel).getByText('Code').nextSibling?.textContent).toBe('C-0');
+    expect(within(panel).getByText('Fee').nextSibling?.textContent).toBe('$120.00');
+    expect(within(panel).getByRole('link', { name: 'Open the full record' }).getAttribute('href')).toBe('/list/classes/200');
+    expect(within(table).getByRole('link', { name: 'Barista Basics' }).closest('tr')?.className).toBe('row-open');
+    expect(screen.getByRole('table')).toBe(table);
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('complementary', { name: 'Barista Basics' })).toBeNull();
+  });
+
+  it('opens straight from an address that names the record, so it can be shared', async () => {
+    wide(true);
+    fakeServer({ records: { CourseClass: classes(3) } });
+    open('/list/classes?open=201');
+    expect(await screen.findByRole('complementary', { name: 'Course 1' })).toBeTruthy();
+  });
+
+  it('goes to the full record on a narrow screen', async () => {
+    wide(false);
+    fakeServer({ records: { CourseClass: classes(3) } });
+    open('/list/classes?open=201');
+    await screen.findByRole('table');
+    expect(screen.queryByRole('complementary', { name: 'Course 1' })).toBeNull();
+    expect(within(screen.getByRole('table')).getByRole('link', { name: 'Course 1' }).getAttribute('href')).toBe('/list/classes/201');
+  });
+});

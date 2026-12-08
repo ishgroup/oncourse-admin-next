@@ -7,7 +7,9 @@ import { useSession } from '../session/SessionContext';
 import { Band } from '../shell/Band';
 import { listByKey, recordAddress } from './definitions';
 import { activeFilters, buildFilter, sameFilters } from './filters';
+import { RecordPanel } from './RecordPanel';
 import { RollTable } from './RollTable';
+import { useMedia } from '../shell/useMedia';
 import { buildSearch, layoutWithSort, nextSort, pageSummary } from './rules';
 import { getSavedFilters, getTags, namesByColour, safeColour, savedFilterGroup, tagGroupsFor, tagRoots, tagsBelow, tickedNames, tickedTags, type SavedFilter, type Tag } from './tags';
 
@@ -38,6 +40,9 @@ export const ListPage = () => {
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [sorting, setSorting] = useState<'idle' | 'saving' | 'failed'>('idle');
+  // On a wide screen a record opens beside the list, and the address says which, so it can be shared.
+  const wide = useMedia('(min-width: 1100px)');
+  const openId = params.get('open');
   const { canOpen } = useSession();
   // The college's own tags and saved filters for this record type. Either may be refused for a role; then the
   // list simply goes without them.
@@ -162,7 +167,7 @@ export const ListPage = () => {
         </p>
       </div>
 
-      <div className={hasPanel ? 'list-layout' : undefined}>
+      <div className={hasPanel ? `list-layout${wide && definition.recordHere && openId ? ' record-open' : ''}` : undefined}>
         {hasPanel && (
           <aside className="filters" aria-label="Filters">
             <button type="button" className="filters-toggle" aria-expanded={filtersOpen} aria-controls="list-filters" onClick={() => setFiltersOpen(open => !open)}>
@@ -210,9 +215,19 @@ export const ListPage = () => {
 
           {sorting === 'failed' && <div className="banner" role="alert">The order could not be changed. The list is still in its previous order.</div>}
 
-          {data && data.rows.length > 0 && (
-            <RollTable columns={data.columns} rows={data.rows} recordHref={id => recordAddress(definition, id)} inApp={definition.recordHere} sort={data.sort} onSort={attribute => { void sortBy(attribute); }} busy={sorting === 'saving'} tagNames={tagNames} />
-          )}
+          {data && data.rows.length > 0 && (() => {
+            const beside = wide && definition.recordHere;
+            const opened = beside && openId ? data.rows.find(row => row.id === openId) : undefined;
+            const table = <RollTable columns={data.columns} rows={data.rows} recordHref={id => recordAddress(definition, id)} inApp={definition.recordHere} sort={data.sort} onSort={attribute => { void sortBy(attribute); }} busy={sorting === 'saving'} tagNames={tagNames}
+              onOpen={beside ? id => setParams({ ...address({ from: offset }), open: id }) : undefined} openId={opened?.id ?? null} />;
+            // One wrapper either way, so opening a record never rebuilds the list beside it.
+            return (
+              <div className={opened ? 'list-with-panel' : 'list-table'}>
+                {table}
+                {opened && <RecordPanel key={opened.id} entity={definition.entity} columns={data.columns} row={opened} href={recordAddress(definition, opened.id)} onClose={() => setParams(address({ from: offset }))} />}
+              </div>
+            );
+          })()}
 
           {summary && (summary.hasPrevious || summary.hasNext) && (
             <nav className="pager" aria-label="Pages">

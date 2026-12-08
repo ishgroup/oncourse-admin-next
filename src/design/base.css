@@ -246,6 +246,25 @@ a { color: var(--primary-on-tint); }
 .roll-table .detail { display: block; font-size: 13px; color: var(--quiet); }
 .list-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; align-items: start; }
 .list-main { display: grid; gap: 16px; min-width: 0; }
+/* A record beside its list (design system, List and record): the row stays marked and the list stays in view. */
+.list-with-panel { display: grid; grid-template-columns: minmax(0, 1fr) var(--size-record-panel); gap: 16px; align-items: start; }
+.roll-table tr.row-open > td { background: var(--primary-tint); }
+.roll-table tr.row-open > td:first-child { box-shadow: inset 3px 0 0 var(--primary); }
+.record-panel { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 18px 20px; }
+.record-panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.record-panel-head h2 { font-size: var(--type-record-title-size); line-height: var(--type-record-title-leading); margin: 0; overflow-wrap: anywhere; }
+.record-panel-head h2:focus { outline: none; }
+.record-panel-head h2:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.record-panel-facts { display: grid; gap: 10px; margin: 0 0 16px; }
+.record-panel-facts > div { display: grid; gap: 2px; }
+.record-panel-facts dt { font-size: 13px; color: var(--muted); }
+.record-panel-facts dd { margin: 0; }
+.record-panel-part { display: grid; gap: 10px; margin: 0 0 16px; }
+.record-panel-part .fill-cell { margin: 0; }
+/* While a record is open beside the list, the filter column folds away to give the list its room. It returns on close. */
+.list-layout.record-open { grid-template-columns: minmax(0, 1fr); }
+.list-layout.record-open > .filters { display: none; }
+.record-panel-foot { margin: 0; }
 .filters { display: grid; gap: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 14px 14px 16px; }
 .filters-toggle { display: none; }
 .filters-body { display: grid; gap: 14px; }
