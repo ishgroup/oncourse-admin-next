@@ -31,13 +31,13 @@ export const GENERAL_TASKS: readonly string[] = ['enrol', 'price', 'timetable', 
 export const VIEWS: readonly RoleView[] = [
   { key: 'all', title: 'Everything', about: 'Every area, and the tasks most offices share.', tasks: null, areas: null, today: null, sessions: true, colour: null },
   { key: 'desk', title: 'Front desk', about: 'Enrolling people, taking payments and answering questions at the counter or on the phone.',
-    tasks: ['enrol', 'addPerson', 'price', 'payments', 'timetable'], areas: ['enrolments', 'people', 'delivery'], today: ['enrolled-today', 'paid-today', 'failed'], sessions: true, colour: 'enrolments' },
+    tasks: ['enrol', 'addPerson', 'price', 'payments', 'timetable'], areas: ['enrolments', 'people', 'delivery'], today: ['enrolled-today', 'paid-today', 'payment-pending', 'failed'], sessions: true, colour: 'enrolments' },
   { key: 'programs', title: 'Programs', about: 'Planning what runs: courses, classes, rooms and tutors, and how each class is filling.',
-    tasks: ['rollover', 'classes', 'courses', 'timetable', 'applications'], areas: ['programs', 'delivery', 'marketing'], today: ['starting', 'applications', 'leads'], sessions: true, colour: 'programs' },
+    tasks: ['rollover', 'classes', 'courses', 'timetable', 'applications'], areas: ['programs', 'delivery', 'marketing'], today: ['below-minimum', 'no-tutor', 'starting', 'applications', 'leads'], sessions: true, colour: 'programs' },
   { key: 'training', title: 'Training', about: 'Running classes: rolls, assessment, results and certificates.',
-    tasks: ['timetable', 'submissions', 'outcomes', 'certificates', 'classes'], areas: ['delivery', 'compliance', 'people'], today: ['marking'], sessions: true, colour: 'delivery' },
+    tasks: ['timetable', 'submissions', 'outcomes', 'certificates', 'classes'], areas: ['delivery', 'compliance', 'people'], today: ['no-tutor', 'marking'], sessions: true, colour: 'delivery' },
   { key: 'finance', title: 'Finance', about: 'What has been paid, what is owed and what has gone wrong with a payment.',
-    tasks: ['payments', 'invoices', 'banking', 'enrolments'], areas: ['finance', 'enrolments', 'reports'], today: ['paid-today', 'overdue', 'failed'], sessions: false, colour: 'finance' }
+    tasks: ['payments', 'invoices', 'banking', 'enrolments'], areas: ['finance', 'enrolments', 'reports'], today: ['paid-today', 'overdue', 'payment-pending', 'failed'], sessions: false, colour: 'finance' }
 ];
 
 export const viewByKey = (key: string | null | undefined): RoleView => VIEWS.find(view => view.key === key) ?? (VIEWS[0] as RoleView);
