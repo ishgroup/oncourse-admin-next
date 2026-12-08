@@ -352,7 +352,8 @@ classList.selects = {
   'startDateTime >= tomorrow and startDateTime <': ['203', '208'],
   'isCancelled is false and endDateTime before today': ids(CLASSES.filter(item => !item.cancelled && held(item))),
   'isCancelled is true': ids(CLASSES.filter(item => item.cancelled)),
-  'course.isTraineeship == false': ids(CLASSES)
+  'course.isTraineeship == false': ids(CLASSES),
+  'isMinEnrolments == false': ['208']
 };
 applicationList.selects = Object.fromEntries(['New', 'In progress', 'Offered', 'Accepted', 'Rejected', 'Withdrawn'].map(status =>
   [`(status == ${status.toUpperCase().replace(' ', '_')})`, ids(APPLICATIONS.filter(item => item.status === status))]));
@@ -362,7 +363,7 @@ invoiceList.selects = {
   'overdue > 0 and amountOwing > 0': unpaid.filter(started).map(row => String(row.invoice))
 };
 // Today's cards: a handful taken today, and two that failed this week. Other filters on these lists select nothing here.
-enrolmentList.selects = { ...enrolmentList.selects, 'createdOn >= today': enrolmentList.rows.slice(0, 6).map(row => row.id), 'status in (FAILED': enrolmentList.rows.slice(6, 8).map(row => row.id) };
+enrolmentList.selects = { ...enrolmentList.selects, 'createdOn >= today': enrolmentList.rows.slice(0, 6).map(row => row.id), 'status in (FAILED': enrolmentList.rows.slice(6, 8).map(row => row.id), 'status in (IN_TRANSACTION': enrolmentList.rows.slice(8, 9).map(row => row.id) };
 paymentList.selects = { ...paymentList.selects, 'createdOn >= today': paymentList.rows.slice(0, 4).map(row => row.id) };
 (records.AssessmentSubmission as FakeList).selects = { 'markedOn is null': SUBMITTERS.map((_, index) => String(index + 1)).slice(4), 'markedOn not is null': SUBMITTERS.map((_, index) => String(index + 1)).slice(0, 4) };
 

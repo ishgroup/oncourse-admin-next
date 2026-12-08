@@ -251,7 +251,7 @@ export const TodayPage = () => {
 
       {waiting.length > 0 && (
         <section className="today-block" aria-labelledby="today-waiting">
-          <div className="today-block-head"><h2 id="today-waiting">Needs attention</h2></div>
+          <div className="today-block-head"><h2 id="today-waiting">Needs you</h2></div>
           {open.length > 0 && (
             <div className="card waiting-list">
               {open.map(item => { const list = lists[item.entity]; return list && <Waiting key={item.key} item={item} list={list} part={answers[item.key]} />; })}

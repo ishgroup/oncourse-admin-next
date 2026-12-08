@@ -35,6 +35,19 @@ const open = (denied: string[] = [], more: object = {}) => {
 };
 const card = (name: RegExp) => screen.findByRole('region', { name });
 
+describe('Needs you', () => {
+  it("asks about problems in the design system's order, then the work queues", () => {
+    const waiting = attention(new Date(2026, 11, 8)).filter(item => item.group === 'waiting').map(item => item.key);
+    expect(waiting).toEqual(['below-minimum', 'overdue', 'payment-pending', 'failed', 'applications', 'marking', 'leads']);
+  });
+
+  it('asks the server for classes below their minimum, starting within 30 days, not cancelled', () => {
+    const item = attention(new Date(2026, 11, 8)).find(entry => entry.key === 'below-minimum');
+    expect(item?.filter).toBe('isMinEnrolments == false and isCancelled is false and startDateTime < 2027-01-08 and startDateTime >= tomorrow');
+    expect(item?.places).toBe(true);
+  });
+});
+
 describe('Today', () => {
   it('answers each question with a count from the live records, and says so plainly when there is nothing', async () => {
     open();
@@ -141,14 +154,14 @@ describe('Today', () => {
 
   it('shows nothing about scripts to a role that may not read automation', async () => {
     open();
-    await screen.findByRole('region', { name: 'Needs attention' });
+    await screen.findByRole('region', { name: 'Needs you' });
     await card(/classes start in the next two weeks/);
     expect(screen.queryByRole('region', { name: 'Scheduled scripts, latest' })).toBeNull();
   });
 
   it('sums the day up in a sentence from what it has counted', async () => {
     open();
-    expect(await screen.findByText(/No classes are on today\. 3 things need attention\./)).toBeTruthy();
+    expect(await screen.findByText(/No classes are on today\. 3 things need you\./)).toBeTruthy();
     expect(brief(2, [{ count: 0, one: 'a', many: 'b' }])).toBe('2 class sessions are on today. Nothing is waiting on you.');
     expect(brief(undefined, [{ count: 1, one: 'invoice is overdue', many: 'invoices are overdue' }, { count: undefined, one: 'x', many: 'y' }])).toBe('1 invoice is overdue.');
     expect(brief(0, [{ count: undefined, one: 'x', many: 'y' }])).toBe('No classes are on today.');
@@ -156,7 +169,7 @@ describe('Today', () => {
 
   it('folds what is clear into one quiet line and keeps the list to what needs someone', async () => {
     open();
-    const waiting = within(await screen.findByRole('region', { name: 'Needs attention' }));
+    const waiting = within(await screen.findByRole('region', { name: 'Needs you' }));
     await waiting.findByRole('region', { name: /applications are waiting/ });
     await vi.waitFor(() => expect(waiting.queryByRole('region', { name: /leads? (is|are) open/ })).toBeNull());
     expect(waiting.getByText(/No leads are open\./)).toBeTruthy();

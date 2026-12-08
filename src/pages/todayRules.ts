@@ -29,11 +29,15 @@ export const attention = (now: Date): Attention[] => [
   // The daily work seen at two colleges: enrolments and payments taken by the office, and web enrolments that fail.
   { key: 'enrolled-today', group: 'so-far', one: 'enrolment taken today', many: 'enrolments taken today', clear: 'No enrolments yet today.', entity: 'Enrolment', name: 'student.contact.fullName', detail: 'courseClass.course.name', filter: 'createdOn >= today' },
   { key: 'paid-today', group: 'so-far', one: 'payment received today', many: 'payments received today', clear: 'No payments yet today.', entity: 'PaymentIn', filter: 'createdOn >= today' },
+  // Problems first, in the design system's Needs you order (Guide, Dashboard): below minimum, overdue, payment pending.
+  // Then the work queues seen at two colleges: failed web enrolments, applications, marking, leads.
+  { key: 'below-minimum', group: 'waiting', one: 'class starting within 30 days is below its minimum', many: 'classes starting within 30 days are below their minimum', clear: 'No class starting within 30 days is below its minimum.', entity: 'CourseClass', name: 'course.name', detail: 'uniqueCode', filter: `isMinEnrolments == false and isCancelled is false and startDateTime < ${dayAhead(now, 31)} and startDateTime >= tomorrow`, places: true },
+  { key: 'overdue', group: 'waiting', one: 'invoice is overdue', many: 'invoices are overdue', clear: 'No invoices are overdue.', entity: 'AbstractInvoice', name: 'invoiceNumber', detail: 'contact.fullName', filter: 'overdue > 0 and amountOwing > 0 and dateDue < today and type == 1' },
+  { key: 'payment-pending', group: 'waiting', one: "enrolment's payment has not completed", many: "enrolments' payments have not completed", clear: 'No enrolment is waiting on a payment.', entity: 'Enrolment', name: 'student.contact.fullName', detail: 'courseClass.course.name', filter: 'status in (IN_TRANSACTION, QUEUED)' },
   { key: 'failed', group: 'waiting', one: 'enrolment failed in the last week', many: 'enrolments failed in the last week', clear: 'No enrolments have failed in the last week.', entity: 'Enrolment', name: 'student.contact.fullName', detail: 'courseClass.course.name', filter: `status in (FAILED, FAILED_NO_PLACES, FAILED_CARD_DECLINED, CORRUPTED) and createdOn >= ${dayAhead(now, -7)}` },
   { key: 'starting', group: 'ahead', one: 'class starts in the next two weeks', many: 'classes start in the next two weeks', clear: 'No classes start in the next two weeks.', entity: 'CourseClass', name: 'course.name', detail: 'uniqueCode', filter: `startDateTime >= tomorrow and startDateTime < ${dayAhead(now, 15)} and isCancelled is false`, places: true },
   { key: 'applications', group: 'waiting', one: 'application is waiting for an answer', many: 'applications are waiting for an answer', clear: 'No applications are waiting.', entity: 'Application', name: 'student.contact.fullName', detail: 'course.name', filter: '((status == NEW) or (status == IN_PROGRESS)) and ((enrolBy >= today) or (enrolBy == null))' },
   { key: 'marking', group: 'waiting', one: 'submission is waiting to be marked', many: 'submissions are waiting to be marked', clear: 'Nothing is waiting to be marked.', entity: 'AssessmentSubmission', name: 'studentName', detail: 'assessmentName', filter: 'markedOn is null' },
-  { key: 'overdue', group: 'waiting', one: 'invoice is overdue', many: 'invoices are overdue', clear: 'No invoices are overdue.', entity: 'AbstractInvoice', name: 'invoiceNumber', detail: 'contact.fullName', filter: 'overdue > 0 and amountOwing > 0 and dateDue < today and type == 1' },
   { key: 'leads', group: 'waiting', one: 'lead is open', many: 'leads are open', clear: 'No leads are open.', entity: 'Lead', name: 'customer.fullName', detail: 'nextActionOn', filter: '(status == OPEN)' }
 ];
 
@@ -83,7 +87,7 @@ export const brief = (onToday: number | undefined, waiting: readonly { count: nu
   const known = waiting.filter(item => item.count !== undefined);
   const open = known.filter(item => (item.count ?? 0) > 0);
   if (open.length > 0) {
-    parts.push(open.length === 1 ? `${open[0]?.count} ${open[0]?.count === 1 ? open[0]?.one : open[0]?.many}.` : `${open.length} things need attention.`);
+    parts.push(open.length === 1 ? `${open[0]?.count} ${open[0]?.count === 1 ? open[0]?.one : open[0]?.many}.` : `${open.length} things need you.`);
   } else if (known.length > 0 && known.length === waiting.length) parts.push('Nothing is waiting on you.');
   return parts.map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(' ');
 };
