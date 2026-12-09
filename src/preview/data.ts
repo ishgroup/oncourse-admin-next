@@ -79,7 +79,8 @@ const enrolmentList: FakeList = {
   columns: [text('Source', 'source'), text('Student', 'student.contact.fullName'), text('Class', 'courseClass.uniqueCode', { sortable: false }), text('Course', 'courseClass.course.name'), text('Status', 'displayStatus'), text('Enrolled', 'createdOn', { type: 'Datetime' })],
   rows: ENROLMENTS.map(row => ({
     id: String(row.id), values: [row.id % 3 === 0 ? 'office' : 'web', row.person.name, uniqueCode(row.item), row.item.course.name, row.item.cancelled ? 'Cancelled' : 'Active', at(row.item.start, 10, -20 - (row.id % 9))],
-    refs: { 'courseClass.id': String(row.item.id), 'student.contact.id': String(row.person.id) }
+    refs: { 'courseClass.id': String(row.item.id), 'student.contact.id': String(row.person.id) },
+    more: { status: row.item.cancelled ? 'CANCELLED' : row.id % 11 === 0 ? 'IN_TRANSACTION' : 'SUCCESS' }
   }))
 };
 
@@ -87,7 +88,8 @@ const invoiceList: FakeList = {
   columns: [text('Invoice number', 'invoiceNumber'), text('Type', 'type', { sortable: false }), text('Name', 'contact.fullName'), text('Date', 'invoiceDate', { type: 'Date' }), text('Total', 'totalIncTax', { type: 'Money' }), text('Owing', 'amountOwing', { type: 'Money' })],
   rows: ENROLMENTS.map(row => ({
     id: String(row.invoice), values: [String(row.invoice), 'Invoice', row.person.name, at(row.item.start, 10, -20 - (row.id % 9)).slice(0, 10), String(row.item.course.fee), String(row.paid ? 0 : row.item.course.fee)],
-    refs: { 'contact.id': String(row.person.id) }
+    refs: { 'contact.id': String(row.person.id) },
+    more: { dateDue: at(row.item.start, 10, -6 - (row.id % 9)).slice(0, 10), overdue: row.paid || row.item.start > '2026-12-20' ? '0' : String(row.item.course.fee) }
   }))
 };
 
@@ -120,9 +122,9 @@ const tagColoursOf = (id: number): string => `[${Object.entries(TAGGED).filter((
 const SAVED_CONTACT_FILTERS = [{ id: 1, name: 'Gippsland postcodes', entity: 'Contact', expression: 'postcode in ("3840", "3844", "3870")', showForCurrentOnly: false }];
 
 const contactRows = [
-  ...PEOPLE.map(person => ({ id: String(person.id), values: [person.last, person.first, `${person.first.toLowerCase()}@example.test`, 'Student', tagColoursOf(person.id)] })),
-  ...TUTORS.map(person => ({ id: String(person.id), values: [person.last, person.first, `${person.first.toLowerCase()}@example.test`, 'Tutor', tagColoursOf(person.id)] })),
-  { id: String(COMPANY.id), values: [COMPANY.name, null, 'training@example.test', 'Company', '[]'] }
+  ...PEOPLE.map(person => ({ id: String(person.id), values: [person.last, person.first, `${person.first.toLowerCase()}@example.test`, 'Student', tagColoursOf(person.id)], more: { isStudent: 'true', isTutor: 'false', isCompany: 'false', mobilePhone: `0400 555 ${String(200 + person.id % 100).padStart(3, '0')}`, suburb: 'Morwell' } })),
+  ...TUTORS.map(person => ({ id: String(person.id), values: [person.last, person.first, `${person.first.toLowerCase()}@example.test`, 'Tutor', tagColoursOf(person.id)], more: { isStudent: 'false', isTutor: 'true', isCompany: 'false', suburb: 'Traralgon' } })),
+  { id: String(COMPANY.id), values: [COMPANY.name, null, 'training@example.test', 'Company', '[]'], more: { isCompany: 'true', suburb: 'Sale' } }
 ];
 const contactList: FakeList = {
   columns: [text('Last name', 'lastName'), text('First name', 'firstName'), text('Email', 'email'), text('Kind', 'contactType', { sortable: false }), text('Tags', 'tagColors', { type: 'Tags', sortable: false })],
@@ -140,7 +142,7 @@ const contactList: FakeList = {
 
 const courseList: FakeList = {
   columns: [text('Name', 'name'), text('Code', 'code'), text('Type', 'dataCollectionRuleName', { sortable: false }), text('Current classes', 'currentClassesCount', { sortable: false }), text('Enrolment', 'enrolmentType', { sortable: false })],
-  rows: COURSES.map(course => ({ id: String(course.id), values: [course.name, course.code, course.vet ? 'Accredited' : 'Short course', String(CLASSES.filter(item => item.course === course && !item.cancelled).length), course.byApplication ? 'By application' : 'Open'] }))
+  rows: COURSES.map((course, index) => ({ id: String(course.id), values: [course.name, course.code, course.vet ? 'Accredited' : 'Short course', String(CLASSES.filter(item => item.course === course && !item.cancelled).length), course.byApplication ? 'By application' : 'Open'], more: { currentlyOffered: String(index !== 5), isShownOnWeb: String(index % 3 !== 2), isVET: String(Boolean(course.vet)) } }))
 };
 
 const APPLICATIONS = [

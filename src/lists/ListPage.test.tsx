@@ -158,7 +158,7 @@ describe('filters', () => {
 
   it('writes where an enrolment came from as a word, not the service\'s code', async () => {
     fakeServer({ records: { Enrolment: { columns: [{ title: 'Source', attribute: 'source', visible: true }, { title: 'Name', attribute: 'student.contact.fullName', visible: true }], rows: [{ id: '1', values: ['office', 'Sam Lee'] }, { id: '2', values: ['web', 'Ana Reyes'] }] } } });
-    open('/list/enrolments');
+    open('/lists/enrolments');
     const table = await screen.findByRole('table');
     expect(within(table).getAllByRole('row').slice(1).map(row => row.textContent)).toEqual(['OfficeSam Lee', 'WebsiteAna Reyes']);
   });
@@ -334,7 +334,7 @@ describe('tags and saved filters in a list', () => {
 
   it('shows each record\'s tags beside its name, readable in words', async () => {
     server();
-    open('/list/contacts?f=');
+    open('/lists/contacts?f=');
     const row = (await screen.findByRole('link', { name: 'Lee' })).closest('tr') as HTMLElement;
     await waitFor(() => expect(within(row).getByRole('img').getAttribute('aria-label')).toBe('Tags: Skills First, Call back'));
     expect(within(screen.getByRole('table')).getAllByRole('columnheader').map(header => header.textContent)).not.toContain('Tags');
@@ -342,7 +342,7 @@ describe('tags and saved filters in a list', () => {
 
   it('narrows the list by a ticked tag, sent the way the list service takes it', async () => {
     const calls = server();
-    open('/list/contacts?f=');
+    open('/lists/contacts?f=');
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Fee for service' }));
     await waitFor(() => expect((calls.at(-1)!.body as { tagGroups?: unknown }).tagGroups).toEqual([{ tagIds: [902] }]));
     expect(await screen.findByText('Showing 1 to 1 of 1.')).toBeTruthy();
@@ -352,7 +352,7 @@ describe('tags and saved filters in a list', () => {
 
   it('offers the college\'s saved filters and applies one', async () => {
     const calls = server();
-    open('/list/contacts?f=');
+    open('/lists/contacts?f=');
     const group = await screen.findByRole('group', { name: 'Saved filters' });
     await userEvent.click(within(group).getByRole('checkbox', { name: 'Gippsland postcodes' }));
     await waitFor(() => expect((calls.at(-1)!.body as { filter?: string }).filter).toBe('(postcode in ("3840"))'));
@@ -361,7 +361,7 @@ describe('tags and saved filters in a list', () => {
 
   it('goes without tags when the role may not read them, and still shows the list', async () => {
     fakeServer({ records: { Contact: people }, denied: ['Tag'] });
-    open('/list/contacts?f=');
+    open('/lists/contacts?f=');
     const row = (await screen.findByRole('link', { name: 'Lee' })).closest('tr') as HTMLElement;
     expect(within(row).getByRole('img').getAttribute('aria-label')).toBe('2 tags');
     expect(screen.queryByRole('group', { name: 'Funding' })).toBeNull();
