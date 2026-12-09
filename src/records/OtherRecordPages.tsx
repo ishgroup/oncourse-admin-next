@@ -6,6 +6,10 @@ import { Day, Fact, RecordFrame, RecordLink, RelatedList, Section, Standing, Whe
 import { addressLine, contactKinds, contactName, courseClassCounts, courseStanding, invoiceStanding, invoiceTitle, lineTotal, totalOwing } from './recordRules';
 
 import { Notes } from './Notes';
+import { EditFields } from '../save/EditFields';
+import { saveWhole, wholePath, type Whole } from '../save/save';
+import { useMayChange } from '../save/useMayChange';
+import { CONTACT_CHOICES, contactFields } from './contactEdit';
 
 const CourseBody = ({ value, id }: { value: CourseRecord; id: string }) => {
   const counts = courseClassCounts(value);
@@ -55,9 +59,15 @@ export const CourseRecordPage = () => (
   </RecordFrame>
 );
 
-const ContactBody = ({ value, id }: { value: ContactRecord; id: string }) => {
+const ContactBody = ({ value, id, replace }: { value: ContactRecord; id: string; replace: (next: ContactRecord) => void }) => {
   const owing = totalOwing(value.financialData);
   const address = addressLine(value);
+  const path = wholePath('contact', value.id);
+  const may = useMayChange(path);
+  // The record is sent back whole, so what is held here is everything the server sent, not only what is shown.
+  const whole = value as unknown as Whole;
+  const save = (shown: Whole, changes: Whole) => saveWhole(path, shown, changes);
+  const saved = (now: Whole) => replace(now as unknown as ContactRecord);
   return (
     <>
       <div className="record-head">
@@ -65,22 +75,23 @@ const ContactBody = ({ value, id }: { value: ContactRecord; id: string }) => {
         <Standing items={contactKinds(value)} />
       </div>
       <div className="record-grid">
-        <Section title="Contact details">
+        <EditFields title="Contact details" what="the contact details" role="changing contacts" record={whole} fields={contactFields(value.isCompany)} save={save} onSaved={saved} may={may}>
           <dl className="facts">
             <Fact label="Email">{value.email && <a href={`mailto:${value.email}`}>{value.email}</a>}</Fact>
             <Fact label="Mobile">{value.mobilePhone}</Fact>
             <Fact label="Home phone">{value.homePhone}</Fact>
             <Fact label="Work phone">{value.workPhone}</Fact>
+            {!value.isCompany && <Fact label="Date of birth"><Day value={value.birthDate} /></Fact>}
           </dl>
           <dl className="facts facts-one"><Fact label="Address">{address}</Fact></dl>
-        </Section>
-        <Section title="May be contacted by">
+        </EditFields>
+        <EditFields title="May be contacted by" what="the contact choices" role="changing contacts" record={whole} fields={CONTACT_CHOICES} save={save} onSaved={saved} may={may}>
           <dl className="facts">
             <Fact label="Email">{value.allowEmail ? 'Yes' : 'No'}</Fact>
             <Fact label="SMS">{value.allowSms ? 'Yes' : 'No'}</Fact>
             <Fact label="Post">{value.allowPost ? 'Yes' : 'No'}</Fact>
           </dl>
-        </Section>
+        </EditFields>
         <Section title="Money">
           <p className="places-figure"><strong>{formatMoney(Math.abs(owing))}</strong> {owing > 0 ? 'owing' : owing < 0 ? 'in credit' : 'owing'}</p>
           {owing > 0 && <p className="mark mark-warn">Has an amount outstanding</p>}
@@ -96,7 +107,7 @@ const ContactBody = ({ value, id }: { value: ContactRecord; id: string }) => {
 
 export const ContactRecordPage = () => (
   <RecordFrame<ContactRecord> noun="contact" load={getContact} title={contactName}>
-    {(value, id) => <ContactBody value={value} id={id} />}
+    {(value, id, replace) => <ContactBody value={value} id={id} replace={replace} />}
   </RecordFrame>
 );
 
