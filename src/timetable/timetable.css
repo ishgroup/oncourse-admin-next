@@ -1,0 +1,19 @@
+/* The week, as the clickthrough draws it (decision 68). The card, header and panel are the list's (list.css). */
+.tt-nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: 0 var(--space-5) var(--space-4); }
+.tt-nav h2 { margin: 0 var(--space-2) 0 0; font-size: 15px; font-weight: 600; }
+.tt-gaps { margin: 0 var(--space-5) var(--space-4); }
+.tt-week { display: grid; grid-template-columns: repeat(var(--tt-days, 5), minmax(0, 1fr)); gap: 12px; padding: 0 var(--space-5) var(--space-5); overflow: auto; }
+.tt-day h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.tt-day--today h3 { color: var(--brand); }
+.tt-day-empty { margin: 0; font-size: 12px; color: var(--muted); }
+.oc-ses { display: block; width: 100%; margin-bottom: 8px; padding: 8px 10px; text-align: left; font: inherit; font-size: 13px; color: inherit; overflow-wrap: anywhere; cursor: pointer;
+  background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--periwinkle); border-radius: 10px; }
+.oc-ses:hover { background: var(--surface-2); }
+.oc-ses--selected { background: var(--brand-soft); border-left-color: var(--brand); }
+.oc-ses--gap { border-left-color: var(--amber); }
+.oc-ses b { display: block; font-variant-numeric: tabular-nums; }
+.oc-ses span { display: block; font-size: 12px; color: var(--muted); }
+.oc-ses:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.tt-note { margin: 0; padding: 0 var(--space-5) var(--space-5); color: var(--muted); font-size: 13px; }
+@media (max-width: 899px) { .tt-week { grid-template-columns: minmax(0, 1fr); } }
+@media (pointer: coarse) { .oc-ses { min-height: 44px; } }
