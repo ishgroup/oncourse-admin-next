@@ -23,7 +23,7 @@ describe('the main menu', () => {
 
 describe('where you are', () => {
   it('names the menu group and place, including inside a record', () => {
-    expect(crumbFor('/')).toBe('Today');
+    expect(crumbFor('/')).toBe('Dashboard');
     expect(crumbFor('/list/classes')).toBe('Teach / Classes');
     expect(crumbFor('/list/classes/200')).toBe('Teach / Classes');
     expect(crumbFor('/desk')).toBe('Front desk');

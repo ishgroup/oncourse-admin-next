@@ -11,7 +11,7 @@ import { ReferencePage } from './reference/ReferencePage';
 import { RollPage } from './roll/RollPage';
 import { RolloverPage } from './rollover/RolloverPage';
 import { TimetablePage } from './timetable/TimetablePage';
-import { TodayPage } from './pages/TodayPage';
+import { DashboardPage } from './pages/DashboardPage';
 import { AddPersonPage } from './people/AddPersonPage';
 import { UsersPage } from './users/UsersPage';
 import { SessionProvider, useSession } from './session/SessionContext';
@@ -26,7 +26,7 @@ const Home = () => {
   const { deskFirst } = useSession();
   const location = useLocation();
   const asked = (location.state as { today?: boolean } | null)?.today === true;
-  return deskFirst && !asked ? <Navigate to="/desk" replace /> : <TodayPage />;
+  return deskFirst && !asked ? <Navigate to="/desk" replace /> : <DashboardPage />;
 };
 
 export const App = () => (

@@ -67,7 +67,7 @@ export const Shell = ({ children }: { children: ReactNode }) => {
           </button>
         </div>
         <div className="nav-items" id="main-menu" data-open={menuOpen}>
-        <NavLink className="nav-link" to="/" end state={deskFirst ? { today: true } : undefined}><span className="nav-label"><LayoutGrid aria-hidden="true" size={18} />Today</span></NavLink>
+        <NavLink className="nav-link" to="/" end state={deskFirst ? { today: true } : undefined}><span className="nav-label"><LayoutGrid aria-hidden="true" size={18} />Dashboard</span></NavLink>
         {railFor(may, canEnrol !== false).map(group => (
           <div key={group.title} className="nav-group" role="group" aria-labelledby={`nav-${group.title}`}>
             <p className="nav-group-title" id={`nav-${group.title}`}>{group.title}</p>
