@@ -85,7 +85,8 @@ const ContactBody = ({ value, id, replace }: { value: ContactRecord; id: string;
           </dl>
           <dl className="facts facts-one"><Fact label="Address">{address}</Fact></dl>
         </EditFields>
-        <EditFields title="May be contacted by" what="the contact choices" role="changing contacts" record={whole} fields={CONTACT_CHOICES} save={save} onSaved={saved} may={may}>
+        <EditFields title="May be contacted by" what="the contact choices" role="changing contacts" record={whole} fields={CONTACT_CHOICES} save={save} onSaved={saved} may={may}
+          note={<p className="edit-hint">Where the college has its mailing-list automation switched on, changing Email here also subscribes or unsubscribes this person there.</p>}>
           <dl className="facts">
             <Fact label="Email">{value.allowEmail ? 'Yes' : 'No'}</Fact>
             <Fact label="SMS">{value.allowSms ? 'Yes' : 'No'}</Fact>
