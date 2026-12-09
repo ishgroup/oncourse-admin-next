@@ -58,6 +58,8 @@ export interface FakeServer {
    * 'saved-then-lost' when it saves and the answer is lost, or the server's sentence for a refusal.
    */
   putTrouble?: Record<string, string>;
+  /** How adding a waiting list entry goes wrong: 'lost', 'saved-then-lost', or the server's sentence for a refusal. */
+  waitingTrouble?: string;
   /** True when saving a roll does not answer, so the outcome is unknown. */
   rollFails?: boolean;
   /** True when saving a layout is refused. */
@@ -83,7 +85,7 @@ const json = (body: unknown, status = 200) =>
  * Stands in for the onCourse server: in tests, and in the clickable preview. Returns the function to answer
  * requests with, and the list of calls made.
  */
-export const fakeAnswers = ({ session: startsAs = 'in', signIn, user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false, readOnly = [], gets = {}, sessions = [], fees = {}, refusals = {}, getsStartingWith = {}, offers = {}, uncounted = [], saveFails = false, rollFails = false, notes = {}, notesTrouble, contactTrouble, plainSearch, saveRefused, users, userTrouble, putTrouble = {} }: FakeServer = {}) => {
+export const fakeAnswers = ({ session: startsAs = 'in', signIn, user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false, readOnly = [], gets = {}, sessions = [], fees = {}, refusals = {}, getsStartingWith = {}, offers = {}, uncounted = [], saveFails = false, rollFails = false, notes = {}, notesTrouble, contactTrouble, plainSearch, saveRefused, users, userTrouble, putTrouble = {}, waitingTrouble }: FakeServer = {}) => {
   const staff = [...(users ?? [])];
   let session = startsAs;
   let accessAsked = 0;
@@ -128,6 +130,7 @@ export const fakeAnswers = ({ session: startsAs = 'in', signIn, user, denied = [
       if (stallAccess && accessAsked > 1) return new Promise<Response>(() => { /* never answers */ });
       if ((body?.path ?? '').includes('/checkout/')) return json({ hasAccess: !readOnly.includes('Enrolment') && !denied.includes('Enrolment'), cause: '' });
       if ((body?.path ?? '').includes('/courseClass/duplicate')) return json({ hasAccess: !readOnly.includes('CourseClass') && !denied.includes('CourseClass'), cause: '' });
+      if (/\/list\/entity\/waitingList$/.test(body?.path ?? '') && (body as { method?: string }).method === 'POST') return json({ hasAccess: !readOnly.includes('WaitingList'), cause: '' });
       const saved = /\/list\/entity\/(\w+)\/\d+$/.exec(body?.path ?? '')?.[1];
       if (saved && (body as { method?: string }).method === 'PUT') {
         const type = saved === 'courseClass' ? 'CourseClass' : saved.charAt(0).toUpperCase() + saved.slice(1);
@@ -343,6 +346,21 @@ export const fakeAnswers = ({ session: startsAs = 'in', signIn, user, denied = [
       if (readOnly.includes('Outcome')) return json({ errorMessage: 'Sorry, you have no permissions to edit outcome. Please contact your administrator' }, 403);
       if (!sent.status || sent.status === 'Not a result') return json({ id: onePath[2], propertyName: 'status', errorMessage: 'Status is required' }, 400);
       Object.assign(held, sent);
+      return new Response(null, { status: 204 });
+    }
+    // Adding a waiting list entry. Like the real service it answers with nothing, and refuses a second entry for the same student and course.
+    if (url === '/a/v1/list/entity/waitingList' && method === 'POST') {
+      const sent = (body ?? {}) as { contactId?: number; courseId?: number; studentCount?: number };
+      const held = (single.waitingList ??= {});
+      if (readOnly.includes('WaitingList')) return json({ errorMessage: 'Sorry, you have no permissions to create waitingList. Please contact your administrator' }, 403);
+      if (waitingTrouble === 'lost') throw new TypeError('Failed to fetch');
+      if (waitingTrouble && waitingTrouble !== 'saved-then-lost') return json({ id: null, propertyName: null, errorMessage: waitingTrouble }, 400);
+      if (!sent.contactId) return json({ id: null, propertyName: 'studentContact', errorMessage: 'Student is required.' }, 400);
+      if (!sent.studentCount || sent.studentCount <= 0) return json({ id: null, propertyName: 'studentCount', errorMessage: 'Number of students must be positive value.' }, 400);
+      if (Object.values(held).some(entry => (entry as { contactId?: number }).contactId === sent.contactId && (entry as { courseId?: number }).courseId === sent.courseId)) return json({ id: null, propertyName: 'student', errorMessage: 'Waiting list for this student and course already exists!' }, 400);
+      const id = 900 + Object.keys(held).length;
+      held[String(id)] = { ...sent, id };
+      if (waitingTrouble === 'saved-then-lost') throw new TypeError('Failed to fetch');
       return new Response(null, { status: 204 });
     }
     // Saving any other whole record, as the real services take it: the record comes back entire and replaces what is held.
