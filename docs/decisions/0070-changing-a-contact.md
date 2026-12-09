@@ -19,3 +19,11 @@ as given.
 Student and tutor details (USI, AVETMISS answers, working-with-children), tax and business numbers, concessions,
 relations, custom fields, documents, tags and merging. They stay on the existing screen. They are still sent back
 untouched, because the service takes the whole record.
+
+## What a save can set off
+
+onCourse runs a college's scripts when a record changes, whichever client made the change. One built-in script
+("Mailchimp subscribe on attribute changing") fires when a contact's "may be contacted by email" changes, and
+subscribes or unsubscribes the person in the college's mailing list if the college has it switched on. The form
+says so beside that choice. A college's own scripts may react to other fields; that is the same as saving from
+the existing client.
