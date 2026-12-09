@@ -1,0 +1,11 @@
+/* A record section that can be changed. Fields are the design system's (.oc-field, .oc-input); this is layout only. */
+.edit-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.edit-head h2 { margin: 0; }
+.edit-form-wrap { display: block; margin-top: var(--space-3); }
+.edit-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-3) var(--space-4); align-items: start; }
+.edit-wide { grid-column: 1 / -1; }
+.edit-area { height: auto; min-height: 96px; padding: 8px 12px; resize: vertical; }
+.edit-optional, .edit-hint { color: var(--muted); font-weight: 400; font-size: 12px; }
+.edit-hint { margin: 4px 0 0; }
+.edit-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.edit-actions .edit-hint { margin: 0 0 0 var(--space-2); }
