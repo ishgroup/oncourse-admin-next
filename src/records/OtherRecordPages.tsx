@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { getContact, getCourse, getEnrolment, getInvoice, type ContactRecord, type CourseRecord, type EnrolmentRecord, type InvoiceRecord } from '../api/records';
 import { formatMoney } from '../lists/rules';
 import { ClassPeek } from './ClassPeek';
@@ -6,6 +7,7 @@ import { Day, Fact, RecordFrame, RecordLink, RelatedList, Section, Standing, Whe
 import { addressLine, contactKinds, contactName, courseClassCounts, courseStanding, invoiceStanding, invoiceTitle, lineTotal, totalOwing } from './recordRules';
 
 import { Notes } from './Notes';
+import { AddToWaitingList } from './AddToWaitingList';
 import { EditFields } from '../save/EditFields';
 import { saveWhole, wholePath, type Whole } from '../save/save';
 import { useMayChange } from '../save/useMayChange';
@@ -14,6 +16,7 @@ import { COURSE_FIELDS } from './courseEdit';
 
 const CourseBody = ({ value, id, replace }: { value: CourseRecord; id: string; replace: (next: CourseRecord) => void }) => {
   const counts = courseClassCounts(value);
+  const [waitingRound, setWaitingRound] = useState(0);
   const path = wholePath('course', value.id);
   const may = useMayChange(path);
   return (
@@ -47,6 +50,8 @@ const CourseBody = ({ value, id, replace }: { value: CourseRecord; id: string; r
         </Section>
       </div>
       <RelatedList title="Classes of this course" entity="CourseClass" search={`course.id == ${value.id}`} empty="This course has no classes yet." recordKey={id} peek={id => <ClassPeek id={id} />} />
+      {value.allowWaitingLists && <AddToWaitingList courseId={value.id} courseName={value.name} onAdded={() => setWaitingRound(round => round + 1)} />}
+      <RelatedList title="On the waiting list" entity="WaitingList" search={`course.id == ${value.id}`} empty="Nobody is waiting for this course." recordKey={`${id}/waiting/${waitingRound}`} />
       {value.modules.length > 0 && (
         <Section title="Units of competency" count={value.modules.length}>
           <ul className="plain-list">

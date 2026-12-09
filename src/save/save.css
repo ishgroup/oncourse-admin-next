@@ -10,3 +10,4 @@
 .edit-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .edit-actions .edit-hint { margin: 0 0 0 var(--space-2); }
 .edit-sub { margin: var(--space-3) 0 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.add-waiting-who { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
