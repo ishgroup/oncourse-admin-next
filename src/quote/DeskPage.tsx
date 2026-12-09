@@ -10,6 +10,8 @@ import { deskPayments, findClasses, findPeople, lineKey, saveEnrolment, type Des
 import { DiscountChoice, Finder, useCart } from './QuotePage';
 import { canOpenStage, cashChange, DESK_STAGES, firstStage, isCash, nextStage, type DeskStage } from './deskRules';
 import { placesLeft } from '../status/status';
+import { Badge, Stepper, System } from '../ui';
+import './desk.css';
 
 type Methods = { status: 'loading' } | { status: 'ready'; items: DeskPayment[] } | { status: 'failed' };
 type Step =
@@ -23,7 +25,7 @@ type Step =
 interface Logged { people: string[]; classes: string[]; total: number; paidBy: string | null; at: string }
 
 /** Places left as a badge: Full is bad, three or fewer a warning. */
-const Places = ({ left }: { left: number | null }) => { const shown = placesLeft(left); return shown ? <> <span className={`mark mark-${shown.kind}`}>{shown.label}</span></> : null; };
+const Places = ({ left }: { left: number | null }) => { const shown = placesLeft(left); return shown ? <> <Badge kind={shown.kind}>{shown.label}</Badge></> : null; };
 
 interface Summary { people: string[]; classes: string[]; total: number; paidBy: string | null; emailStudents: boolean; emailInvoice: boolean }
 
@@ -34,13 +36,15 @@ const listed = (names: readonly string[]): string => names.length <= 1 ? names[0
 
 /** What has been chosen so far, beside the steps, so the person at the desk never has to scroll back. */
 const DeskSummary = ({ people, classes, total }: { people: string[]; classes: string[]; total: number | undefined }) => (
-  <aside className="desk-summary" aria-label="Summary">
-    <h2>Summary</h2>
-    <dl className="facts">
-      <dt>Student</dt><dd>{people.length > 0 ? listed(people) : <span className="muted">Not chosen yet</span>}</dd>
-      <dt>Classes</dt><dd>{classes.length > 0 ? listed(classes) : <span className="muted">Not chosen yet</span>}</dd>
-      <dt>To pay</dt><dd>{total !== undefined ? <strong>{formatMoney(total)}</strong> : <span className="muted">Worked out at payment</span>}</dd>
-    </dl>
+  <aside className="oc-card desk-summary" aria-label="Summary">
+    <div className="oc-section">
+      <h2 className="desk-card-title">This enrolment</h2>
+      <dl className="desk-summary-facts">
+        <dt>Student</dt><dd>{people.length > 0 ? listed(people) : <span className="oc-sub">No student selected yet</span>}</dd>
+        <dt>Classes</dt><dd>{classes.length > 0 ? listed(classes) : <span className="oc-sub">No class selected yet</span>}</dd>
+      </dl>
+    </div>
+    <div className="desk-summary-total"><span>Total</span><strong>{total !== undefined ? formatMoney(total) : formatMoney(0)}</strong></div>
   </aside>
 );
 
@@ -48,14 +52,14 @@ const time = new Intl.DateTimeFormat('en-AU', { hour: 'numeric', minute: '2-digi
 
 /** Enrolments made on this screen since it was opened, newest first. */
 const DeskLog = ({ log }: { log: readonly Logged[] }) => log.length === 0 ? null : (
-  <section className="desk-log" aria-labelledby="desk-log">
-    <h2 id="desk-log">At the desk today</h2>
-    <ul className="plain-list">
+  <section className="oc-card desk-log" aria-labelledby="desk-log">
+    <h2 id="desk-log" className="desk-card-title">At the desk today ({log.length})</h2>
+    <ul className="desk-log-rows">
       {log.map(entry => (
-        <li key={entry.at}><span>{time.format(new Date(entry.at))}</span> <strong>{listed(entry.people)}</strong> in {listed(entry.classes)}, {formatMoney(entry.total)}{entry.paidBy ? ` by ${entry.paidBy}` : entry.total === 0 ? '' : ', to pay later'}</li>
+        <li key={entry.at}><span className="desk-log-time">{time.format(new Date(entry.at)).replace(' ', '')}</span><span><strong>{listed(entry.people)}</strong> in {listed(entry.classes)}, {formatMoney(entry.total)}{entry.paidBy ? ` by ${entry.paidBy}` : entry.total === 0 ? '' : ', to pay later'}</span></li>
       ))}
     </ul>
-    <p className="muted">On this screen since it was opened. <Link to="/list/enrolments">All enrolments</Link></p>
+    <p className="oc-sub desk-log-foot">On this screen since it was opened. <Link to="/list/enrolments">All enrolments</Link></p>
   </section>
 );
 
@@ -152,7 +156,7 @@ export const DeskPage = () => {
               <dt>Emails</dt>
               <dd>{[summary.emailStudents && 'a confirmation to each student', summary.emailInvoice && 'the invoice to the payer'].filter(Boolean).join(' and ') || 'None sent'}{(summary.emailStudents || summary.emailInvoice) && ', sent by onCourse shortly'}</dd>
             </dl>
-            <p className="desk-actions"><button type="button" className="button desk-button" onClick={startAgain}>Enrol another student</button>{saved.invoiceId !== null && <RecordLink entity="AbstractInvoice" id={saved.invoiceId}>Open the invoice</RecordLink>}</p>
+            <p className="desk-actions"><button type="button" className="oc-btn oc-btn--primary" onClick={startAgain}>Enrol another student</button>{saved.invoiceId !== null && <RecordLink entity="AbstractInvoice" id={saved.invoiceId}>Open the invoice</RecordLink>}</p>
           </section>
           <DeskLog log={log} />
         </div>
@@ -164,29 +168,16 @@ export const DeskPage = () => {
 
   return (
     <>
-      <Band area={area} title="Front desk" action={<a className="button button-quiet" href="/checkout">Full Checkout in existing onCourse</a>} />
-      <div className="page desk">
-        <p className="lede">Enrol the person at the counter and record how they paid. Nothing is saved until you confirm at the end.</p>
-        <nav aria-label="Front desk steps">
-          <ol className="desk-steps">
-            {DESK_STAGES.map((item, index) => {
-              const open = canOpenStage(item.key, chosenCount) && !locked;
-              return (
-                <li key={item.key} aria-current={stage === item.key ? 'step' : undefined}>
-                  <button type="button" className="desk-steps-button" disabled={!open || stage === item.key} onClick={() => go(item.key)}>
-                    <span className="desk-number">{index + 1}</span> {item.title}
-                  </button>
-                </li>
-              );
-            })}
-            <li><span className="desk-steps-button" aria-disabled="true">Done</span></li>
-          </ol>
-        </nav>
+      <System className="desk-kit">
+        <h1 className="visually-hidden">Front desk</h1>
         <div className="desk-layout">
-        <div className="desk-main">
+        <div className="oc-card desk-main">
+        <Stepper label="Front desk steps" current={stage}
+          onStep={key => go(key as DeskStage)}
+          steps={[...DESK_STAGES.map((item, index) => ({ key: item.key, title: item.title, done: DESK_STAGES.findIndex(other => other.key === stage) > index, disabled: locked || !canOpenStage(item.key, chosenCount) })), { key: 'done', title: 'Done', disabled: true }]} />
 
         {stage === 'student' && (
-        <section className="desk-step" aria-labelledby="desk-who">
+        <section className="oc-section desk-step" aria-labelledby="desk-who">
           <h2 id="desk-who">Who is enrolling?</h2>
           {people.length > 0 && (
             <ul className="plain-list quote-chosen">
@@ -201,12 +192,12 @@ export const DeskPage = () => {
           {!locked && <Finder<QuotePerson> key={people.length} label={people.length === 0 ? 'Find the person' : 'Add another person'} hint="First name, last name or email" find={findPeople} has={item => people.some(person => person.id === item.id)} onAdd={item => setPeople(current => [...current, item])}
             row={item => <><strong>{item.name}</strong> {item.email && <span className="quiet">{item.email}</span>}</>} />}
           {!locked && <p className="muted">Someone new? <Link to="/people/new">Add them</Link>, then enrol them from there.</p>}
-          <p className="desk-next"><button type="button" className="button desk-button" disabled={!canOpenStage('classes', chosenCount)} onClick={() => go(nextStage('student') ?? 'classes')}>Next: classes</button></p>
+          <p className="desk-next"><button type="button" className="oc-btn oc-btn--primary" disabled={!canOpenStage('classes', chosenCount)} onClick={() => go(nextStage('student') ?? 'classes')}>Next: classes</button></p>
         </section>
         )}
 
         {stage === 'classes' && (
-        <section className="desk-step" aria-labelledby="desk-what">
+        <section className="oc-section desk-step" aria-labelledby="desk-what">
           <h2 id="desk-what">Which class?</h2>
           {classes.length > 0 && (
             <ul className="plain-list quote-chosen">
@@ -220,12 +211,12 @@ export const DeskPage = () => {
           )}
           {!locked && <Finder<QuoteClass> key={classes.length} label={classes.length === 0 ? 'Find the class' : 'Add another class'} hint="Course name, course code or class code" find={findClasses} has={item => classes.some(other => other.id === item.id)} onAdd={item => setClasses(current => [...current, item])}
             row={item => <><strong>{item.name}</strong> <span className="quiet">{item.code}</span><br /><span className="quiet">Starts <When value={item.starts} /><Places left={item.placesLeft} /></span></>} />}
-          <p className="desk-next"><button type="button" className="button button-quiet" onClick={() => go('student')}>Back</button> <button type="button" className="button desk-button" disabled={!canOpenStage('payment', chosenCount)} onClick={() => go(nextStage('classes') ?? 'payment')}>Next: payment</button></p>
+          <p className="desk-next"><button type="button" className="oc-btn" onClick={() => go('student')}>Back</button> <button type="button" className="oc-btn oc-btn--primary" disabled={!canOpenStage('payment', chosenCount)} onClick={() => go(nextStage('classes') ?? 'payment')}>Next: payment</button></p>
         </section>
         )}
 
         {stage === 'payment' && (
-        <section className="desk-step" aria-labelledby="desk-price">
+        <section className="oc-section desk-step" aria-labelledby="desk-price">
           <h2 id="desk-price">The price</h2>
           {priced.status === 'empty' && <p className="muted">Choose a person and a class to see the price.</p>}
           {priced.status === 'pricing' && <p className="muted" role="status">Working out the price…</p>}
@@ -260,7 +251,7 @@ export const DeskPage = () => {
         )}
 
         {stage === 'payment' && priced.status === 'priced' && (
-          <section className="desk-step" aria-labelledby="desk-pay">
+          <section className="oc-section desk-step" aria-labelledby="desk-pay">
             <h2 id="desk-pay">{free ? 'Confirm' : 'How are they paying?'}</h2>
             {!free && methods.status === 'loading' && <p className="muted" role="status">Loading the ways to pay…</p>}
             {!free && methods.status === 'failed' && <p className="banner" role="alert">The ways to pay could not be read. You can still enrol now and take payment later.</p>}
@@ -295,7 +286,7 @@ export const DeskPage = () => {
               <label><input type="checkbox" checked={emailInvoice} onChange={event => setEmailInvoice(event.target.checked)} /> The invoice to {payer?.name ?? 'the payer'}</label>
             </fieldset>
 
-            {step.at === 'building' && <p className="desk-next"><button type="button" className="button button-quiet" onClick={() => go('classes')}>Back</button> <button type="button" className="button desk-button" disabled={!(free || canPay)} onClick={() => { if (free) setHow(LATER); setStep({ at: 'confirming' }); }}>{free ? 'Enrol' : action}</button>{!free && !canPay && <span className="muted"> Choose how they are paying first.</span>}</p>}
+            {step.at === 'building' && <p className="desk-next"><button type="button" className="oc-btn" onClick={() => go('classes')}>Back</button> <button type="button" className="oc-btn oc-btn--primary" disabled={!(free || canPay)} onClick={() => { if (free) setHow(LATER); setStep({ at: 'confirming' }); }}>{free ? 'Enrol' : action}</button>{!free && !canPay && <span className="muted"> Choose how they are paying first.</span>}</p>}
 
             {(step.at === 'confirming' || step.at === 'saving') && (
               <div className="desk-confirm" role="group" aria-labelledby="desk-confirm">
@@ -307,8 +298,8 @@ export const DeskPage = () => {
                   <li>{emailStudents || emailInvoice ? `onCourse will email ${[emailStudents && 'a confirmation to each student', emailInvoice && 'the invoice to the payer'].filter(Boolean).join(' and ')}.` : 'No emails will be sent.'}</li>
                 </ul>
                 <p className="desk-actions">
-                  <button type="button" className="button desk-button" disabled={step.at === 'saving'} onClick={save}>{step.at === 'saving' ? 'Saving…' : 'Confirm'}</button>
-                  <button type="button" className="button button-quiet" disabled={step.at === 'saving'} onClick={() => setStep({ at: 'building' })}>Go back</button>
+                  <button type="button" className="oc-btn oc-btn--primary" disabled={step.at === 'saving'} onClick={save}>{step.at === 'saving' ? 'Saving…' : 'Confirm'}</button>
+                  <button type="button" className="oc-btn" disabled={step.at === 'saving'} onClick={() => setStep({ at: 'building' })}>Go back</button>
                 </p>
               </div>
             )}
@@ -317,23 +308,25 @@ export const DeskPage = () => {
               <div className="banner" role="alert">
                 <p><strong>Nothing was saved.</strong> onCourse refused the enrolment:</p>
                 <ul>{step.reasons.map(reason => <li key={reason}>{reason}</li>)}</ul>
-                <p><button type="button" className="button button-quiet" onClick={() => setStep({ at: 'building' })}>Change it and try again</button></p>
+                <p><button type="button" className="oc-btn" onClick={() => setStep({ at: 'building' })}>Change it and try again</button></p>
               </div>
             )}
             {step.at === 'unknown' && (
               <div className="banner" role="alert">
                 <p><strong>We could not confirm whether this was saved.</strong> onCourse did not answer. Do not confirm again yet: open {payer ? <RecordLink entity="Contact" id={payer.id}>{payer.name}'s record</RecordLink> : 'the person\'s record'} and check whether the enrolment is there.</p>
-                <p><button type="button" className="button button-quiet" onClick={startAgain}>It is there: start the next person</button> <button type="button" className="button button-quiet" onClick={() => setStep({ at: 'building' })}>It is not there: go back</button></p>
+                <p><button type="button" className="oc-btn" onClick={startAgain}>It is there: start the next person</button> <button type="button" className="oc-btn" onClick={() => setStep({ at: 'building' })}>It is not there: go back</button></p>
               </div>
             )}
           </section>
         )}
         </div>
-        <DeskSummary people={people.map(person => person.name)} classes={classes.map(item => item.name)} total={priced.status === 'priced' ? total : undefined} />
+        <div className="desk-side">
+          <DeskSummary people={people.map(person => person.name)} classes={classes.map(item => item.name)} total={priced.status === 'priced' ? total : undefined} />
+          <DeskLog log={log} />
         </div>
-        <DeskLog log={log} />
-        <p className="muted desk-foot">For a quote without enrolling, use <Link to="/quote">Price an enrolment</Link>.</p>
-      </div>
+        </div>
+        <p className="oc-sub desk-foot">Nothing is saved until you confirm at the end. For a quote without enrolling, use <Link to="/quote">Price an enrolment</Link>; for a card payment, <a href="/checkout">Checkout in existing onCourse</a>.</p>
+      </System>
     </>
   );
 };

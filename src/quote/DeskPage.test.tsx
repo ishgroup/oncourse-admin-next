@@ -84,9 +84,9 @@ describe('the front desk', () => {
     await userEvent.click(within(step).getByRole('button', { name: 'Confirm' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Enrol another student' }));
     expect(await screen.findByLabelText('Find the person')).toBeTruthy();
-    expect(within(screen.getByRole('complementary', { name: 'Summary' })).getAllByText('Not chosen yet')).toHaveLength(2);
+    expect(within(screen.getByRole('complementary', { name: 'Summary' })).getByText('No student selected yet')).toBeTruthy();
     expect(screen.queryByRole('region', { name: /How are they paying/ })).toBeNull();
-    expect(within(screen.getByRole('region', { name: 'At the desk today' })).getByRole('listitem').textContent).toContain('Sam Lee in Barista Basics, $165.00 by Cash');
+    expect(within(screen.getByRole('region', { name: /^At the desk today/ })).getByRole('listitem').textContent).toContain('Sam Lee in Barista Basics, $165.00 by Cash');
     expect(saves(calls)).toHaveLength(1);
   });
 
@@ -181,9 +181,9 @@ describe('the front desk', () => {
     expect(summary.getByText('Barista Basics')).toBeTruthy();
     expect(summary.getByText('$165.00')).toBeTruthy();
     const steps = screen.getByRole('navigation', { name: 'Front desk steps' });
-    expect(within(steps).getByRole('button', { name: /Payment/ }).closest('li')?.getAttribute('aria-current')).toBe('step');
+    expect(within(steps).getByRole('button', { name: /Payment/ }).getAttribute('aria-current')).toBe('step');
     await userEvent.click(within(steps).getByRole('button', { name: /Classes/ }));
-    expect(screen.getByText('3 left').className).toContain('mark-warn');
+    expect(screen.getByText('3 left').className).toBe('oc-badge oc-badge--warn');
   });
 
   it('is closed, with the reason, to a role that does not include enrolling', async () => {

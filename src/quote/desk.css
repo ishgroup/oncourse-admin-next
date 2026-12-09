@@ -1,0 +1,25 @@
+/* Front desk in the design system's shape: the steps across the top of the work card, the enrolment and the desk's
+   day in a column beside it. Layout only; the parts are the design system's own. */
+.desk-kit { display: grid; gap: var(--space-3); padding: var(--space-6); max-width: 1240px; }
+.desk-kit .desk-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-4); align-items: start; }
+@media (max-width: 980px) { .desk-kit .desk-layout { grid-template-columns: minmax(0, 1fr); } }
+.desk-kit .desk-main { overflow: hidden; }
+.desk-kit .desk-step { background: none; border: 0; border-radius: 0; padding: var(--space-5) var(--space-6); }
+.desk-kit .desk-step h2 { font-size: 24px; line-height: 28px; font-weight: 700; letter-spacing: -0.48px; margin: 0 0 4px; }
+.desk-kit .desk-step h2 .desk-number { display: none; }
+.desk-kit .desk-side { display: grid; gap: var(--space-4); position: sticky; top: calc(var(--size-topbar) + var(--space-4)); }
+.desk-card-title { margin: 0 0 var(--space-3); font-size: 15px; line-height: 20px; font-weight: 600; }
+.desk-summary-facts { display: grid; gap: 4px; margin: 0; }
+.desk-summary-facts dt { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.desk-summary-facts dd { margin: 0; }
+.desk-summary-total { display: flex; align-items: baseline; justify-content: space-between; padding: var(--space-4) var(--space-5); font-weight: 600; }
+.desk-summary-total strong { font-size: 28px; line-height: 32px; letter-spacing: -0.56px; }
+.desk-kit .desk-log { padding: var(--space-5); margin: 0; }
+.desk-log-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.desk-log-rows li { display: flex; gap: var(--space-3); align-items: baseline; padding: 10px var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.desk-log-time { width: 64px; flex: none; font-weight: 600; color: var(--brand); font-variant-numeric: tabular-nums; }
+.desk-log-foot { margin: var(--space-3) 0 0; }
+.desk-foot { margin: 0; }
+.desk-kit .desk-next { padding: 0; }
+.desk-kit .desk-summary { padding: 0; position: static; }
+.desk-kit .desk-foot { font-size: 13px; }
