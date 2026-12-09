@@ -45,6 +45,7 @@ const CourseBody = ({ value, id }: { value: CourseRecord; id: string }) => {
           </ul>
         </Section>
       )}
+      <Notes entity="Course" id={value.id} />
     </>
   );
 };
@@ -130,6 +131,7 @@ const EnrolmentBody = ({ value, id }: { value: EnrolmentRecord; id: string }) =>
       </Section>
     </div>
     <RelatedList title="Outcomes" entity="Outcome" search={`enrolment.id == ${value.id}`} empty="No outcomes recorded." recordKey={id} peek={outcomeId => <OutcomePeek id={outcomeId} />} />
+    <Notes entity="Enrolment" id={value.id} />
   </>
 );
 
