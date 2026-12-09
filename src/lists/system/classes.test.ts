@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLASSES, classProblem, classStatus } from './classes';
+import { CLASSES, classProblem, classStatus, tutorsOf } from './classes';
 import { question, quote } from './spec';
 
 const now = new Date('2026-12-09T01:00:00Z');
@@ -17,6 +17,12 @@ describe('a class in the list', () => {
     expect(classProblem(true, 'Rosa Example', 2, 6)).toEqual({ kind: 'warn', text: 'Below minimum' });
     expect(classProblem(true, 'Rosa Example', 6, 6)).toBeUndefined();
     expect(classProblem(false, '', 0, 6)).toBeUndefined();
+  });
+
+  it('reads the server\'s "not set" as no tutor', () => {
+    expect(tutorsOf('not set')).toBe('');
+    expect(tutorsOf(' Rosa Example ')).toBe('Rosa Example');
+    expect(classProblem(true, tutorsOf('not set'), 9, 6)).toEqual({ kind: 'bad', text: 'No tutor' });
   });
 
   it('becomes a row with its code over its name, its status, and its capacity', () => {

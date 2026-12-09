@@ -11,6 +11,9 @@ export const classStatus = (cancelled: boolean, start: string | null, end: strin
   return { kind: 'info', text: 'Not scheduled' };
 };
 
+/** The server's class list writes "not set" where a class has no tutor (seen on the demo, 9 December 2026). */
+export const tutorsOf = (value: string | null | undefined): string => !value || value.trim().toLowerCase() === 'not set' ? '' : value.trim();
+
 /** The one problem worth a second badge: no tutor is worse than being below the minimum (Badge note). */
 export const classProblem = (live: boolean, tutors: string, enrolled: number | null, minimum: number | null): { kind: 'bad' | 'warn'; text: string } | undefined => {
   if (!live) return undefined;
@@ -34,7 +37,8 @@ export const CLASSES: Spec = {
     const cancelled = value.isCancelled === 'true';
     const status = classStatus(cancelled, value.startDateTime ?? null, value.endDateTime ?? null, now);
     const enrolled = asNumber(value.validEnrolmentCount), maximum = asNumber(value.maximumPlaces), minimum = asNumber(value.minimumPlaces);
-    const problem = classProblem(status.text === 'In progress' || status.text === 'Upcoming', value.tutorsAbridged ?? '', enrolled, minimum);
+    const tutors = tutorsOf(value.tutorsAbridged);
+    const problem = classProblem(status.text === 'In progress' || status.text === 'Upcoming', tutors, enrolled, minimum);
     const fee = asMoney(value.feeIncGst);
     const site = value['room.site.name'] ?? '';
     return {
@@ -53,7 +57,7 @@ export const CLASSES: Spec = {
         { label: 'Starts', value: asDay(value.startDateTime) },
         { label: 'Ends', value: asDay(value.endDateTime) },
         { label: 'Site', value: site },
-        { label: 'Tutor', value: value.tutorsAbridged ?? '' },
+        { label: 'Tutor', value: tutors },
         { label: 'Fee', value: fee },
         { label: 'On the website', value: value.isShownOnWeb === 'true' ? 'Shown' : value.isShownOnWeb === 'false' ? 'Not shown' : '' }
       ].filter(fact => fact.value)
