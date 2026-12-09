@@ -633,7 +633,16 @@ a { color: var(--primary-on-tint); }
 
 .main-column { display: grid; grid-template-rows: auto 1fr; min-width: 0; }
 .topbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 16px; height: var(--size-topbar); padding: 0 20px; background: var(--surface); border-bottom: 1px solid var(--line); }
-.crumb { margin: 0 auto 0 0; font-size: 13.5px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crumb { margin: 0 auto 0 0; min-width: 0; font-size: 13.5px; font-weight: 600; color: var(--ink); }
+.crumb ol { display: flex; align-items: center; margin: 0; padding: 0; list-style: none; white-space: nowrap; overflow: hidden; }
+.crumb li { display: flex; align-items: center; color: var(--muted); font-weight: 500; }
+.crumb li[aria-current='page'] { color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.crumb li + li::before { content: '/'; margin: 0 8px; color: var(--faint); font-weight: 400; }
+.crumb a { display: inline-flex; align-items: center; min-height: var(--size-control); color: var(--brand); text-decoration: none; }
+.crumb a:hover { text-decoration: underline; }
+.back-button { display: inline-flex; align-items: center; gap: 6px; height: var(--size-control); padding: 0 12px 0 10px; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-control, 8px); cursor: pointer; }
+.back-button:hover { background: var(--surface-2); }
+@media (max-width: 720px) { .back-button span { display: none; } .back-button { padding: 0 10px; } }
 .topbar .search-button { width: min(480px, 45vw); margin: 0; justify-content: flex-start; gap: 10px; background: var(--surface-2); border-color: var(--line); font-size: 14px; color: var(--faint); }
 .topbar .search-button .kbd { margin-left: auto; }
 .avatar { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--radius-pill); background: var(--periwinkle); color: var(--on-colour); font-size: 12.5px; font-weight: 700; }
