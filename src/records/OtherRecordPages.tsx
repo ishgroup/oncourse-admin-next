@@ -6,9 +6,16 @@ import { Day, Fact, RecordFrame, RecordLink, RelatedList, Section, Standing, Whe
 import { addressLine, contactKinds, contactName, courseClassCounts, courseStanding, invoiceStanding, invoiceTitle, lineTotal, totalOwing } from './recordRules';
 
 import { Notes } from './Notes';
+import { EditFields } from '../save/EditFields';
+import { saveWhole, wholePath, type Whole } from '../save/save';
+import { useMayChange } from '../save/useMayChange';
+import { CONTACT_CHOICES, contactFields } from './contactEdit';
+import { COURSE_FIELDS } from './courseEdit';
 
-const CourseBody = ({ value, id }: { value: CourseRecord; id: string }) => {
+const CourseBody = ({ value, id, replace }: { value: CourseRecord; id: string; replace: (next: CourseRecord) => void }) => {
   const counts = courseClassCounts(value);
+  const path = wholePath('course', value.id);
+  const may = useMayChange(path);
   return (
     <>
       <div className="record-head">
@@ -21,13 +28,15 @@ const CourseBody = ({ value, id }: { value: CourseRecord; id: string }) => {
             ? <p className="muted">This course has no classes yet.</p>
             : <dl className="facts">{counts.map(item => <Fact key={item.label} label={item.label}>{item.count}</Fact>)}</dl>}
         </Section>
-        <Section title="Enrolling">
+        <EditFields title="Course details" what="the course details" role="changing courses" record={value as unknown as Whole} fields={COURSE_FIELDS} may={may}
+          save={(shown, changes) => saveWhole(path, shown, changes)} onSaved={now => replace(now as unknown as CourseRecord)}
+          note={<p className="edit-hint">Changing the status changes whether this course shows on the college website.</p>}>
           <dl className="facts">
             <Fact label="How people enrol">{value.enrolmentType}</Fact>
             <Fact label="Waiting lists">{value.allowWaitingLists ? 'Allowed' : 'Not allowed'}</Fact>
             <Fact label="On the waiting list">{value.studentWaitingListCount}</Fact>
           </dl>
-        </Section>
+        </EditFields>
         <Section title="Qualification">
           <dl className="facts">
             <Fact label="National code">{value.qualNationalCode}</Fact>
@@ -45,19 +54,26 @@ const CourseBody = ({ value, id }: { value: CourseRecord; id: string }) => {
           </ul>
         </Section>
       )}
+      <Notes entity="Course" id={value.id} />
     </>
   );
 };
 
 export const CourseRecordPage = () => (
   <RecordFrame<CourseRecord> noun="course" load={getCourse} title={record => record.name}>
-    {(value, id) => <CourseBody value={value} id={id} />}
+    {(value, id, replace) => <CourseBody value={value} id={id} replace={replace} />}
   </RecordFrame>
 );
 
-const ContactBody = ({ value, id }: { value: ContactRecord; id: string }) => {
+const ContactBody = ({ value, id, replace }: { value: ContactRecord; id: string; replace: (next: ContactRecord) => void }) => {
   const owing = totalOwing(value.financialData);
   const address = addressLine(value);
+  const path = wholePath('contact', value.id);
+  const may = useMayChange(path);
+  // The record is sent back whole, so what is held here is everything the server sent, not only what is shown.
+  const whole = value as unknown as Whole;
+  const save = (shown: Whole, changes: Whole) => saveWhole(path, shown, changes);
+  const saved = (now: Whole) => replace(now as unknown as ContactRecord);
   return (
     <>
       <div className="record-head">
@@ -65,22 +81,23 @@ const ContactBody = ({ value, id }: { value: ContactRecord; id: string }) => {
         <Standing items={contactKinds(value)} />
       </div>
       <div className="record-grid">
-        <Section title="Contact details">
+        <EditFields title="Contact details" what="the contact details" role="changing contacts" record={whole} fields={contactFields(value.isCompany)} save={save} onSaved={saved} may={may}>
           <dl className="facts">
             <Fact label="Email">{value.email && <a href={`mailto:${value.email}`}>{value.email}</a>}</Fact>
             <Fact label="Mobile">{value.mobilePhone}</Fact>
             <Fact label="Home phone">{value.homePhone}</Fact>
             <Fact label="Work phone">{value.workPhone}</Fact>
+            {!value.isCompany && <Fact label="Date of birth"><Day value={value.birthDate} /></Fact>}
           </dl>
           <dl className="facts facts-one"><Fact label="Address">{address}</Fact></dl>
-        </Section>
-        <Section title="May be contacted by">
+        </EditFields>
+        <EditFields title="May be contacted by" what="the contact choices" role="changing contacts" record={whole} fields={CONTACT_CHOICES} save={save} onSaved={saved} may={may}>
           <dl className="facts">
             <Fact label="Email">{value.allowEmail ? 'Yes' : 'No'}</Fact>
             <Fact label="SMS">{value.allowSms ? 'Yes' : 'No'}</Fact>
             <Fact label="Post">{value.allowPost ? 'Yes' : 'No'}</Fact>
           </dl>
-        </Section>
+        </EditFields>
         <Section title="Money">
           <p className="places-figure"><strong>{formatMoney(Math.abs(owing))}</strong> {owing > 0 ? 'owing' : owing < 0 ? 'in credit' : 'owing'}</p>
           {owing > 0 && <p className="mark mark-warn">Has an amount outstanding</p>}
@@ -96,7 +113,7 @@ const ContactBody = ({ value, id }: { value: ContactRecord; id: string }) => {
 
 export const ContactRecordPage = () => (
   <RecordFrame<ContactRecord> noun="contact" load={getContact} title={contactName}>
-    {(value, id) => <ContactBody value={value} id={id} />}
+    {(value, id, replace) => <ContactBody value={value} id={id} replace={replace} />}
   </RecordFrame>
 );
 
@@ -130,6 +147,7 @@ const EnrolmentBody = ({ value, id }: { value: EnrolmentRecord; id: string }) =>
       </Section>
     </div>
     <RelatedList title="Outcomes" entity="Outcome" search={`enrolment.id == ${value.id}`} empty="No outcomes recorded." recordKey={id} peek={outcomeId => <OutcomePeek id={outcomeId} />} />
+    <Notes entity="Enrolment" id={value.id} />
   </>
 );
 

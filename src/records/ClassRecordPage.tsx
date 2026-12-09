@@ -1,3 +1,4 @@
+import { Notes } from './Notes';
 import { Link } from 'react-router-dom';
 import { getClass, getClassAssessments, getClassAttendance, getClassCosts, getClassSessions, getClassTrainingPlan, getClassTutors, type ClassAssessment, type ClassCost, type ClassRecord, type ClassSession, type ClassTutor, type StudentAttendance, type TrainingPlanLine } from '../api/classes';
 import { formatMoney, whenParts } from '../lists/rules';
@@ -5,7 +6,14 @@ import { FillStrip } from './FillStrip';
 import { assessmentProgress, attendanceRows, attendanceTotals, classCode, classPlaces, classStanding, inOrder, nextSession, sessionHours } from './classRules';
 import { Day, Fact, PartNote, RecordFrame, RecordLink, RelatedList, Section, Standing, usePart, When } from './kit';
 
-const ClassBody = ({ value, id }: { value: ClassRecord; id: string }) => {
+import { EditFields } from '../save/EditFields';
+import { saveWhole, wholePath, type Whole } from '../save/save';
+import { useMayChange } from '../save/useMayChange';
+import { CLASS_FIELDS } from './classEdit';
+
+const ClassBody = ({ value, id, replace }: { value: ClassRecord; id: string; replace: (next: ClassRecord) => void }) => {
+  const path = wholePath('courseClass', value.id);
+  const may = useMayChange(path);
   // Asked for only once the class is known to exist: asked about a class that does not, the budget service
   // fails with a server error instead of saying so (release 124.2.2).
   const sessions = usePart<ClassSession[]>(signal => getClassSessions(id, signal), id);
@@ -28,7 +36,9 @@ const ClassBody = ({ value, id }: { value: ClassRecord; id: string }) => {
       </div>
 
       <div className="record-grid">
-        <Section title="Places">
+        <EditFields title="Places" what="the class settings" role="changing classes" record={value as unknown as Whole} fields={CLASS_FIELDS} may={may && !value.isCancelled}
+          save={(shown, changes) => saveWhole(path, shown, changes)} onSaved={now => replace(now as unknown as ClassRecord)}
+          note={<p className="edit-hint">"Shown on the website" and "Open for enrolment" take effect on the college website. Dates, rooms, tutors and fees are not changed here.</p>}>
           <p className="places-figure">
             <strong>{places.enrolled}</strong> enrolled{places.maximum !== null && <> of {places.maximum}</>}
           </p>
@@ -40,8 +50,10 @@ const ClassBody = ({ value, id }: { value: ClassRecord; id: string }) => {
             <Fact label="Minimum to run">{places.minimum ?? ''}</Fact>
             <Fact label="Cancelled enrolments">{value.canceledEnrolmentsCount}</Fact>
             <Fact label="Failed enrolments">{value.failedEnrolmentsCount}</Fact>
+            <Fact label="Shown on the website">{value.isShownOnWeb ? 'Yes' : 'No'}</Fact>
+            <Fact label="Open for enrolment">{value.isActive ? 'Yes' : 'No'}</Fact>
           </dl>
-        </Section>
+        </EditFields>
 
         <Section title="When">
           <dl className="facts">
@@ -203,12 +215,13 @@ const ClassBody = ({ value, id }: { value: ClassRecord; id: string }) => {
           </Section>
         )}
       </div>
+      <Notes entity="CourseClass" id={value.id} />
     </>
   );
 };
 
 export const ClassRecordPage = () => (
   <RecordFrame<ClassRecord> noun="class" load={getClass} title={record => record.courseName}>
-    {(value, id) => <ClassBody value={value} id={id} />}
+    {(value, id, replace) => <ClassBody value={value} id={id} replace={replace} />}
   </RecordFrame>
 );

@@ -1,3 +1,4 @@
+import { Notes } from './Notes';
 import { getApplication, getPaymentIn, getRoom, getSite, getWaitingList, type ApplicationRecord, type PaymentInRecord, type RoomRecord, type SiteRecord, type WaitingListRecord } from '../api/records';
 import { formatMoney } from '../lists/rules';
 import { ClassPeek } from './ClassPeek';
@@ -59,6 +60,7 @@ const ApplicationBody = ({ value, replace }: { value: ApplicationRecord; replace
         </Section>
       </div>
       {value.reason && <Section title="Reason"><p className="note">{value.reason}</p></Section>}
+      <Notes entity="Application" id={value.id} />
     </>
   );
 };
