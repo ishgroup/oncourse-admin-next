@@ -65,13 +65,13 @@ describe('wayfinding', () => {
     const heading = await screen.findByRole('heading', { level: 1, name: 'Finance' });
     expect(heading.closest('.band')?.getAttribute('data-area')).toBe('finance');
     expect(within(screen.getByRole('navigation', { name: 'In Finance' })).getByRole('link', { name: 'Invoices' })).toBeTruthy();
-    expect(document.querySelector('.crumb')?.textContent).toBe('All areas');
+    expect([...document.querySelectorAll('.crumb li')].map(step => step.textContent).join(' / ')).toBe('All areas / Finance');
   });
 
   it('says where you are in the top bar and marks the place in the menu while you are in a list', async () => {
     renderAt('/list/invoices');
     expect(await screen.findByRole('heading', { level: 1, name: 'Invoices' })).toBeTruthy();
-    expect(document.querySelector('.crumb')?.textContent).toBe('Money / Invoices');
+    expect([...document.querySelectorAll('.crumb li')].map(step => step.textContent).join(' / ')).toBe('Money / Invoices');
     expect(screen.getByRole('navigation', { name: 'Main' }).querySelector('a[aria-current]')?.textContent).toBe('Invoices');
     expect(screen.queryByRole('navigation', { name: 'In Finance' })).toBeNull();
   });

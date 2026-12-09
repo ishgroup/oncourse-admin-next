@@ -1,15 +1,15 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { getList } from '../api/list';
 import { getRecentScripts } from '../automation/ScriptsGlance';
 import { attention } from '../pages/todayRules';
 import { usePart } from '../records/kit';
 import { FUNCTIONS } from '../registry';
 import { useSession } from '../session/SessionContext';
-import { Award, Calendar, ClipboardCheck, CreditCard, ExternalLink, FileText, GraduationCap, LayoutGrid, LayoutList, Megaphone, Monitor, Search, ShoppingCart, UserRound, Users, Zap, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, Award, Calendar, ClipboardCheck, CreditCard, ExternalLink, FileText, GraduationCap, LayoutGrid, LayoutList, Megaphone, Monitor, Search, ShoppingCart, UserRound, Users, Zap, type LucideIcon } from 'lucide-react';
 import { CommandPalette } from './CommandPalette';
 import { BUILD, buildLines } from './build';
-import { countLabel, crumbFor, railFor, type RailItem } from './rail';
+import { countLabel, railFor, trailFor, type RailItem } from './rail';
 
 /** One icon per menu item, as in the design system's side menu. Decorative: the words say what each is. */
 const ICONS: Record<string, LucideIcon> = { courses: GraduationCap, classes: Monitor, timetable: Calendar, desk: UserRound, contacts: Users, enrolments: ShoppingCart, outcomes: ClipboardCheck, certificates: Award, invoices: FileText, payments: CreditCard, marketing: Megaphone, automation: Zap };
@@ -40,7 +40,14 @@ export const Shell = ({ children }: { children: ReactNode }) => {
   const counts = useCounts(may);
   const [leaving, setLeaving] = useState<'no' | 'going' | 'failed'>('no');
   const signOutNow = () => { setLeaving('going'); void leave().then(left => setLeaving(left ? 'no' : 'failed')); };
-  const { pathname } = useLocation();
+  const { pathname, key } = useLocation();
+  const navigate = useNavigate();
+  // The first screen opened has nothing behind it in this client, so Back is only offered after moving on from it.
+  const cameFromHere = key !== 'default';
+  const trail = trailFor(pathname);
+  const arrivedBy = useNavigationType();
+  // A new screen starts at its top. Going back leaves the scroll where the browser puts it.
+  useEffect(() => { if (arrivedBy !== 'POP' && typeof window.scrollTo === 'function') { try { window.scrollTo(0, 0); } catch { /* not available here */ } } }, [pathname, arrivedBy]);
   const userName = state.status === 'signed-in' ? `${state.user.firstName} ${state.user.lastName}`.trim() : '';
 
   useEffect(() => { setMenuOpen(false); }, [pathname]);
@@ -97,7 +104,20 @@ export const Shell = ({ children }: { children: ReactNode }) => {
       </nav>
       <div className="main-column">
         <header className="topbar">
-          <p className="crumb">{crumbFor(pathname)}</p>
+          {cameFromHere && (
+            <button type="button" className="back-button" onClick={() => navigate(-1)} aria-label="Back to the previous screen">
+              <ArrowLeft aria-hidden="true" size={16} /><span>Back</span>
+            </button>
+          )}
+          <nav className="crumb" aria-label="Where you are">
+            <ol>
+              {trail.map((step, index) => (
+                <li key={`${index}/${step.title}`} aria-current={index === trail.length - 1 ? 'page' : undefined}>
+                  {step.to ? <Link to={step.to}>{step.title}</Link> : step.title}
+                </li>
+              ))}
+            </ol>
+          </nav>
           <button type="button" className="search-button" onClick={() => setPaletteOpen(true)}>
             <Search aria-hidden="true" size={16} />
             <span>Search courses, classes, people, invoices…</span>
