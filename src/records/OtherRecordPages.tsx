@@ -6,9 +6,15 @@ import { Day, Fact, RecordFrame, RecordLink, RelatedList, Section, Standing, Whe
 import { addressLine, contactKinds, contactName, courseClassCounts, courseStanding, invoiceStanding, invoiceTitle, lineTotal, totalOwing } from './recordRules';
 
 import { Notes } from './Notes';
+import { EditFields } from '../save/EditFields';
+import { saveWhole, wholePath, type Whole } from '../save/save';
+import { useMayChange } from '../save/useMayChange';
+import { COURSE_FIELDS } from './courseEdit';
 
-const CourseBody = ({ value, id }: { value: CourseRecord; id: string }) => {
+const CourseBody = ({ value, id, replace }: { value: CourseRecord; id: string; replace: (next: CourseRecord) => void }) => {
   const counts = courseClassCounts(value);
+  const path = wholePath('course', value.id);
+  const may = useMayChange(path);
   return (
     <>
       <div className="record-head">
@@ -21,13 +27,15 @@ const CourseBody = ({ value, id }: { value: CourseRecord; id: string }) => {
             ? <p className="muted">This course has no classes yet.</p>
             : <dl className="facts">{counts.map(item => <Fact key={item.label} label={item.label}>{item.count}</Fact>)}</dl>}
         </Section>
-        <Section title="Enrolling">
+        <EditFields title="Course details" what="the course details" role="changing courses" record={value as unknown as Whole} fields={COURSE_FIELDS} may={may}
+          save={(shown, changes) => saveWhole(path, shown, changes)} onSaved={now => replace(now as unknown as CourseRecord)}
+          note={<p className="edit-hint">Changing the status changes whether this course shows on the college website.</p>}>
           <dl className="facts">
             <Fact label="How people enrol">{value.enrolmentType}</Fact>
             <Fact label="Waiting lists">{value.allowWaitingLists ? 'Allowed' : 'Not allowed'}</Fact>
             <Fact label="On the waiting list">{value.studentWaitingListCount}</Fact>
           </dl>
-        </Section>
+        </EditFields>
         <Section title="Qualification">
           <dl className="facts">
             <Fact label="National code">{value.qualNationalCode}</Fact>
@@ -51,7 +59,7 @@ const CourseBody = ({ value, id }: { value: CourseRecord; id: string }) => {
 
 export const CourseRecordPage = () => (
   <RecordFrame<CourseRecord> noun="course" load={getCourse} title={record => record.name}>
-    {(value, id) => <CourseBody value={value} id={id} />}
+    {(value, id, replace) => <CourseBody value={value} id={id} replace={replace} />}
   </RecordFrame>
 );
 
