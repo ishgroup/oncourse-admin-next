@@ -347,6 +347,8 @@ a { color: var(--primary-on-tint); }
 .finder { display: grid; gap: 10px; }
 .finder .list-search { flex-wrap: wrap; flex: none; }
 .finder .list-search label { flex-basis: 100%; font-weight: 600; }
+.finder-suggest { display: grid; gap: 6px; }
+.finder-suggest-title { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
 .finder-results li, .quote-chosen li { align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .quote-chosen { margin-bottom: 8px; }
 .quote-discount { display: block; margin: 6px 0 0 auto; min-height: 36px; max-width: 220px; padding: 0 8px; border: 1px solid var(--control-border); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }

@@ -6,15 +6,28 @@ import { formatMoney } from '../lists/rules';
 import { RecordLink, Section, When } from '../records/kit';
 import { areaByKey } from '../registry';
 import { Band } from '../shell/Band';
-import { classById, discountOffers, findClasses, findPeople, lineKey, personById, priceQuote, type DiscountOffer, type Quote, type QuoteClass, type QuotePerson } from './api';
+import { classById, discountOffers, findClasses, suggestClasses, findPeople, lineKey, personById, priceQuote, type DiscountOffer, type Quote, type QuoteClass, type QuotePerson } from './api';
 
 export type Found<T> = { status: 'idle' } | { status: 'searching' } | { status: 'done'; items: T[] } | { status: 'failed' };
 export type Priced = { status: 'empty' } | { status: 'pricing' } | { status: 'priced'; quote: Quote } | { status: 'refused'; reasons: string[] } | { status: 'failed' };
 
-/** One search box and its results. Each result is added with its own button; nothing is added by typing. */
-export const Finder = <T extends { id: number }>({ label, hint, find, has, onAdd, row }: { label: string; hint: string; find: (typed: string) => Promise<T[]>; has: (item: T) => boolean; onAdd: (item: T) => void; row: (item: T) => ReactNode }) => {
+/**
+ * One search box and its results. Each result is added with its own button; nothing is added by typing.
+ * With `suggest`, clicking into the empty box offers a short list to pick from, under `suggestTitle`, so a search
+ * need not start from a blank box. People are never suggested: a counter screen should not list names unasked.
+ */
+export const Finder = <T extends { id: number }>({ label, hint, find, has, onAdd, row, suggest, suggestTitle }: { label: string; hint: string; find: (typed: string) => Promise<T[]>; has: (item: T) => boolean; onAdd: (item: T) => void; row: (item: T) => ReactNode; suggest?: () => Promise<T[]>; suggestTitle?: string }) => {
   const [typed, setTyped] = useState('');
   const [found, setFound] = useState<Found<T>>({ status: 'idle' });
+  const [offered, setOffered] = useState<T[]>();
+  const [asked, setAsked] = useState(false);
+  const offer = () => {
+    if (!suggest || asked) return;
+    setAsked(true);
+    // A failed suggestion is not an error to show: the box still searches.
+    suggest().then(setOffered, () => setOffered([]));
+  };
+  const suggesting = suggest !== undefined && !typed.trim() && found.status === 'idle' && offered !== undefined && offered.length > 0;
   const field = useId();
   const search = (event: FormEvent) => {
     event.preventDefault();
@@ -36,9 +49,23 @@ export const Finder = <T extends { id: number }>({ label, hint, find, has, onAdd
     <div className="finder">
       <form className="list-search" role="search" aria-label={`Search to ${label.charAt(0).toLowerCase()}${label.slice(1)}`} onSubmit={search}>
         <label htmlFor={field}>{label}</label>
-        <input id={field} type="search" value={typed} onChange={event => setTyped(event.target.value)} placeholder={hint} autoComplete="off" />
+        <input id={field} type="search" value={typed} onFocus={offer} onChange={event => setTyped(event.target.value)} placeholder={hint} autoComplete="off" />
         <button type="submit" className="button">Search</button>
       </form>
+      {suggesting && (
+        <div className="finder-suggest">
+          <p className="finder-suggest-title" id={`${field}-suggest`}>{suggestTitle ?? 'Suggestions'}</p>
+          <ul className="plain-list finder-results" aria-labelledby={`${field}-suggest`}>
+            {offered.map(item => (
+              <li key={item.id}>
+                <span>{row(item)}</span>
+                {has(item) ? <span className="quiet">Added</span> : <button type="button" className="button button-quiet" onClick={() => onAdd(item)}>Add</button>}
+              </li>
+            ))}
+          </ul>
+          <p className="muted">Or type a course name, course code or class code to find any other class.</p>
+        </div>
+      )}
       {found.status === 'searching' && <p className="muted" role="status">Searching…</p>}
       {found.status === 'failed' && <p className="banner" role="alert">The search could not be run. Try simpler words.</p>}
       {found.status === 'done' && found.items.length === 0 && <p className="muted">Nothing matches that.</p>}
@@ -177,7 +204,7 @@ export const QuotePage = () => {
                 ))}
               </ul>
             )}
-            <Finder<QuoteClass> label="Find a class" hint="Course name, course code or class code" find={findClasses} has={item => classes.some(other => other.id === item.id)} onAdd={item => setClasses(current => [...current, item])}
+            <Finder<QuoteClass> label="Find a class" hint="Course name, course code or class code" find={findClasses} suggest={suggestClasses} suggestTitle="Starting soon, with places left" has={item => classes.some(other => other.id === item.id)} onAdd={item => setClasses(current => [...current, item])}
               row={item => <><strong>{item.name}</strong> <span className="quiet">{item.code}</span><br /><span className="quiet">Starts <When value={item.starts} />{item.placesLeft !== null && `, ${item.placesLeft} ${item.placesLeft === 1 ? 'place' : 'places'} left`}</span></>} />
           </Section>
         </div>

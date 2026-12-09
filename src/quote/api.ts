@@ -32,6 +32,19 @@ export const findClasses = async (typed: string, signal?: AbortSignal): Promise<
   return search ? (await plain('CourseClass', CLASS_COLUMNS, `(${search}) and isCancelled is false and endDateTime >= today`, signal)).rows.map(toClass) : [];
 };
 
+/** How many classes are suggested before anything is typed. */
+export const SUGGESTED = 6;
+
+/**
+ * Classes to offer before anything is typed: the next ones to start that are open for enrolment and not full,
+ * soonest first. Nothing typed goes into this question.
+ */
+export const suggestClasses = async (signal?: AbortSignal): Promise<QuoteClass[]> => {
+  const search = 'isCancelled is false and isActive is true and startDateTime >= today';
+  const answer = await apiRequest<PlainAnswer>(`/list/plain?entity=CourseClass&columns=${CLASS_COLUMNS}&search=${encodeURIComponent(search)}&pageSize=${SUGGESTED * 2}&sortings=startDateTime&ascending=true`, { signal });
+  return answer.rows.map(toClass).filter(item => item.placesLeft === null || item.placesLeft > 0).slice(0, SUGGESTED);
+};
+
 const byId = async <T>(entity: string, columns: string, id: number, to: (row: PlainAnswer['rows'][number]) => T, signal?: AbortSignal): Promise<T | undefined> => {
   // Only the row that was asked for is taken, whatever else an answer holds.
   const row = (await plain(entity, columns, `id == ${id}`, signal)).rows.find(candidate => Number(candidate.id) === id);
