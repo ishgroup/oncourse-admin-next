@@ -200,26 +200,42 @@ export const SiteRecordPage = () => (
   </RecordFrame>
 );
 
-const RoomBody = ({ value }: { value: RoomRecord }) => (
-  <>
-    <div className="record-grid">
-      <Section title="The room">
-        <RoomFacts room={value} />
-      </Section>
-      <Section title="Where">
-        <dl className="facts facts-one">
-          <Fact label="Site"><RecordLink entity="Site" id={value.siteId}>Open the site</RecordLink></Fact>
-        </dl>
-      </Section>
-    </div>
-    {value.directions && <Section title="Finding the room"><p className="note">{value.directions}</p></Section>}
-    {value.facilities && <Section title="Facilities"><p className="note">{value.facilities}</p></Section>}
-    <RelatedList title="Classes held here" entity="CourseClass" search={`room.id == ${value.id}`} empty="No classes are held in this room." recordKey={`room/${value.id}`} peek={id => <ClassPeek id={id} />} />
-  </>
-);
+/**
+ * What may be changed about a room: its name, how many it seats, and the notes on finding it and what it has. The
+ * server trims the text and keeps the room on its site. Its site, timetable rules, tags and link are not offered.
+ */
+export const ROOM_FIELDS: EditField[] = [
+  { key: 'name', label: 'Name', problem: value => value.trim().length > 150 ? 'A room name cannot be longer than 150 characters.' : undefined },
+  { key: 'seatedCapacity', label: 'Seats', kind: 'number', problem: value => value.trim() && !/^\d+$/.test(value.trim()) ? 'Enter a whole number, 0 or more.' : undefined },
+  { key: 'directions', label: 'Finding the room', kind: 'textarea', optional: true, hint: 'Can be shown on the college website.' },
+  { key: 'facilities', label: 'Facilities', kind: 'textarea', optional: true, hint: 'Can be shown on the college website.' }
+];
+
+const RoomBody = ({ value, replace }: { value: RoomRecord; replace: (next: RoomRecord) => void }) => {
+  const path = wholePath('room', value.id);
+  const may = useMayChange(path);
+  return (
+    <>
+      <div className="record-grid">
+        <EditFields title="The room" what="the room details" role="changing rooms" record={value as unknown as Whole} fields={ROOM_FIELDS} may={may}
+          save={(shown, changes) => saveWhole(path, shown, changes)} onSaved={now => replace(now as unknown as RoomRecord)}>
+          <RoomFacts room={value} />
+        </EditFields>
+        <Section title="Where">
+          <dl className="facts facts-one">
+            <Fact label="Site"><RecordLink entity="Site" id={value.siteId}>Open the site</RecordLink></Fact>
+          </dl>
+        </Section>
+      </div>
+      {value.directions && <Section title="Finding the room"><p className="note">{value.directions}</p></Section>}
+      {value.facilities && <Section title="Facilities"><p className="note">{value.facilities}</p></Section>}
+      <RelatedList title="Classes held here" entity="CourseClass" search={`room.id == ${value.id}`} empty="No classes are held in this room." recordKey={`room/${value.id}`} peek={id => <ClassPeek id={id} />} />
+    </>
+  );
+};
 
 export const RoomRecordPage = () => (
   <RecordFrame<RoomRecord> noun="room" load={getRoom} title={record => record.name}>
-    {value => <RoomBody value={value} />}
+    {(value, _id, replace) => <RoomBody value={value} replace={replace} />}
   </RecordFrame>
 );
