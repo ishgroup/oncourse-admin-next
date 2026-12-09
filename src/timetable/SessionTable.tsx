@@ -1,12 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { getClass, getClassAttendance, type ClassRecord, type StudentAttendance } from '../api/classes';
 import { apiRequest } from '../api/http';
 import { withRetry } from '../api/retry';
-import { classPlaces } from '../records/classRules';
-import { FillStrip } from '../records/FillStrip';
-import { RecordLink } from '../records/kit';
-import { gather, inGroups, nowCue, rollState, timeRange, whereHeld, type Cue, type TimetableSession } from './rules';
+import { gather, inGroups, type TimetableSession } from './rules';
 
 /**
  * Sessions across every class between two moments, read only. The server is asked twice, as the existing timetable
@@ -38,32 +34,3 @@ export const useSessionExtras = (shown: readonly TimetableSession[] | undefined,
   }, [shown, now]);
   return { classes, marks };
 };
-
-const CueMark = ({ cue }: { cue: Cue | undefined }) => cue ? <span className={cue.tone === 'plain' ? 'mark' : `mark mark-${cue.tone}`}>{cue.text}</span> : null;
-
-/** Sessions as rows, in the same columns wherever they are shown, so the eye can run down a page of them. */
-export const SessionTable = ({ sessions, now, classes, marks, showHead }: { sessions: readonly TimetableSession[]; now: Date; classes: Readonly<Record<number, ClassRecord>>; marks: Readonly<Record<number, StudentAttendance[]>>; showHead: boolean }) => (
-  <div className="roll">
-    <table className="roll-table timetable-table">
-      <colgroup><col className="timetable-time" /><col className="timetable-class" /><col className="timetable-places" /><col className="timetable-where" /><col className="timetable-tutors" /></colgroup>
-      <thead className={showHead ? undefined : 'visually-hidden'}><tr><th scope="col">Time</th><th scope="col">Class</th><th scope="col">Enrolled</th><th scope="col">Where</th><th scope="col">Tutors</th></tr></thead>
-      <tbody>
-        {sessions.map(session => {
-          const record = session.classId === null ? undefined : classes[session.classId];
-          const places = record ? classPlaces(record) : undefined;
-          const roll = rollState(session, session.classId === null ? undefined : marks[session.classId], now);
-          const cue = nowCue(session, now);
-          return (
-            <tr key={session.id}>
-              <td><span className="timetable-clock">{timeRange(session)}</span>{cue && <span className="detail"><CueMark cue={cue} /></span>}</td>
-              <td className="link"><RecordLink entity="CourseClass" id={session.classId}>{session.name ?? 'Class'}</RecordLink> <span className="quiet">{session.code}</span>{roll && <span className="detail"><CueMark cue={roll} /> <Link className="roll-link" to={`/roll/${session.classId}/${session.id}`}>{roll.tone === 'ok' ? 'Open the roll' : 'Mark the roll'}</Link></span>}</td>
-              <td>{places && <><span className="fill-cell"><FillStrip enrolled={places.enrolled} maximum={places.maximum} minimum={places.minimum} cancelled={record?.isCancelled} /><span className="fill-figure">{places.enrolled}{places.maximum === null ? '' : ` of ${places.maximum}`}</span></span>{places.note && <span className="detail"><span className={`mark mark-${places.note.tone}`}>{places.note.text}</span></span>}</>}</td>
-              <td>{whereHeld(session) || <span className="mark mark-warn">No room set</span>}</td>
-              <td>{session.tutors?.join(', ') || <span className="mark mark-bad">No tutor</span>}</td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
-  </div>
-);

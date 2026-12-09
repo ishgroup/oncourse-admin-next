@@ -86,6 +86,13 @@ export const Runs = ({ runs }: { runs: readonly { failed: boolean; when: string 
     {runs.map((run, index) => <i key={index} className={run.failed ? 'oc-runs__bar oc-runs__bar--failed' : 'oc-runs__bar'} title={run.when} />)}
   </span>
 );
+/* A session in a week column: time, then the class, then room and tutor. From the Timetable page of the clickthrough;
+   not yet in design-system/components (decision 68). */
+export const SessionCard = ({ time, name, place, selected = false, gap = false, onOpen }: { time: string; name: ReactNode; place: ReactNode; selected?: boolean; gap?: boolean; onOpen: () => void }) => (
+  <button type="button" className={join('oc-ses', selected && 'oc-ses--selected', gap && 'oc-ses--gap')} aria-pressed={selected} onClick={onOpen}>
+    <b>{time}</b>{name}<span>{place}</span>
+  </button>
+);
 export const Bulk = ({ children }: { children: ReactNode }) => <div className="oc-bulk" role="toolbar">{children}</div>;
 
 /* Stat tiles: exactly three numbers that answer "is this record OK?". */

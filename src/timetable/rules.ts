@@ -10,34 +10,44 @@ export interface TimetableSession {
   end: string;
 }
 
-const DAYS = 14;
-const dayHeading = new Intl.DateTimeFormat('en-AU', { weekday: 'long', day: 'numeric', month: 'long' });
-const shortDay = new Intl.DateTimeFormat('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
 const clock = new Intl.DateTimeFormat('en-AU', { hour: 'numeric', minute: '2-digit' });
-
-/** The two weeks on screen: from the start of today, moved by whole fortnights. `to` is the first moment after. */
-export const fortnight = (now: Date, offset: number): { from: Date; to: Date; label: string } => {
-  const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset * DAYS);
-  const to = new Date(from.getFullYear(), from.getMonth(), from.getDate() + DAYS);
-  const last = new Date(to.getFullYear(), to.getMonth(), to.getDate() - 1);
-  return { from, to, label: `${shortDay.format(from)} to ${shortDay.format(last)}` };
-};
+const columnDay = new Intl.DateTimeFormat('en-AU', { weekday: 'short', day: 'numeric' });
+const fullDay = new Intl.DateTimeFormat('en-AU', { weekday: 'long', day: 'numeric', month: 'long' });
+const weekOf = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
 
 const dayKey = (at: Date) => `${at.getFullYear()}-${at.getMonth()}-${at.getDate()}`;
 
-/** Sessions in time order, gathered under the day each starts on. Days with nothing are left out. */
-export const byDay = (sessions: readonly TimetableSession[], now: Date): { key: string; heading: string; today: boolean; sessions: TimetableSession[] }[] => {
-  const days = new Map<string, { key: string; heading: string; today: boolean; sessions: TimetableSession[] }>();
-  for (const session of [...sessions].sort((a, b) => a.start.localeCompare(b.start))) {
-    const at = new Date(session.start);
-    if (Number.isNaN(at.getTime())) continue;
-    const key = dayKey(at);
-    const day = days.get(key) ?? { key, heading: dayHeading.format(at), today: key === dayKey(now), sessions: [] };
-    day.sessions.push(session);
-    days.set(key, day);
-  }
-  return [...days.values()];
+/** The week on screen, Monday to Sunday, moved by whole weeks. `to` is the first moment after. */
+export const week = (now: Date, offset: number): { from: Date; to: Date; label: string } => {
+  const back = (now.getDay() + 6) % 7;
+  const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - back + offset * 7);
+  const to = new Date(from.getFullYear(), from.getMonth(), from.getDate() + 7);
+  return { from, to, label: `Week of ${weekOf.format(from)}` };
 };
+
+export interface Column { key: string; title: string; heading: string; today: boolean; sessions: TimetableSession[] }
+
+/**
+ * The week's days as columns, each with its sessions in time order. Monday to Friday always show; Saturday and
+ * Sunday show only when something is on, so a weekday college keeps five columns.
+ */
+export const weekColumns = (from: Date, sessions: readonly TimetableSession[], now: Date): Column[] => {
+  const days = Array.from({ length: 7 }, (_, index) => new Date(from.getFullYear(), from.getMonth(), from.getDate() + index));
+  const sorted = [...sessions].filter(session => !Number.isNaN(new Date(session.start).getTime())).sort((a, b) => a.start.localeCompare(b.start));
+  return days.map(day => ({
+    key: dayKey(day), title: columnDay.format(day), heading: fullDay.format(day), today: dayKey(day) === dayKey(now),
+    sessions: sorted.filter(session => dayKey(new Date(session.start)) === dayKey(day))
+  })).filter((column, index) => index < 5 || column.sessions.length > 0);
+};
+
+/** The day a session is on, in full. */
+export const sessionDay = (session: Pick<TimetableSession, 'start'>): string => { const at = new Date(session.start); return Number.isNaN(at.getTime()) ? '' : fullDay.format(at); };
+
+/** Whether a session still needs a room or a tutor. */
+export const needsCover = (session: Pick<TimetableSession, 'room' | 'site' | 'tutors'>): boolean => !whereHeld(session) || !(session.tutors ?? []).length;
+
+/** When a session starts, for a card in the week. */
+export const startTime = (session: Pick<TimetableSession, 'start'>): string => { const at = new Date(session.start); return Number.isNaN(at.getTime()) ? '' : clock.format(at); };
 
 export const timeRange = (session: Pick<TimetableSession, 'start' | 'end'>): string => {
   const start = new Date(session.start);
@@ -85,7 +95,7 @@ export const rollState = (session: Pick<TimetableSession, 'id' | 'start'>, marks
 };
 
 /** How many sessions still need a room or a tutor. */
-export const gaps = (sessions: readonly TimetableSession[]): number => sessions.filter(session => !whereHeld(session) || !(session.tutors ?? []).length).length;
+export const gaps = (sessions: readonly TimetableSession[]): number => sessions.filter(needsCover).length;
 
 /** Runs the work a few at a time, and leaves out whatever fails: a missing answer is shown as nothing. */
 export const gather = async <T,>(ids: readonly number[], load: (id: number) => Promise<T>, concurrency = 6): Promise<Record<number, T>> => {
