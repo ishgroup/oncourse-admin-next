@@ -53,6 +53,11 @@ export interface FakeServer {
   plainSearch?: (entity: string, search: string) => { id: string; values: (string | null)[] }[] | undefined;
   /** How adding a contact goes wrong: 'lost' when no answer comes, or the server's sentence for a refusal. */
   contactTrouble?: string;
+  /**
+   * How saving a whole record goes wrong, by service name ('contact', 'courseClass'): 'lost' when no answer comes,
+   * 'saved-then-lost' when it saves and the answer is lost, or the server's sentence for a refusal.
+   */
+  putTrouble?: Record<string, string>;
   /** True when saving a roll does not answer, so the outcome is unknown. */
   rollFails?: boolean;
   /** True when saving a layout is refused. */
@@ -78,7 +83,7 @@ const json = (body: unknown, status = 200) =>
  * Stands in for the onCourse server: in tests, and in the clickable preview. Returns the function to answer
  * requests with, and the list of calls made.
  */
-export const fakeAnswers = ({ session: startsAs = 'in', signIn, user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false, readOnly = [], gets = {}, sessions = [], fees = {}, refusals = {}, getsStartingWith = {}, offers = {}, uncounted = [], saveFails = false, rollFails = false, notes = {}, notesTrouble, contactTrouble, plainSearch, saveRefused, users, userTrouble }: FakeServer = {}) => {
+export const fakeAnswers = ({ session: startsAs = 'in', signIn, user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false, readOnly = [], gets = {}, sessions = [], fees = {}, refusals = {}, getsStartingWith = {}, offers = {}, uncounted = [], saveFails = false, rollFails = false, notes = {}, notesTrouble, contactTrouble, plainSearch, saveRefused, users, userTrouble, putTrouble = {} }: FakeServer = {}) => {
   const staff = [...(users ?? [])];
   let session = startsAs;
   let accessAsked = 0;
@@ -123,6 +128,11 @@ export const fakeAnswers = ({ session: startsAs = 'in', signIn, user, denied = [
       if (stallAccess && accessAsked > 1) return new Promise<Response>(() => { /* never answers */ });
       if ((body?.path ?? '').includes('/checkout/')) return json({ hasAccess: !readOnly.includes('Enrolment') && !denied.includes('Enrolment'), cause: '' });
       if ((body?.path ?? '').includes('/courseClass/duplicate')) return json({ hasAccess: !readOnly.includes('CourseClass') && !denied.includes('CourseClass'), cause: '' });
+      const saved = /\/list\/entity\/(\w+)\/\d+$/.exec(body?.path ?? '')?.[1];
+      if (saved && (body as { method?: string }).method === 'PUT') {
+        const type = saved === 'courseClass' ? 'CourseClass' : saved.charAt(0).toUpperCase() + saved.slice(1);
+        return json({ hasAccess: !readOnly.includes(type) && !denied.includes(type), cause: '' });
+      }
       const entity = /entity=(\w+)/.exec(body?.path ?? '')?.[1] ?? '';
       return json({ hasAccess: !denied.includes(entity), cause: '' });
     }
@@ -333,6 +343,22 @@ export const fakeAnswers = ({ session: startsAs = 'in', signIn, user, denied = [
       if (readOnly.includes('Outcome')) return json({ errorMessage: 'Sorry, you have no permissions to edit outcome. Please contact your administrator' }, 403);
       if (!sent.status || sent.status === 'Not a result') return json({ id: onePath[2], propertyName: 'status', errorMessage: 'Status is required' }, 400);
       Object.assign(held, sent);
+      return new Response(null, { status: 204 });
+    }
+    // Saving any other whole record, as the real services take it: the record comes back entire and replaces what is held.
+    const wholePath = /^\/a\/v1\/list\/entity\/(\w+)\/(\d+)$/.exec(url);
+    if (wholePath && method === 'PUT') {
+      const [, service = '', key = ''] = wholePath;
+      const type = service === 'courseClass' ? 'CourseClass' : service.charAt(0).toUpperCase() + service.slice(1);
+      const held = service === 'courseClass' ? classes[key]?.record : single[service]?.[key];
+      const trouble = putTrouble[service];
+      if (!held) return json({ errorMessage: 'Record with id does not exist.' }, 400);
+      if (readOnly.includes(type)) return json({ errorMessage: `Sorry, you have no permissions to edit ${service}. Please contact your administrator` }, 403);
+      if (trouble === 'lost') throw new TypeError('Failed to fetch');
+      if (trouble && trouble !== 'saved-then-lost') return json({ id: key, propertyName: null, errorMessage: trouble }, 400);
+      for (const name of Object.keys(held)) delete (held as Record<string, unknown>)[name];
+      Object.assign(held, body);
+      if (trouble === 'saved-then-lost') throw new TypeError('Failed to fetch');
       return new Response(null, { status: 204 });
     }
     return json({}, 404);

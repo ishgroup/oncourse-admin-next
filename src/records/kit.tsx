@@ -98,7 +98,8 @@ interface FrameProps<T> {
   noun: string;
   load: (id: string, signal: AbortSignal) => Promise<T>;
   title: (record: T) => string;
-  children: (record: T, id: string) => ReactNode;
+  /** `replace` puts a newer copy of the record in the frame, after a save. */
+  children: (record: T, id: string, replace: (next: T) => void) => ReactNode;
 }
 
 /**
@@ -156,7 +157,7 @@ export const RecordFrame = <T,>({ noun, load, title, children }: FrameProps<T>) 
         )}
         {record.status === 'ready' && (
           <OriginContext.Provider value={{ title: `${title(record.value)} (${noun})`, to: `/list/${list.key}/${id}` }}>
-            {children(record.value, id)}
+            {children(record.value, id, next => setRecord({ status: 'ready', value: next }))}
           </OriginContext.Provider>
         )}
       </div>

@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/timetable/timetable.css"
+        ],
+        "createdAt": "2026-12-09T00:39:50.969Z",
+        "reason": "Product design: the session card's left accent copies Sambid's clickthrough (.ses border-left 3px), which the owner asked this client to match (decision 68)"
+      }
+    ]
+  }
+}
