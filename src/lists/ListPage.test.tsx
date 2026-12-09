@@ -29,7 +29,7 @@ const open = (path: string) => render(<MemoryRouter initialEntries={[path]}><App
 describe('a rebuilt list', () => {
   it('shows live records with the columns the server names, written for a person to read', async () => {
     fakeServer({ records: { CourseClass: classes(3) } });
-    open('/list/classes');
+    open('/lists/classes');
     const table = await screen.findByRole('table');
     expect(within(table).getAllByRole('columnheader').map(header => header.textContent)).toEqual(['Course', 'Code', 'Starts', 'Fee', 'Cancelled']);
     const first = within(table).getAllByRole('row')[1]!;
@@ -42,7 +42,7 @@ describe('a rebuilt list', () => {
   it('opens every list\'s records here, with the existing list one link away', async () => {
     const audit: FakeList = { columns: [{ title: 'Who', attribute: 'systemUser.fullName', visible: true }], rows: [{ id: '7', values: ['Sam Lee'] }, { id: '8', values: ['Kim Tran'] }] };
     fakeServer({ records: { CourseClass: classes(2), Audit: audit } });
-    const view = open('/list/classes');
+    const view = open('/lists/classes');
     expect((await screen.findByRole('link', { name: 'Barista Basics' })).getAttribute('href')).toBe('/list/classes/200');
     expect(screen.getByRole('link', { name: 'Open in existing onCourse' }).getAttribute('href')).toBe('/class');
     view.unmount();
@@ -54,7 +54,7 @@ describe('a rebuilt list', () => {
 
   it('moves through pages fifty at a time', async () => {
     const calls = fakeServer({ records: { CourseClass: classes(83) } });
-    open('/list/classes');
+    open('/lists/classes');
     expect((await screen.findByText('Showing 1 to 50 of 83.')).textContent).toContain('Showing 1 to 50 of 83.');
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(await screen.findByText('Showing 51 to 83 of 83.')).toBeTruthy();
@@ -64,7 +64,7 @@ describe('a rebuilt list', () => {
 
   it('searches in the server\'s own search language and says when nothing matches', async () => {
     const calls = fakeServer({ records: { CourseClass: classes(5) } });
-    open('/list/classes');
+    open('/lists/classes');
     await screen.findByRole('table');
     await userEvent.type(screen.getByRole('searchbox'), 'barista{Enter}');
     expect(await screen.findByText('Showing 1 to 1 of 1 matching “barista”.')).toBeTruthy();
@@ -77,14 +77,14 @@ describe('a rebuilt list', () => {
 
   it('says so, and offers a retry, when the list cannot be loaded', async () => {
     fakeServer({ records: {} });
-    open('/list/classes');
+    open('/lists/classes');
     expect((await screen.findByRole('alert')).textContent).toContain('onCourse did not understand that search');
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
 
   it('is not offered to a user whose role does not allow the list', async () => {
     fakeServer({ denied: ['CourseClass'], records: { CourseClass: classes(2) } });
-    open('/list/classes');
+    open('/lists/classes');
     expect(await screen.findByRole('heading', { name: 'All areas' })).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
   });
@@ -102,7 +102,7 @@ describe('filters', () => {
 
   it('starts with the filters the existing screen starts with, so both show the same records', async () => {
     const calls = fakeServer({ records: { CourseClass: classes(3) } });
-    open('/list/classes');
+    open('/lists/classes');
     await screen.findByRole('table');
     expect((screen.getByRole('checkbox', { name: 'Current classes' }) as HTMLInputElement).checked).toBe(true);
     expect((screen.getByRole('checkbox', { name: 'Finished classes' }) as HTMLInputElement).checked).toBe(false);
@@ -127,7 +127,7 @@ describe('filters', () => {
 
   it('applies a ticked filter, keeps it in the address, and can go back to the usual ones', async () => {
     const calls = fakeServer({ records: { CourseClass: classes(3) } });
-    open('/list/classes');
+    open('/lists/classes');
     await screen.findByRole('table');
     await userEvent.click(screen.getByRole('checkbox', { name: 'Finished classes' }));
     await waitFor(() => expect(lastFilter(calls)).toContain('endDateTime before today'));
@@ -139,7 +139,7 @@ describe('filters', () => {
 
   it('names the filters that left a list empty, and offers everything in the same breath', async () => {
     const calls = fakeServer({ records: { CourseClass: classes(0) } });
-    open('/list/classes');
+    open('/lists/classes');
     await waitFor(() => expect(screen.getByRole('status').textContent).toContain('Nothing matches the filters that are on: Current classes'));
     await userEvent.click(within(screen.getByRole('status')).getByRole('button', { name: 'Show everything' }));
     await waitFor(() => expect(lastFilter(calls)).toBeUndefined());
@@ -148,7 +148,7 @@ describe('filters', () => {
 
   it('pages through a list the service does not count, without inventing a total', async () => {
     fakeServer({ records: { CourseClass: classes(60) }, uncounted: ['CourseClass'] });
-    open('/list/classes');
+    open('/lists/classes');
     await screen.findByRole('table');
     expect(screen.getByRole('status').textContent).toBe('Showing 1 to 50.');
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
@@ -165,7 +165,7 @@ describe('filters', () => {
 
   it('keeps the filters when searching and paging', async () => {
     const calls = fakeServer({ records: { CourseClass: classes(83) } });
-    open('/list/classes?f=Cancelled%20classes');
+    open('/lists/classes?f=Cancelled%20classes');
     await screen.findByRole('table');
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
     await waitFor(() => expect((calls.at(-1)!.body as { offset?: number }).offset).toBe(50));
@@ -237,7 +237,7 @@ describe('sorting by a column heading', () => {
 
   it('goes back to the first page when the order changes', async () => {
     const calls = fakeServer({ records: { CourseClass: { ...classes(83), columns: classes(1).columns.map(column => ({ ...column, sortable: true })) } } });
-    open('/list/classes?from=50');
+    open('/lists/classes?from=50');
     await screen.findByText('Showing 51 to 83 of 83.');
     await userEvent.click(screen.getByRole('button', { name: 'Code' }));
     expect(await screen.findByText('Showing 1 to 50 of 83.')).toBeTruthy();
@@ -280,7 +280,7 @@ describe('a brief loss of connection', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       fakeServer({ failFirst: 2, records: { CourseClass: classes(1) } });
-      open('/list/classes');
+      open('/lists/classes');
       await vi.advanceTimersByTimeAsync(5000);
       expect(await screen.findByRole('table')).toBeTruthy();
     } finally { vi.useRealTimers(); }
@@ -300,7 +300,7 @@ describe('a list inside a record', () => {
 describe('the filter panel', () => {
   it('folds behind a More filters button that says how many are on', async () => {
     fakeServer({ records: { CourseClass: { columns: [{ title: 'Course', attribute: 'course.name', visible: true }], rows: [{ id: '200', values: ['Barista Basics'] }] } } });
-    render(<MemoryRouter initialEntries={['/list/classes']}><App /></MemoryRouter>);
+    render(<MemoryRouter initialEntries={['/lists/classes']}><App /></MemoryRouter>);
     const toggle = await screen.findByRole('button', { name: /^More filters/ });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(toggle.textContent).toMatch(/\(\d+ on\)/);
@@ -374,7 +374,7 @@ describe('a record beside its list', () => {
   it('opens beside the list on a wide screen, marks the row, and keeps the list in view', async () => {
     wide(true);
     fakeServer({ records: { CourseClass: classes(3) } });
-    open('/list/classes');
+    open('/lists/classes');
     const table = await screen.findByRole('table');
     await userEvent.click(within(table).getByRole('link', { name: 'Barista Basics' }));
     const panel = await screen.findByRole('complementary', { name: 'Barista Basics' });
@@ -390,14 +390,14 @@ describe('a record beside its list', () => {
   it('opens straight from an address that names the record, so it can be shared', async () => {
     wide(true);
     fakeServer({ records: { CourseClass: classes(3) } });
-    open('/list/classes?open=201');
+    open('/lists/classes?open=201');
     expect(await screen.findByRole('complementary', { name: 'Course 1' })).toBeTruthy();
   });
 
   it('goes to the full record on a narrow screen', async () => {
     wide(false);
     fakeServer({ records: { CourseClass: classes(3) } });
-    open('/list/classes?open=201');
+    open('/lists/classes?open=201');
     await screen.findByRole('table');
     expect(screen.queryByRole('complementary', { name: 'Course 1' })).toBeNull();
     expect(within(screen.getByRole('table')).getByRole('link', { name: 'Course 1' }).getAttribute('href')).toBe('/list/classes/201');
@@ -409,7 +409,7 @@ describe('quick filters', () => {
 
   it('asks the chosen question in place of the boxes below, and keeps it in the address', async () => {
     const calls = fakeServer({ records: { CourseClass: classes(3) } });
-    open('/list/classes');
+    open('/lists/classes');
     await screen.findByRole('table');
     const row = screen.getByRole('group', { name: 'Quick filters' });
     await userEvent.click(within(row).getByRole('button', { name: 'No tutor' }));
@@ -420,7 +420,7 @@ describe('quick filters', () => {
 
   it('sets the quick filter aside when a box is ticked, and All clears everything', async () => {
     const calls = fakeServer({ records: { CourseClass: classes(3) } });
-    open('/list/classes?c=completed');
+    open('/lists/classes?c=completed');
     await screen.findByRole('table');
     await userEvent.click(screen.getByRole('checkbox', { name: 'Current classes' }));
     await waitFor(() => expect(lastAsked(calls)).toContain('startDateTime < tomorrow and endDateTime >= today'));

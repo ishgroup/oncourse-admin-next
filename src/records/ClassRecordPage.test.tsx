@@ -48,9 +48,9 @@ const plan = [{ moduleId: 3, moduleName: 'SITHFAB025', moduleTitle: 'Prepare and
 const server = () => fakeServer({ records: { Enrolment: enrolments, CourseClass: classList }, classes: { '200': { record, sessions, tutors, costs }, '201': { record: { ...record, id: 201 }, sessions: heldSessions, attendance, assessments, plan } } });
 
 describe('a class record', () => {
-  it('opens from the class list, inside this client', async () => {
+  it('opens from the full class list, inside this client', async () => {
     server();
-    open('/list/classes');
+    open('/lists/classes');
     await userEvent.click(await screen.findByRole('link', { name: 'BAR-3' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Barista Basics' })).toBeTruthy();
   });

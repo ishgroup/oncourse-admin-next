@@ -70,7 +70,8 @@ const classList: FakeList = {
   rows: CLASSES.map(item => ({
     id: String(item.id),
     values: [item.course.name, uniqueCode(item), at(item.start, 18), classEnd(item), String(item.weeks), String(item.course.fee), item.tutor.name, roomSite(item.room), String(item.students), String(item.max - item.students), String(Boolean(item.cancelled))],
-    refs: { 'course.id': String(item.course.id), 'room.id': String(item.room.id), 'room.site.id': String(item.room.siteId) }
+    refs: { 'course.id': String(item.course.id), 'room.id': String(item.room.id), 'room.site.id': String(item.room.siteId) },
+    more: { maximumPlaces: String(item.max), minimumPlaces: String(Math.ceil(item.max / 2)), isShownOnWeb: String(!item.cancelled) }
   }))
 };
 
