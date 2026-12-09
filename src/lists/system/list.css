@@ -21,3 +21,4 @@
 .slist-facts dd { margin: 2px 0 0; overflow-wrap: anywhere; }
 .slist-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .slist-actions a { text-decoration: none; }
+.slist-note { margin: 0; padding: var(--space-3) var(--space-5) var(--space-5); color: var(--muted); font-size: 13px; max-width: 80ch; }
