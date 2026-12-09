@@ -36,7 +36,7 @@ export const RAIL: readonly RailGroup[] = [
     { key: 'payments', title: 'Payments', to: '/list/paymentsIn', functionKey: 'paymentsIn' }
   ] },
   { title: 'Grow', items: [
-    { key: 'marketing', title: 'Marketing', to: '/area/marketing' },
+    { key: 'marketing', title: 'Marketing', to: '/marketing' },
     { key: 'automation', title: 'Automation', to: '/scheduled', functionKey: 'automation', count: 'failing-scripts' }
   ] }
 ];
