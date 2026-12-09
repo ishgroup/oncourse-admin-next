@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useLater, worthSearching } from '../useLater';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ExternalLink, Search } from 'lucide-react';
 import { apiRequest } from '../../api/http';
@@ -36,6 +37,7 @@ export const SystemListPage = ({ spec }: { spec: Spec }) => {
   const asked = question(chip?.filter(now), typed ? spec.typed(typed) : undefined);
   const [loaded, setLoaded] = useState<Loaded>({ status: 'loading' });
   const [box, setBox] = useState(typed);
+  const paused = useLater(box);
 
   useEffect(() => {
     if (!allowed) return;
@@ -59,6 +61,13 @@ export const SystemListPage = ({ spec }: { spec: Spec }) => {
     return Object.fromEntries(Object.entries({ q, c: c ?? '', from: from ? String(from) : '', open: open ?? '' }).filter(([, value]) => value));
   };
   const search = (event: FormEvent) => { event.preventDefault(); setParams(address({ q: box.trim(), from: 0, open: null })); };
+  // Searching as you type: once typing pauses, the list narrows. The address is replaced, not added to, so Back
+  // leaves the list in one step instead of stepping through every wording.
+  useEffect(() => {
+    const wanted = paused.trim();
+    if (paused !== box || wanted === typed || (wanted !== '' && !worthSearching(wanted))) return;
+    setParams(address({ q: wanted, from: 0, open: null }), { replace: true });
+  }, [paused]);
 
   if (!list || !allowed) return <System className="slist"><Card className="slist-card"><p className="slist-empty">Your role does not open {spec.title.toLowerCase()}.</p></Card></System>;
 

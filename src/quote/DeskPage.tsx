@@ -6,7 +6,7 @@ import { RecordLink, When } from '../records/kit';
 import { areaByKey } from '../registry';
 import { useSession } from '../session/SessionContext';
 import { Band } from '../shell/Band';
-import { deskPayments, findClasses, findPeople, lineKey, saveEnrolment, type DeskPayment, type QuoteClass, type QuotePerson, type Saved } from './api';
+import { deskPayments, findClasses, findPeople, lineKey, saveEnrolment, suggestClasses, type DeskPayment, type QuoteClass, type QuotePerson, type Saved } from './api';
 import { DiscountChoice, Finder, useCart } from './QuotePage';
 import { canOpenStage, cashChange, DESK_STAGES, firstStage, isCash, nextStage, type DeskStage } from './deskRules';
 import { placesLeft } from '../status/status';
@@ -209,7 +209,7 @@ export const DeskPage = () => {
               ))}
             </ul>
           )}
-          {!locked && <Finder<QuoteClass> key={classes.length} label={classes.length === 0 ? 'Find the class' : 'Add another class'} hint="Course name, course code or class code" find={findClasses} has={item => classes.some(other => other.id === item.id)} onAdd={item => setClasses(current => [...current, item])}
+          {!locked && <Finder<QuoteClass> key={classes.length} label={classes.length === 0 ? 'Find the class' : 'Add another class'} hint="Course name, course code or class code" suggest={suggestClasses} suggestTitle="Starting soon, with places left" find={findClasses} has={item => classes.some(other => other.id === item.id)} onAdd={item => setClasses(current => [...current, item])}
             row={item => <><strong>{item.name}</strong> <span className="quiet">{item.code}</span><br /><span className="quiet">Starts <When value={item.starts} /><Places left={item.placesLeft} /></span></>} />}
           <p className="desk-next"><button type="button" className="oc-btn" onClick={() => go('student')}>Back</button> <button type="button" className="oc-btn oc-btn--primary" disabled={!canOpenStage('payment', chosenCount)} onClick={() => go(nextStage('classes') ?? 'payment')}>Next: payment</button></p>
         </section>
