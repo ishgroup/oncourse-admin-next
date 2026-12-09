@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { useLater, worthSearching } from './useLater';
 import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../api/http';
 import { getList, saveLayout, type ListResponse } from '../api/list';
@@ -115,6 +116,13 @@ export const ListPage = () => {
     event.preventDefault();
     setParams(address({ q: draft.trim() }));
   };
+  // Searching as you type, once typing pauses. The address is replaced so Back leaves the list in one step.
+  const paused = useLater(draft);
+  useEffect(() => {
+    const wanted = paused.trim();
+    if (paused !== draft || wanted === typed || (wanted !== '' && !worthSearching(wanted))) return;
+    setParams(address({ q: wanted }), { replace: true });
+  }, [paused]);
   const goTo = (from: number) => setParams(address({ from }));
   const toggle = (name: string) => setParams(address({ chip: null, filters: active.includes(name) ? active.filter(other => other !== name) : [...active, name] }));
   const toggleTag = (id: number) => setParams(address({ tags: ticked.includes(id) ? ticked.filter(other => other !== id) : [...ticked, id] }));

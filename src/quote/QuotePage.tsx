@@ -1,4 +1,5 @@
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useLater, worthSearching } from '../lists/useLater';
 import { useSearchParams } from 'react-router-dom';
 import { ApiError } from '../api/http';
 import { formatMoney } from '../lists/rules';
@@ -21,6 +22,16 @@ export const Finder = <T extends { id: number }>({ label, hint, find, has, onAdd
     setFound({ status: 'searching' });
     find(typed).then(items => setFound({ status: 'done', items })).catch(() => setFound({ status: 'failed' }));
   };
+  // Results appear as you type, once typing pauses. An answer to an earlier wording is dropped.
+  const paused = useLater(typed);
+  useEffect(() => {
+    if (paused !== typed) return;
+    if (!worthSearching(paused)) { if (!paused.trim()) setFound({ status: 'idle' }); return; }
+    let current = true;
+    setFound(was => was.status === 'done' ? was : { status: 'searching' });
+    find(paused).then(items => { if (current) setFound({ status: 'done', items }); }, () => { if (current) setFound({ status: 'failed' }); });
+    return () => { current = false; };
+  }, [paused]);
   return (
     <div className="finder">
       <form className="list-search" role="search" aria-label={`Search to ${label.charAt(0).toLowerCase()}${label.slice(1)}`} onSubmit={search}>
