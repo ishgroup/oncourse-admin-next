@@ -54,7 +54,7 @@ export const countLabel = (count: number | undefined): string | undefined =>
 
 /** Where you are, as the top bar says it: the menu group and place ("Teach / Classes"), or the page alone. */
 export const crumbFor = (pathname: string): string => {
-  if (pathname === '/') return 'Today';
+  if (pathname === '/') return 'Dashboard';
   const match = RAIL.flatMap(group => group.items.map(item => ({ group: group.title, item })))
     .filter(({ item }) => pathname === item.to || pathname.startsWith(`${item.to}/`))
     .sort((a, b) => b.item.to.length - a.item.to.length)[0];

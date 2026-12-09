@@ -26,7 +26,7 @@ describe('shell', () => {
       ['Grow', ['Marketing', 'Automation']]
     ]);
     const links = [...nav.querySelectorAll('a')].map(link => link.textContent);
-    expect(links[0]).toBe('Today');
+    expect(links[0]).toBe('Dashboard');
     expect(links.slice(-2)).toEqual(['All areas', 'Existing onCourse']);
     expect(screen.queryByRole('group', { name: 'View for' })).toBeNull();
   });
@@ -117,11 +117,11 @@ describe('wayfinding', () => {
       expect(screen.queryByText('Money')).toBeNull();
     });
 
-    it('still reaches Today when it is chosen from the menu', async () => {
+    it('still reaches the dashboard when it is chosen from the menu', async () => {
       fakeServer({ denied: ['Account'] });
       renderAt('/');
       await screen.findByRole('heading', { level: 1, name: 'Front desk' });
-      await userEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Today' }));
+      await userEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Dashboard' }));
       expect(await screen.findByRole('region', { name: 'Needs you' })).toBeTruthy();
     });
 

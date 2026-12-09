@@ -1,0 +1,31 @@
+/* The dashboard's layout. Everything inside is drawn by the design system's own components (src/ui). */
+.dash { display: grid; gap: var(--space-4); padding: var(--space-6); }
+.dash-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-4); }
+.dash-title { margin: 0; font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -0.6px; }
+.dash-date { margin: 4px 0 0; font-size: 14px; }
+.dash-actions { display: flex; gap: var(--space-2); }
+.dash-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-4); }
+.dash-figure { padding: var(--space-5); }
+.dash-figure-label { margin: 0; font-size: 13px; color: var(--muted); }
+.dash-figure-value { margin: 8px 0 4px; font-size: 28px; line-height: 32px; font-weight: 700; letter-spacing: -0.56px; color: var(--brand); font-variant-numeric: tabular-nums; }
+.dash-figure-sub { margin: 0; font-size: 12px; color: var(--muted); }
+.dash-figure-sub a { color: inherit; }
+.dash-figure-sub--ok { color: var(--ok); }
+.dash-figure-sub--bad, .dash-figure-sub--bad a { color: var(--bad); }
+.dash-columns { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-4); align-items: start; }
+@media (max-width: 980px) { .dash-columns { grid-template-columns: minmax(0, 1fr); } }
+.dash-card { padding: var(--space-5); display: grid; gap: var(--space-3); }
+.dash-card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+.dash-card-head p { margin: 0; }
+.dash-card-head a { color: var(--brand); font-weight: 500; text-decoration: none; }
+.dash-card-title { margin: 0; font-size: 15px; line-height: 20px; font-weight: 600; }
+.dash-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.dash-row { display: flex; align-items: center; gap: var(--space-3); min-height: var(--size-control); padding: 10px var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-lg); color: var(--ink); text-decoration: none; }
+.dash-row:hover { background: var(--surface-2); }
+.dash-row > .oc-ic { color: var(--muted); }
+.dash-row-text { display: grid; flex: 1; min-width: 0; }
+.dash-row-title { font-weight: 500; overflow-wrap: anywhere; }
+.dash-time { width: 64px; flex: none; font-weight: 600; color: var(--brand); font-variant-numeric: tabular-nums; }
+.dash-no-tutor { color: var(--bad); }
+.dash-empty { margin: 0; color: var(--muted); }
+.dash-more { margin: 0; }
