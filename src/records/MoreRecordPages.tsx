@@ -41,30 +41,48 @@ export const ApplicationRecordPage = () => (
   </RecordFrame>
 );
 
-const WaitingListBody = ({ value }: { value: WaitingListRecord }) => (
-  <>
-    <div className="record-grid">
-      <Section title="Who and what">
-        <dl className="facts facts-one">
-          <Fact label="Student"><RecordLink entity="Contact" id={value.contactId}>{value.studentName}</RecordLink></Fact>
-          <Fact label="Course"><RecordLink entity="Course" id={value.courseId}>{value.courseName}</RecordLink></Fact>
-        </dl>
-      </Section>
-      <Section title="The request">
-        <dl className="facts">
-          <Fact label="Places wanted">{value.studentCount}</Fact>
-          <Fact label="Asked"><When value={value.createdOn} /></Fact>
-        </dl>
-      </Section>
-    </div>
-    {value.studentNotes && <Section title="From the student"><p className="note">{value.studentNotes}</p></Section>}
-    {value.privateNotes && <Section title="Staff notes"><p className="note">{value.privateNotes}</p></Section>}
-  </>
-);
+import { EditFields, type EditField } from '../save/EditFields';
+import { saveWhole, wholePath, type Whole } from '../save/save';
+import { useMayChange } from '../save/useMayChange';
+
+/**
+ * What may be changed about a waiting list entry: how many places are wanted, and the staff notes. The server
+ * requires a positive number of places and notes under 32,000 characters. The student's own words are not changed.
+ */
+export const WAITING_LIST_FIELDS: EditField[] = [
+  { key: 'studentCount', label: 'Places wanted', kind: 'number', problem: value => value.trim() && !/^[1-9]\d*$/.test(value.trim()) ? 'Enter a whole number, 1 or more.' : undefined },
+  { key: 'privateNotes', label: 'Staff notes', kind: 'textarea', optional: true, hint: 'Seen by staff only.', problem: value => value.length > 32000 ? 'Staff notes cannot be longer than 32,000 characters.' : undefined }
+];
+
+const WaitingListBody = ({ value, replace }: { value: WaitingListRecord; replace: (next: WaitingListRecord) => void }) => {
+  const path = wholePath('waitingList', value.id);
+  const may = useMayChange(path);
+  return (
+    <>
+      <div className="record-grid">
+        <Section title="Who and what">
+          <dl className="facts facts-one">
+            <Fact label="Student"><RecordLink entity="Contact" id={value.contactId}>{value.studentName}</RecordLink></Fact>
+            <Fact label="Course"><RecordLink entity="Course" id={value.courseId}>{value.courseName}</RecordLink></Fact>
+          </dl>
+        </Section>
+        <EditFields title="The request" what="the waiting list details" role="changing waiting lists" record={value as unknown as Whole} fields={WAITING_LIST_FIELDS} may={may}
+          save={(shown, changes) => saveWhole(path, shown, changes)} onSaved={now => replace(now as unknown as WaitingListRecord)}>
+          <dl className="facts">
+            <Fact label="Places wanted">{value.studentCount}</Fact>
+            <Fact label="Asked"><When value={value.createdOn} /></Fact>
+          </dl>
+          {value.privateNotes && <><h3 className="edit-sub">Staff notes</h3><p className="note">{value.privateNotes}</p></>}
+        </EditFields>
+      </div>
+      {value.studentNotes && <Section title="From the student"><p className="note">{value.studentNotes}</p></Section>}
+    </>
+  );
+};
 
 export const WaitingListRecordPage = () => (
   <RecordFrame<WaitingListRecord> noun="waiting list entry" load={getWaitingList} title={record => record.studentName ?? 'Waiting list entry'}>
-    {value => <WaitingListBody value={value} />}
+    {(value, _id, replace) => <WaitingListBody value={value} replace={replace} />}
   </RecordFrame>
 );
 
