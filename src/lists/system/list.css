@@ -22,3 +22,13 @@
 .slist-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .slist-actions a { text-decoration: none; }
 .slist-note { margin: 0; padding: var(--space-3) var(--space-5) var(--space-5); color: var(--muted); font-size: 13px; max-width: 80ch; }
+
+/* With room on screen, a list keeps its title, search, quick filters and column headings in view and only the rows move (decision 0082).
+   A small or short window scrolls as one page, as before. Cards without a table (the timetable) are left alone. */
+@media (min-width: 900px) and (min-height: 640px) {
+  .slist-card:has(> .slist-table) { display: flex; flex-direction: column; max-height: calc(100dvh - var(--size-topbar) - 2 * var(--space-6)); }
+  .slist-card:has(> .slist-table) > * { flex: none; }
+  .slist-card:has(> .slist-table) > .slist-table { flex: 1 1 auto; min-height: 0; overflow: auto; }
+  .slist-card:has(> .slist-table) .oc-table th { position: sticky; top: 0; z-index: 1; background: var(--surface); border-bottom-color: transparent; box-shadow: inset 0 -1px 0 var(--line); }
+  .slist-card:has(> .slist-table) > .slist-pager { border-top: 1px solid var(--line); }
+}
