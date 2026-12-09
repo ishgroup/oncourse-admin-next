@@ -84,7 +84,7 @@ describe('delivery records', () => {
     open('/list/assessmentTasks/3');
     expect(await heading('Practical demonstration')).toBeTruthy();
     expect(status()).toBe('In use');
-    expect(within(await screen.findByRole('region', { name: 'Submissions' })).getByRole('link', { name: 'Sam Lee' }).getAttribute('href')).toBe('/list/assessmentSubmissions/4');
+    expect((await within(await screen.findByRole('region', { name: 'Submissions' })).findByRole('link', { name: 'Sam Lee' })).getAttribute('href')).toBe('/list/assessmentSubmissions/4');
     expect(searches(calls)).toContain('assessmentClass.assessment.id == 3');
   });
 
