@@ -5,41 +5,69 @@ import { ClassPeek } from './ClassPeek';
 import { Day, Fact, RecordFrame, RecordLink, RelatedList, Section, Standing, When } from './kit';
 import { addressLine, applicationStanding, paymentSplit, paymentStanding, siteKinds, siteSeats } from './recordRules';
 
-const ApplicationBody = ({ value }: { value: ApplicationRecord }) => (
-  <>
-    <div className="record-head">
-      <Standing items={[applicationStanding(value)]} />
-    </div>
-    <div className="record-grid">
-      <Section title="Who and what">
-        <dl className="facts facts-one">
-          <Fact label="Student"><RecordLink entity="Contact" id={value.contactId}>{value.studentName}</RecordLink></Fact>
-          <Fact label="Course"><RecordLink entity="Course" id={value.courseId}>{value.courseName}</RecordLink></Fact>
-        </dl>
-      </Section>
-      <Section title="The offer">
-        <dl className="facts">
-          <Fact label="Fee offered">{value.feeOverride === null ? null : formatMoney(value.feeOverride)}</Fact>
-          <Fact label="Enrol by"><Day value={value.enrolBy} /></Fact>
-        </dl>
-        {value.feeOverride === null && <p className="muted">No special fee. The student pays the class fee.</p>}
-      </Section>
-      <Section title="How it was made">
-        <dl className="facts">
-          <Fact label="Applied"><Day value={value.applicationDate} /></Fact>
-          <Fact label="Source">{value.source}</Fact>
-          <Fact label="Created by">{value.createdBy}</Fact>
-        </dl>
-      </Section>
-    </div>
-    {value.reason && <Section title="Reason"><p className="note">{value.reason}</p></Section>}
-    <Notes entity="Application" id={value.id} />
-  </>
-);
+const APPLICATION_STATUSES = ['New', 'In progress', 'Offered', 'Rejected', 'Withdrawn'] as const;
+
+/**
+ * What may be changed about an application: its status, the date to enrol by, and the reason. An accepted
+ * application keeps its status (the server refuses a change), and "Accepted" is never chosen here: an application
+ * is accepted by enrolling the student. The fee offered is money and is not changed here.
+ */
+export const applicationFields = (status: string): EditField[] => [
+  ...(status === 'Accepted' ? [] : [{ key: 'status', label: 'Status', kind: 'select', options: APPLICATION_STATUSES.map(value => ({ value, label: value })) }] satisfies EditField[]),
+  { key: 'enrolBy', label: 'Enrol by', kind: 'date', optional: true },
+  { key: 'reason', label: 'Reason', kind: 'textarea', optional: true, hint: 'Why it was offered, rejected or withdrawn.' }
+];
+
+/** onCourse emails the student a decision when an application becomes Offered or Rejected, where the college has that automation on. */
+export const applicationWarning = (changes: Whole, studentName: string | null): string | undefined => {
+  const who = studentName?.trim() || 'the student';
+  if (changes.status === 'Offered') return `Saving this emails ${who} an offer of a place, if the college's "Send application decision" automation is switched on. An email cannot be unsent.`;
+  if (changes.status === 'Rejected') return `Saving this emails ${who} that the application was not successful, if the college's "Send application decision" automation is switched on. An email cannot be unsent.`;
+  return undefined;
+};
+
+const ApplicationBody = ({ value, replace }: { value: ApplicationRecord; replace: (next: ApplicationRecord) => void }) => {
+  const path = wholePath('application', value.id);
+  const may = useMayChange(path);
+  return (
+    <>
+      <div className="record-head">
+        <Standing items={[applicationStanding(value)]} />
+      </div>
+      <div className="record-grid">
+        <Section title="Who and what">
+          <dl className="facts facts-one">
+            <Fact label="Student"><RecordLink entity="Contact" id={value.contactId}>{value.studentName}</RecordLink></Fact>
+            <Fact label="Course"><RecordLink entity="Course" id={value.courseId}>{value.courseName}</RecordLink></Fact>
+          </dl>
+        </Section>
+        <EditFields title="The offer" what="the application details" role="changing applications" record={value as unknown as Whole} fields={applicationFields(value.status)} may={may}
+          save={(shown, changes) => saveWhole(path, shown, changes)} onSaved={now => replace(now as unknown as ApplicationRecord)}
+          confirm={changes => applicationWarning(changes, value.studentName)} confirmLabel="Save and send"
+          note={value.status === 'Accepted' ? <p className="edit-hint">This application has been accepted, so its status can no longer change.</p> : undefined}>
+          <dl className="facts">
+            <Fact label="Fee offered">{value.feeOverride === null ? null : formatMoney(value.feeOverride)}</Fact>
+            <Fact label="Enrol by"><Day value={value.enrolBy} /></Fact>
+          </dl>
+          {value.feeOverride === null && <p className="muted">No special fee. The student pays the class fee.</p>}
+        </EditFields>
+        <Section title="How it was made">
+          <dl className="facts">
+            <Fact label="Applied"><Day value={value.applicationDate} /></Fact>
+            <Fact label="Source">{value.source}</Fact>
+            <Fact label="Created by">{value.createdBy}</Fact>
+          </dl>
+        </Section>
+      </div>
+      {value.reason && <Section title="Reason"><p className="note">{value.reason}</p></Section>}
+      <Notes entity="Application" id={value.id} />
+    </>
+  );
+};
 
 export const ApplicationRecordPage = () => (
   <RecordFrame<ApplicationRecord> noun="application" load={getApplication} title={record => record.studentName ?? 'Application'}>
-    {value => <ApplicationBody value={value} />}
+    {(value, _id, replace) => <ApplicationBody value={value} replace={replace} />}
   </RecordFrame>
 );
 

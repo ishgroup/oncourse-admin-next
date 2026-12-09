@@ -46,7 +46,7 @@ export const formProblems = (fields: readonly EditField[], values: Readonly<Reco
  * `fields`. Nothing is sent until "Save" is pressed, and only fields whose value changed are sent. `save` is
  * given the record as shown and the changes, and answers with the record as it now stands.
  */
-export const EditFields = ({ title, what, role, record, fields, save, onSaved, children, note, may = true }: {
+export const EditFields = ({ title, what, role, record, fields, save, onSaved, children, note, may = true, confirm, confirmLabel = 'Save anyway' }: {
   title: string;
   /** What is saved, for the messages: 'the contact details'. */
   what: string;
@@ -60,6 +60,12 @@ export const EditFields = ({ title, what, role, record, fields, save, onSaved, c
   note?: ReactNode;
   /** False when the role may not save this: the section then only shows. */
   may?: boolean;
+  /**
+   * For a save that sets off something that cannot be undone, such as a message to a student: given the changes,
+   * the sentence to show before sending. The person must then press the button a second time, worded by `confirmLabel`.
+   */
+  confirm?: (changes: Whole) => string | undefined;
+  confirmLabel?: string;
 }) => {
   const own = useId();
   const start = () => Object.fromEntries(fields.map(field => [field.key, asText(record[field.key])]));
@@ -67,6 +73,7 @@ export const EditFields = ({ title, what, role, record, fields, save, onSaved, c
   const [values, setValues] = useState<Record<string, string>>(start);
   const [checked, setChecked] = useState(false);
   const [step, setStep] = useState<SaveStep>({ at: 'idle' });
+  const [asking, setAsking] = useState<string>();
   const problems = formProblems(fields, values);
   const edited = Object.fromEntries(fields.map(field => [field.key, fromText(field, values[field.key] ?? '')]));
   const shown = Object.fromEntries(fields.map(field => [field.key, record[field.key] ?? null]));
@@ -74,11 +81,15 @@ export const EditFields = ({ title, what, role, record, fields, save, onSaved, c
   const nothing = Object.keys(changes).length === 0;
   const busy = step.at === 'saving';
 
-  const begin = () => { setValues(start()); setChecked(false); setStep({ at: 'idle' }); setOpen(true); };
+  const begin = () => { setValues(start()); setChecked(false); setStep({ at: 'idle' }); setAsking(undefined); setOpen(true); };
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setChecked(true);
     if (busy || nothing || Object.keys(problems).length > 0) return;
+    const warning = confirm?.(changes);
+    // The first press shows what the save will set off; only the second press sends.
+    if (warning && asking !== warning) { setAsking(warning); return; }
+    setAsking(undefined);
     setStep({ at: 'saving' });
     save(record, changes).then(
       now => { onSaved(now); setStep({ at: 'saved' }); setOpen(false); },
@@ -111,7 +122,7 @@ export const EditFields = ({ title, what, role, record, fields, save, onSaved, c
               const problem = checked ? problems[field.key] : undefined;
               const common = { id, disabled: busy, 'aria-invalid': problem ? true : undefined, 'aria-describedby': [problem && `${id}-problem`, field.hint && `${id}-hint`].filter(Boolean).join(' ') || undefined };
               const value = values[field.key] ?? '';
-              const set = (next: string) => setValues(current => ({ ...current, [field.key]: next }));
+              const set = (next: string) => { setAsking(undefined); setValues(current => ({ ...current, [field.key]: next })); };
               return (
                 <div className={field.kind === 'textarea' ? 'oc-field edit-wide' : 'oc-field'} key={field.key}>
                   <label htmlFor={id}>{field.label}{field.optional && <span className="edit-optional"> (optional)</span>}</label>
@@ -132,8 +143,9 @@ export const EditFields = ({ title, what, role, record, fields, save, onSaved, c
               <p className="banner edit-wide" role="alert">Nothing was saved. Someone else changed {step.fields.map(label).join(', ')} since you opened this. Cancel, reload the page and make your change again.</p>
             )}
             {note && <div className="edit-wide">{note}</div>}
+            {asking && <p className="banner edit-wide" role="alert">{asking}</p>}
             <div className="edit-actions edit-wide">
-              <Button primary type="submit" disabled={busy || (checked && nothing)}>{busy ? 'Saving…' : 'Save'}</Button>
+              <Button primary type="submit" disabled={busy || (checked && nothing)}>{busy ? 'Saving…' : asking ? confirmLabel : 'Save'}</Button>
               <Button type="button" disabled={busy} onClick={() => setOpen(false)}>Cancel</Button>
               <span className="edit-hint">{nothing ? 'Nothing has changed yet.' : `Saves ${Object.keys(changes).map(label).join(', ')}. Nothing else changes.`}</span>
             </div>
