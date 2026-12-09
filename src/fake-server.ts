@@ -64,7 +64,7 @@ export interface FakeServer {
 export interface FakeList {
   columns: { title: string; attribute: string; type?: string | null; visible?: boolean; system?: boolean | null; sortable?: boolean; sortFields?: string[]; width?: number }[];
   /** `refs` says what a row belongs to, by search field: { 'courseClass.id': '200' }. A search on one of them narrows to it. */
-  rows: { id: string; values: (string | null)[]; refs?: Record<string, string> }[];
+  rows: { id: string; values: (string | null)[]; refs?: Record<string, string>; more?: Record<string, string | null> }[];
   /** Stands in for the server's filtering: a piece of a filter expression, and the ids of the rows it selects. */
   selects?: Record<string, readonly string[]>;
   /** Stands in for the server's tag filtering: a tag id, and the ids of the rows that carry it. */
@@ -251,6 +251,29 @@ export const fakeAnswers = ({ session: startsAs = 'in', signIn, user, denied = [
       const asked = new URL(url, 'http://localhost').searchParams;
       const rows = plainSearch(asked.get('entity') ?? '', asked.get('search') ?? '');
       if (rows) return json({ rows });
+    }
+    // Any list asked for by its columns, from the same invented records: each column by its attribute, from the
+    // row's values or its `more`, narrowed by the filter pieces and by "~" text the way the list service is.
+    if (method === 'GET' && url.startsWith('/a/v1/list/plain?') && !(url.slice(5) in gets) && !Object.keys(getsStartingWith).some(start => url.startsWith(`/a/v1${start}`))) {
+      const asked = new URL(url, 'http://localhost').searchParams;
+      const entity = asked.get('entity') ?? '';
+      const list = records[entity];
+      if (denied.includes(entity)) return json({ message: 'Forbidden' }, 403);
+      if (list) {
+        const search = asked.get('search') ?? '';
+        const pieces = Object.entries(list.selects ?? {}).filter(([piece]) => search.includes(piece));
+        const picked = new Set(pieces.flatMap(([, ids]) => ids));
+        const narrowed = pieces.length > 0 ? list.rows.filter(row => picked.has(row.id)) : list.rows;
+        const wanted = (/ ~ "((?:[^"\\]|\\.)*)"/.exec(search)?.[1] ?? '').toLowerCase();
+        const matching = wanted ? narrowed.filter(row => row.values.some(value => value?.toLowerCase().includes(wanted))) : narrowed;
+        const columns = (asked.get('columns') ?? '').split(',').filter(Boolean);
+        const offset = Number(asked.get('offset') ?? 0), pageSize = Number(asked.get('pageSize') ?? 50);
+        const value = (row: FakeList['rows'][number], attribute: string) => {
+          const at = list.columns.findIndex(column => column.attribute === attribute);
+          return at >= 0 ? row.values[at] ?? null : row.more?.[attribute] ?? null;
+        };
+        return json({ rows: matching.slice(offset, offset + pageSize).map(row => ({ id: row.id, values: columns.map(column => column === 'id' ? row.id : value(row, column)) })) });
+      }
     }
     if (method === 'GET' && url.startsWith('/a/v1') && url.slice(5) in gets) return json(gets[url.slice(5)]);
     if (method === 'GET') { const key = Object.keys(getsStartingWith).find(start => url.startsWith(`/a/v1${start}`)); if (key && !(url.slice(5) in gets)) return json(getsStartingWith[key]); }

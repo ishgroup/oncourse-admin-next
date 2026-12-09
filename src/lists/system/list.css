@@ -1,0 +1,23 @@
+/* A list in the design system's shape: layout only; the parts are drawn by its components (src/ui). */
+.slist { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); padding: var(--space-6); align-items: start; }
+.slist--open { grid-template-columns: minmax(0, 1fr) var(--size-record-panel); }
+.slist-card { overflow: hidden; }
+.slist-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-5) var(--space-5) var(--space-3); }
+.slist-title { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 24px; line-height: 28px; font-weight: 700; letter-spacing: -0.48px; }
+.slist-count { padding: 1px 8px; border-radius: var(--radius-pill); background: var(--surface-2); color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: 0; }
+.slist-head .oc-btn { text-decoration: none; }
+.slist-head-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.slist-search { display: flex; gap: var(--space-2); padding: 0 var(--space-5); }
+.slist-search .oc-search { flex: 1; }
+.slist-chips { padding: var(--space-3) var(--space-5) var(--space-4); }
+.slist-table { overflow-x: auto; border-top: 1px solid var(--line); }
+.slist-badges { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.slist-empty { margin: 0; padding: var(--space-5); color: var(--muted); border-top: 1px solid var(--line); }
+.slist-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-3) var(--space-5); }
+.slist-pager-buttons { display: flex; gap: var(--space-2); }
+.slist-panel { position: sticky; top: calc(var(--size-topbar) + var(--space-4)); }
+.slist-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; margin: 0; }
+.slist-facts dt { font-size: 12px; color: var(--muted); }
+.slist-facts dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+.slist-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.slist-actions a { text-decoration: none; }

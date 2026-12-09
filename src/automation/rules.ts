@@ -1,3 +1,4 @@
+import type { StatusKind } from '../status/status';
 export interface Run { date: string; failed: boolean }
 export interface ScriptRuns {
   id: number;
@@ -66,3 +67,30 @@ export const standing = (script: ScriptRuns, now: Date): Standing => {
 };
 
 export const needsLook = (script: ScriptRuns, now: Date) => ['bad', 'warn'].includes(standing(script, now).tone);
+
+/** The badge a script carries in the Automation list, from how it stands. */
+export const scriptBadge = (script: ScriptRuns, now: Date): { kind: StatusKind; text: string } => {
+  const state = standing(script, now);
+  if (state.tone === 'bad') return { kind: 'bad', text: 'Failing' };
+  if (state.tone === 'warn') return { kind: 'warn', text: script.runs.length > 0 ? 'Late' : 'Not run' };
+  if (state.tone === 'ok') return { kind: 'ok', text: 'Passing' };
+  return { kind: 'off', text: 'No runs yet' };
+};
+
+/** One line in the Automation list: a script that is switched on and was read, or one that is switched off. */
+export type Entry = { id: number; name: string; on: true; script: ScriptRuns } | { id: number; name: string; on: false };
+
+export type ScriptChip = 'attention' | 'disabled';
+export const SCRIPT_CHIPS: readonly { key: ScriptChip; title: string }[] = [{ key: 'attention', title: 'Needs attention' }, { key: 'disabled', title: 'Disabled' }];
+
+/**
+ * What a chip shows, in order: what needs a look first, then the rest by name, then the switched-off scripts.
+ * All shows every script the college has installed.
+ */
+export const chosen = (entries: readonly Entry[], chip: ScriptChip | undefined, now: Date): Entry[] => {
+  const look = (entry: Entry) => entry.on && needsLook(entry.script, now);
+  const ordered = [...entries].sort((a, b) => Number(b.on) - Number(a.on) || Number(look(b)) - Number(look(a)) || a.name.localeCompare(b.name));
+  if (chip === 'attention') return ordered.filter(look);
+  if (chip === 'disabled') return ordered.filter(entry => !entry.on);
+  return ordered;
+};

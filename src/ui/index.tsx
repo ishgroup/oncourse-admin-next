@@ -79,6 +79,13 @@ export const Progress = ({ value, max }: { value: number; max: number }) => (
     <span className="oc-progress__label" aria-hidden="true">{value}/{max}</span>
   </span>
 );
+/* Recent runs as small bars, oldest to newest, a failed run in the alert colour. From the Automation page of the
+   clickthrough; not yet in design-system/components (decision 67). */
+export const Runs = ({ runs }: { runs: readonly { failed: boolean; when: string }[] }) => runs.length === 0 ? null : (
+  <span className="oc-runs" role="img" aria-label={`Last ${runs.length} ${runs.length === 1 ? 'run' : 'runs'}, oldest first: ${runs.map(run => run.failed ? 'failed' : 'ran').join(', ')}`}>
+    {runs.map((run, index) => <i key={index} className={run.failed ? 'oc-runs__bar oc-runs__bar--failed' : 'oc-runs__bar'} title={run.when} />)}
+  </span>
+);
 export const Bulk = ({ children }: { children: ReactNode }) => <div className="oc-bulk" role="toolbar">{children}</div>;
 
 /* Stat tiles: exactly three numbers that answer "is this record OK?". */

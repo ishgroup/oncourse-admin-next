@@ -1,9 +1,9 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { fakeServer } from '../test-server';
-import { standing, toScriptRuns } from './rules';
+import { chosen, scriptBadge, standing, toScriptRuns } from './rules';
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -19,44 +19,53 @@ const gets = {
   '/list/entity/script/4': script(4, 'Welcome email', { type: 'Enrolment successful' }, []),
   '/list/entity/script/6': script(6, 'Month end', { type: 'Schedule', cron: { scheduleType: 'Custom', custom: '0 0 6 1 * ?' } }, [])
 };
-const open = () => { const calls = fakeServer({ gets }); render(<MemoryRouter initialEntries={['/scheduled']}><App /></MemoryRouter>); return calls; };
-const rowOf = (region: HTMLElement, name: string) => within(within(region).getByRole('link', { name }).closest('tr') as HTMLElement);
+const open = (at = '/scheduled') => { const calls = fakeServer({ gets }); render(<MemoryRouter initialEntries={[at]}><App /></MemoryRouter>); return calls; };
+const table = async () => screen.findByRole('table', { name: 'Scripts' });
+const names = (region: HTMLElement) => within(region).getAllByRole('row').slice(1).map(row => row.querySelector('td div')?.textContent);
+const rowOf = (region: HTMLElement, name: string) => within(within(region).getByText(name).closest('tr') as HTMLElement);
 
-describe('scheduled activity', () => {
-  it('sums up what is switched on and names what needs a look', async () => {
+describe('automation', () => {
+  it('lists what needs a look first, then the rest, then what is switched off', async () => {
     open();
-    const lede = await screen.findByText(/on a schedule and/);
-    expect(lede.textContent).toBe('4 scripts run on a schedule and 1 when something happens. 2 need a look: Overdue invoices, Nightly export.');
+    const region = await table();
+    expect(names(region)).toEqual(['Nightly export', 'Overdue invoices', 'Class reminder', 'Month end', 'Welcome email', 'Old thing']);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Automation5 on');
   });
 
-  it('puts a failed run and a missed run first, and says which is which', async () => {
+  it('gives each script a badge that tells failing, late and passing apart', async () => {
     open();
-    const region = await screen.findByRole('region', { name: 'Runs on a schedule' });
-    expect(within(region).getAllByRole('link').map(link => link.textContent)).toEqual(['Nightly export', 'Overdue invoices', 'Class reminder', 'Month end']);
-    expect(rowOf(region, 'Overdue invoices').getByText('Failed on its last run').className).toContain('mark-bad');
-    expect(rowOf(region, 'Nightly export').getByText('Has not run when expected')).toBeTruthy();
-    expect(rowOf(region, 'Class reminder').getByText('Ran').className).toContain('mark-ok');
-    expect(rowOf(region, 'Class reminder').getByRole('img').getAttribute('aria-label')).toBe('Last 2 runs, newest first: ran, ran');
+    const region = await table();
+    expect(rowOf(region, 'Overdue invoices').getByText('Failing').className).toContain('oc-badge--bad');
+    expect(rowOf(region, 'Nightly export').getByText('Late').className).toContain('oc-badge--warn');
+    expect(rowOf(region, 'Class reminder').getByText('Passing').className).toContain('oc-badge--ok');
+    expect(rowOf(region, 'Month end').getByText('No runs yet').className).toContain('oc-badge--off');
+    expect(rowOf(region, 'Welcome email').getByText('When an enrolment succeeds')).toBeTruthy();
+    expect(rowOf(region, 'Old thing').getByText('Disabled')).toBeTruthy();
+    expect(rowOf(region, 'Overdue invoices').getByRole('img').getAttribute('aria-label')).toBe('Last 2 runs, oldest first: ran, failed');
   });
 
-  it('does not call a custom schedule or a quiet event late', async () => {
-    open();
-    const scheduled = await screen.findByRole('region', { name: 'Runs on a schedule' });
-    expect(rowOf(scheduled, 'Month end').getByText('No run recorded').className).toBe('mark');
-    expect(rowOf(scheduled, 'Month end').getByText('0 0 6 1 * ?')).toBeTruthy();
-    const events = screen.getByRole('region', { name: 'Runs when something happens' });
-    expect(rowOf(events, 'Welcome email').getByText('When an enrolment succeeds')).toBeTruthy();
-    expect(rowOf(events, 'Welcome email').getByText('No run recorded').className).toBe('mark');
+  it('filters to what needs attention and to what is switched off', async () => {
+    open('/scheduled?c=attention');
+    expect(names(await table())).toEqual(['Nightly export', 'Overdue invoices']);
+    expect(screen.getByRole('button', { name: 'Needs attention (2)' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Disabled (1)' }));
+    expect(names(await table())).toEqual(['Old thing']);
   });
 
-  it('reads only, leaves switched-off scripts out, and links each script to where it is changed', async () => {
+  it('opens a script beside the list with its runs, and sends changes to existing onCourse', async () => {
+    open('/scheduled?open=2');
+    const panel = await screen.findByRole('region', { name: 'Overdue invoices' });
+    expect(within(panel).getByText('Recent runs', { selector: 'h3' })).toBeTruthy();
+    expect(within(panel).getAllByText('Failed').length).toBe(1);
+    expect(within(panel).getByRole('link', { name: 'Change in existing onCourse' }).getAttribute('href')).toBe('/automation/script/2');
+  });
+
+  it('reads only', async () => {
     const calls = open();
-    const region = await screen.findByRole('region', { name: 'Runs on a schedule' });
-    expect(within(region).getByRole('link', { name: 'Class reminder' }).getAttribute('href')).toBe('/automation/script/1');
-    expect(screen.queryByText('Old thing')).toBeNull();
-    expect(screen.getByText(/1 more script is installed and switched off\./)).toBeTruthy();
+    await table();
     // The menu counts overdue invoices with the list service's read-only POST; nothing else may be sent.
     expect(calls.filter(call => call.method !== 'GET' && call.url !== '/a/v1/access' && !call.url.includes('/list?entity=AbstractInvoice'))).toEqual([]);
+    expect(screen.queryByRole('switch')).toBeNull();
   });
 
   it('says so when the role may not read automation', async () => {
@@ -80,5 +89,19 @@ describe('scheduled rules', () => {
     expect(standing(made('Hourly', 4)!, now).text).toBe('Has not run when expected');
     expect(standing(made('Weekly (Monday about 7am)', 7 * 24)!, now).text).toBe('Ran');
     expect(standing(made('Weekly (Monday about 7am)', 9 * 24)!, now).text).toBe('Has not run when expected');
+  });
+  it('calls a scheduled script with no run "Not run", and one with an old run "Late"', () => {
+    const made = (lastRun: object[]) => toScriptRuns({ id: 1, trigger: { type: 'Schedule', cron: { scheduleType: 'Hourly' } }, lastRun })!;
+    expect(scriptBadge(made([]), now)).toEqual({ kind: 'warn', text: 'Not run' });
+    expect(scriptBadge(made([{ date: '2026-12-06T04:00:00.000Z', status: 'Script executed' }]), now)).toEqual({ kind: 'warn', text: 'Late' });
+    expect(scriptBadge(made([{ date: '2026-12-07T03:00:00.000Z', status: 'Script failed' }]), now)).toEqual({ kind: 'bad', text: 'Failing' });
+  });
+  it('keeps switched-off scripts last and out of Needs attention', () => {
+    const failed = toScriptRuns({ id: 2, name: 'B', lastRun: [{ date: '2026-12-07T03:00:00.000Z', status: 'Script failed' }] })!;
+    const fine = toScriptRuns({ id: 3, name: 'A' })!;
+    const entries = [{ id: 1, name: 'Aardvark', on: false as const }, { id: 2, name: 'B', on: true as const, script: failed }, { id: 3, name: 'A', on: true as const, script: fine }];
+    expect(chosen(entries, undefined, now).map(entry => entry.id)).toEqual([2, 3, 1]);
+    expect(chosen(entries, 'attention', now).map(entry => entry.id)).toEqual([2]);
+    expect(chosen(entries, 'disabled', now).map(entry => entry.id)).toEqual([1]);
   });
 });

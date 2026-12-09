@@ -1,3 +1,6 @@
+import { CLASSES } from './lists/system/classes';
+import { CONTACTS, COURSES, ENROLMENTS, INVOICES } from './lists/system/others';
+import { SystemListPage } from './lists/system/SystemListPage';
 import { GalleryPage } from './ui/GalleryPage';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AllAreasPage } from './pages/AllAreasPage';
@@ -38,7 +41,14 @@ export const App = () => (
           <Route path="/areas" element={<AllAreasPage />} />
           <Route path="/design" element={<GalleryPage />} />
           <Route path="/area/:areaKey" element={<AreaPage />} />
+          <Route path="/list/classes" element={<SystemListPage spec={CLASSES} />} />
+          <Route path="/list/courses" element={<SystemListPage spec={COURSES} />} />
+          <Route path="/list/contacts" element={<SystemListPage spec={CONTACTS} />} />
+          <Route path="/list/enrolments" element={<SystemListPage spec={ENROLMENTS} />} />
+          <Route path="/list/invoices" element={<SystemListPage spec={INVOICES} />} />
           <Route path="/list/:listKey" element={<ListPage />} />
+          {/* Every list in the full form, with all its filters, tags, columns and sorting: reached from a rebuilt list. */}
+          <Route path="/lists/:listKey" element={<ListPage />} />
           <Route path="/list/:listKey/:id" element={<RecordRoute />} />
           <Route path="/reference/:key" element={<ReferencePage />} />
           <Route path="/timetable" element={<TimetablePage />} />
