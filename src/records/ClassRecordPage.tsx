@@ -1,3 +1,4 @@
+import { Notes } from './Notes';
 import { Link } from 'react-router-dom';
 import { getClass, getClassAssessments, getClassAttendance, getClassCosts, getClassSessions, getClassTrainingPlan, getClassTutors, type ClassAssessment, type ClassCost, type ClassRecord, type ClassSession, type ClassTutor, type StudentAttendance, type TrainingPlanLine } from '../api/classes';
 import { formatMoney, whenParts } from '../lists/rules';
@@ -214,6 +215,7 @@ const ClassBody = ({ value, id, replace }: { value: ClassRecord; id: string; rep
           </Section>
         )}
       </div>
+      <Notes entity="CourseClass" id={value.id} />
     </>
   );
 };
