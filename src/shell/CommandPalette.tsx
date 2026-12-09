@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { addressHere } from './here';
 import { areaByKey, isExternal, searchFunctions } from '../registry';
 import { FUNCTIONS } from '../registry';
 import { useLater, worthSearching } from '../lists/useLater';
 import { useSession } from '../session/SessionContext';
-import { findRecords, type FoundRecord } from './findRecords';
+import { findRecords, homeFor, searchScope, type FoundRecord } from './findRecords';
 
 interface Props {
   open: boolean;
@@ -24,6 +24,8 @@ export const CommandPalette = ({ open, onClose }: Props) => {
   const listId = useId();
   const { canOpen } = useSession();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const home = homeFor(pathname);
   const screens = searchFunctions(query).filter(canOpen).slice(0, 8);
   const settled = useLater(query);
   const [records, setRecords] = useState<{ for: string; items: FoundRecord[] }>({ for: '', items: [] });
@@ -33,9 +35,9 @@ export const CommandPalette = ({ open, onClose }: Props) => {
     const controller = new AbortController();
     setLooking(true);
     const may = (functionKey: string) => { const entry = FUNCTIONS.find(item => item.key === functionKey); return entry !== undefined && canOpen(entry); };
-    findRecords(settled, may, controller.signal).then(items => { if (!controller.signal.aborted) { setRecords({ for: settled, items }); setLooking(false); } }, () => { if (!controller.signal.aborted) setLooking(false); });
+    findRecords(settled, may, controller.signal, home).then(items => { if (!controller.signal.aborted) { setRecords({ for: settled, items }); setLooking(false); } }, () => { if (!controller.signal.aborted) setLooking(false); });
     return () => controller.abort();
-  }, [open, settled, canOpen]);
+  }, [open, settled, canOpen, home]);
   // Records found for an earlier wording are not shown against a newer one.
   const found = worthSearching(query) && records.for.trim() === query.trim() ? records.items : [];
   const total = found.length + screens.length;
@@ -84,6 +86,7 @@ export const CommandPalette = ({ open, onClose }: Props) => {
             else if (event.key === 'Enter') { event.preventDefault(); go(active); }
           }}
         />
+        {!query.trim() && <p className="palette-empty">{searchScope(pathname)}</p>}
         {looking && found.length === 0 && <p className="palette-empty" role="status">Searching records…</p>}
         {query.trim() && total === 0 && !looking && settled.trim() === query.trim() && <p className="palette-empty">Nothing matches “{query.trim()}”.{!worthSearching(query) && ' Type at least two letters to search records.'}</p>}
         <ul id={listId} role="listbox">

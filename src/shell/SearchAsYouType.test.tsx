@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { worthSearching } from '../lists/useLater';
 import { fakeServer } from '../test-server';
-import { questionFor, SOURCES } from './findRecords';
+import { homeFor, questionFor, searchScope, SOURCES } from './findRecords';
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -58,6 +58,29 @@ describe('the search in the top bar', () => {
     fireEvent.change(box.getByRole('combobox'), { target: { value: 'sam' } });
     await box.findByRole('option', { name: /Samba for Beginners/ });
     expect(asked(calls, 'Contact')).toEqual([]);
+  });
+});
+
+describe('the top search follows where you are', () => {
+  it('puts the kind of record the screen is about first, and says so', async () => {
+    open('/list/courses');
+    const box = await palette();
+    expect(box.getByText('Courses first, because that is where you are. Everything else is underneath.')).toBeTruthy();
+    fireEvent.change(box.getByRole('combobox'), { target: { value: 'sam' } });
+    await box.findByRole('option', { name: /Sam Lee/ });
+    expect(box.getAllByRole('option').map(option => option.textContent).slice(0, 2)).toEqual(['Samba for Beginners · SAMCourse', 'Sam Lee · sam@example.testPerson']);
+  });
+  it('asks for more of that kind than of the others', async () => {
+    const calls = open('/list/courses');
+    const box = await palette();
+    fireEvent.change(box.getByRole('combobox'), { target: { value: 'sam' } });
+    await box.findByRole('option', { name: /Sam Lee/ });
+    expect(asked(calls, 'Course').at(-1)?.url).toContain('pageSize=8');
+    expect(asked(calls, 'Contact').at(-1)?.url).toContain('pageSize=4');
+  });
+  it('knows which screens belong to which kind', () => {
+    expect([homeFor('/list/contacts/7'), homeFor('/timetable'), homeFor('/desk'), homeFor('/'), homeFor('/list/rooms')]).toEqual(['contacts', 'classes', 'contacts', undefined, undefined]);
+    expect(searchScope('/')).toBe('Searches people, courses, classes and invoice numbers.');
   });
 });
 
