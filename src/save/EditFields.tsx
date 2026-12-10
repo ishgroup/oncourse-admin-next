@@ -7,7 +7,7 @@ import './save.css';
 export interface EditField {
   key: string;
   label: string;
-  kind?: 'text' | 'email' | 'tel' | 'date' | 'number' | 'textarea' | 'select' | 'yesno';
+  kind?: 'text' | 'email' | 'tel' | 'date' | 'datetime' | 'number' | 'textarea' | 'select' | 'yesno';
   options?: readonly { value: string; label: string }[];
   optional?: boolean;
   hint?: string;
@@ -17,12 +17,25 @@ export interface EditField {
 /** A field's value as the form holds it: always text, so an empty box is ''. */
 export const asText = (value: unknown): string => value === null || value === undefined ? '' : typeof value === 'boolean' ? (value ? 'yes' : 'no') : String(value);
 
+const two = (part: number): string => String(part).padStart(2, '0');
+
+/** A moment from the server as the browser's date-and-time box wants it: local time, to the minute. '' when there is none or it cannot be read. */
+export const localStamp = (value: unknown): string => {
+  if (typeof value !== 'string' || value === '') return '';
+  const at = new Date(value);
+  return Number.isNaN(at.getTime()) ? '' : `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}T${two(at.getHours())}:${two(at.getMinutes())}`;
+};
+
+/** What the form shows for a field. A date and time is shown in local time; everything else as its own text. */
+export const textFor = (field: EditField, value: unknown): string => field.kind === 'datetime' ? localStamp(value) : asText(value);
+
 /** The form's text back into the record's own types: '' is null, a yes/no is true or false, a number is a number. */
 export const fromText = (field: EditField, text: string): unknown => {
   if (field.kind === 'yesno') return text === 'yes';
   const trimmed = text.trim();
   if (trimmed === '') return null;
   if (field.kind === 'number') return Number(trimmed);
+  if (field.kind === 'datetime') { const at = new Date(trimmed); return Number.isNaN(at.getTime()) ? trimmed : at.toISOString(); }
   return trimmed;
 };
 
@@ -33,6 +46,7 @@ export const formProblems = (fields: readonly EditField[], values: Readonly<Reco
     const value = values[field.key] ?? '';
     if (!field.optional && field.kind !== 'yesno' && value.trim() === '') problems[field.key] = `Enter ${field.label.toLowerCase()}.`;
     else if (field.kind === 'number' && value.trim() !== '' && !Number.isFinite(Number(value))) problems[field.key] = 'Enter a number.';
+    else if (field.kind === 'datetime' && value.trim() !== '' && Number.isNaN(new Date(value.trim()).getTime())) problems[field.key] = 'Enter a date and time.';
     else {
       const problem = field.problem?.(value, values);
       if (problem) problems[field.key] = problem;
@@ -68,14 +82,15 @@ export const EditFields = ({ title, what, role, record, fields, save, onSaved, c
   confirmLabel?: string;
 }) => {
   const own = useId();
-  const start = () => Object.fromEntries(fields.map(field => [field.key, asText(record[field.key])]));
+  const start = () => Object.fromEntries(fields.map(field => [field.key, textFor(field, record[field.key])]));
   const [open, setOpen] = useState(false);
   const [values, setValues] = useState<Record<string, string>>(start);
   const [checked, setChecked] = useState(false);
   const [step, setStep] = useState<SaveStep>({ at: 'idle' });
   const [asking, setAsking] = useState<string>();
   const problems = formProblems(fields, values);
-  const edited = Object.fromEntries(fields.map(field => [field.key, fromText(field, values[field.key] ?? '')]));
+  // A date and time left as shown goes back exactly as it came, seconds included, so it is never counted as a change.
+  const edited = Object.fromEntries(fields.map(field => [field.key, field.kind === 'datetime' && (values[field.key] ?? '') === textFor(field, record[field.key]) ? record[field.key] ?? null : fromText(field, values[field.key] ?? '')]));
   const shown = Object.fromEntries(fields.map(field => [field.key, record[field.key] ?? null]));
   const changes = changesFrom(shown, edited);
   const nothing = Object.keys(changes).length === 0;
@@ -132,7 +147,7 @@ export const EditFields = ({ title, what, role, record, fields, save, onSaved, c
                         {field.kind === 'yesno' ? <><option value="yes">Yes</option><option value="no">No</option></>
                           : <>{field.optional && <option value="">Not set</option>}{(field.options ?? []).map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</>}
                       </select>
-                    ) : <input className="oc-input" type={field.kind ?? 'text'} value={value} onChange={event => set(event.target.value)} {...common} />}
+                    ) : <input className="oc-input" type={field.kind === 'datetime' ? 'datetime-local' : field.kind ?? 'text'} value={value} onChange={event => set(event.target.value)} {...common} />}
                   {field.hint && <p className="edit-hint" id={`${id}-hint`}>{field.hint}</p>}
                   {problem && <p className="oc-error" id={`${id}-problem`}>{problem}</p>}
                 </div>

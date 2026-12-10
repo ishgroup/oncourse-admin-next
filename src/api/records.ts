@@ -411,6 +411,7 @@ export interface LeadRecord {
   estimatedValue: number | null;
   nextActionOn: string | null;
   status: string | null;
+  assignToId: number | null;
   assignTo: string | null;
   relatedSellables: { id: number; name: string | null; code: string | null; type: string | null }[];
 }
