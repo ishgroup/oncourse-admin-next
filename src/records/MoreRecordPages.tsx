@@ -181,20 +181,41 @@ const RoomFacts = ({ room }: { room: RoomRecord }) => (
   </dl>
 );
 
-const SiteBody = ({ value }: { value: SiteRecord }) => {
+/**
+ * What may be changed about a site: its name, its street address, whether the website shows it, and the three notes
+ * on getting there. The server trims the text and refuses a name another site already has. Whether the site is
+ * online, its time zone, country, map position, rooms, timetable rules and tags are not offered: saving a site also
+ * rewrites its room list, so the rooms go back exactly as they were read a moment before.
+ */
+export const SITE_FIELDS: EditField[] = [
+  { key: 'name', label: 'Name', problem: value => value.trim().length > 150 ? 'A site name cannot be longer than 150 characters.' : undefined },
+  { key: 'street', label: 'Street', optional: true },
+  { key: 'suburb', label: 'Suburb', optional: true },
+  { key: 'state', label: 'State', optional: true },
+  { key: 'postcode', label: 'Postcode', optional: true },
+  { key: 'isShownOnWeb', label: 'Shown on the website', kind: 'yesno' },
+  { key: 'drivingDirections', label: 'Driving', kind: 'textarea', optional: true, hint: 'Can be shown on the college website.' },
+  { key: 'publicTransportDirections', label: 'Public transport', kind: 'textarea', optional: true, hint: 'Can be shown on the college website.' },
+  { key: 'specialInstructions', label: 'Special instructions', kind: 'textarea', optional: true, hint: 'Can be shown on the college website.' }
+];
+
+const SiteBody = ({ value, replace }: { value: SiteRecord; replace: (next: SiteRecord) => void }) => {
   const address = [addressLine(value), value.country?.name].filter(Boolean).join(', ');
+  const path = wholePath('site', value.id);
+  const may = useMayChange(path);
   return (
     <>
       <div className="record-head">
         <Standing items={siteKinds(value)} />
       </div>
       <div className="record-grid">
-        <Section title="Where">
+        <EditFields title="The site" what="the site details" role="changing sites" record={value as unknown as Whole} fields={SITE_FIELDS} may={may}
+          save={(shown, changes) => saveWhole(path, shown, changes)} onSaved={now => replace(now as unknown as SiteRecord)}>
           {address ? <p>{address}</p> : <p className="muted">{value.isVirtual ? 'An online site has no address.' : 'No address is recorded.'}</p>}
           <dl className="facts">
             <Fact label="Time zone">{value.timezone}</Fact>
           </dl>
-        </Section>
+        </EditFields>
         <Section title="Size">
           <p className="places-figure"><strong>{siteSeats(value)}</strong> seats in {value.rooms.length} {value.rooms.length === 1 ? 'room' : 'rooms'}</p>
         </Section>
@@ -226,7 +247,7 @@ const SiteBody = ({ value }: { value: SiteRecord }) => {
 
 export const SiteRecordPage = () => (
   <RecordFrame<SiteRecord> noun="site" load={getSite} title={record => record.name}>
-    {value => <SiteBody value={value} />}
+    {(value, _id, replace) => <SiteBody value={value} replace={replace} />}
   </RecordFrame>
 );
 
