@@ -10,6 +10,7 @@ import { EditFields } from '../save/EditFields';
 import { saveWhole, wholePath, type Whole } from '../save/save';
 import { useMayChange } from '../save/useMayChange';
 import { CLASS_FIELDS } from './classEdit';
+import { TagsEdit } from './TagsEdit';
 
 const ClassBody = ({ value, id, replace }: { value: ClassRecord; id: string; replace: (next: ClassRecord) => void }) => {
   const path = wholePath('courseClass', value.id);
@@ -75,6 +76,7 @@ const ClassBody = ({ value, id, replace }: { value: ClassRecord; id: string; rep
           </dl>
         </Section>
       </div>
+      <TagsEdit entity="CourseClass" service="courseClass" record={value as unknown as Whole & { id: number }} role="changing classes" locked={value.isCancelled} onSaved={now => replace(now as unknown as ClassRecord)} />
 
       <RelatedList title="Enrolments" entity="Enrolment" search={`courseClass.id == ${value.id}`} empty="Nobody has enrolled in this class yet." linkAttribute="student.contact.fullName" recordKey={id} known={[classCode(value), value.courseName]} />
 

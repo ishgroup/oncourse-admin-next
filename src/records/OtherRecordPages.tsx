@@ -13,6 +13,7 @@ import { saveWhole, wholePath, type Whole } from '../save/save';
 import { useMayChange } from '../save/useMayChange';
 import { CONTACT_CHOICES, contactFields } from './contactEdit';
 import { COURSE_FIELDS } from './courseEdit';
+import { TagsEdit } from './TagsEdit';
 
 const CourseBody = ({ value, id, replace }: { value: CourseRecord; id: string; replace: (next: CourseRecord) => void }) => {
   const counts = courseClassCounts(value);
@@ -49,6 +50,7 @@ const CourseBody = ({ value, id, replace }: { value: CourseRecord; id: string; r
           </dl>
         </Section>
       </div>
+      <TagsEdit entity="Course" service="course" record={value as unknown as Whole & { id: number }} role="changing courses" onSaved={now => replace(now as unknown as CourseRecord)} />
       <RelatedList title="Classes of this course" entity="CourseClass" search={`course.id == ${value.id}`} empty="This course has no classes yet." recordKey={id} peek={id => <ClassPeek id={id} />} />
       {value.allowWaitingLists && <AddToWaitingList courseId={value.id} courseName={value.name} onAdded={() => setWaitingRound(round => round + 1)} />}
       <RelatedList title="On the waiting list" entity="WaitingList" search={`course.id == ${value.id}`} empty="Nobody is waiting for this course." recordKey={`${id}/waiting/${waitingRound}`} />
