@@ -104,6 +104,22 @@ export const deskPayments = async (signal?: AbortSignal): Promise<DeskPayment[]>
   return (Array.isArray(answer) ? answer : []).flatMap(type => typeof type.id === 'number' && type.active === true && type.systemType !== true && type.name && (type.type ?? '').toLowerCase() !== 'credit card' ? [{ id: type.id, name: type.name, kind: type.type ?? '' }] : []);
 };
 
+/**
+ * How often each way of paying was used in the college's most recent payments, by its id. Only for putting the
+ * most used first: if it cannot be read (a desk role may not list payments), the answer is empty and the
+ * college's own order stands.
+ */
+export const recentPaymentUse = async (signal?: AbortSignal): Promise<Record<number, number>> => {
+  try {
+    const answer = await apiRequest<PlainAnswer>('/list/plain?entity=PaymentIn&columns=paymentMethod.id&pageSize=200&sortings=createdOn&ascending=false', { signal });
+    const use: Record<number, number> = {};
+    for (const row of answer.rows) { const id = number(row.values[0]); if (id !== null) use[id] = (use[id] ?? 0) + 1; }
+    return use;
+  } catch {
+    return {};
+  }
+};
+
 export interface Saving { paymentId: number | null; amount: number; emailStudents: boolean; emailInvoice: boolean }
 export interface Saved { invoiceId: number | null; invoiceNumber: number | null; owing: number; paymentId: number | null }
 

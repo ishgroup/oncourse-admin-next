@@ -50,3 +50,10 @@ export const waitingOffer = (item: { courseId: number | null; waitingList: boole
   if (!first) return { offer: false, why: 'Choose the person first, then come back to this class.' };
   return { offer: true, contactId: first.id, name: first.name, places: people.length, courseId: item.courseId };
 };
+
+/**
+ * The ways to pay, most used first. Ties, and anything never used, keep the order the college set them up in.
+ * With no record of use the order is the college's own.
+ */
+export const byUse = <T extends { id: number }>(methods: readonly T[], use: Readonly<Record<number, number>>): T[] =>
+  methods.map((method, index) => ({ method, index })).sort((a, b) => (use[b.method.id] ?? 0) - (use[a.method.id] ?? 0) || a.index - b.index).map(item => item.method);

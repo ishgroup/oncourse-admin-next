@@ -8,9 +8,9 @@ import { useSession } from '../session/SessionContext';
 import { Band } from '../shell/Band';
 import { FullLink } from '../shell/FullLink';
 import { DeskWaiting } from './DeskWaiting';
-import { deskPayments, findClasses, findPeople, lineKey, saveEnrolment, suggestClasses, type DeskPayment, type QuoteClass, type QuotePerson, type Saved } from './api';
+import { deskPayments, recentPaymentUse, findClasses, findPeople, lineKey, saveEnrolment, suggestClasses, type DeskPayment, type QuoteClass, type QuotePerson, type Saved } from './api';
 import { DiscountChoice, Finder, useCart } from './QuotePage';
-import { canOpenStage, cashChange, DESK_STAGES, firstStage, isCash, isFull, nextStage, type DeskStage } from './deskRules';
+import { canOpenStage, cashChange, DESK_STAGES, firstStage, byUse, isCash, isFull, nextStage, type DeskStage } from './deskRules';
 import { placesLeft } from '../status/status';
 import { Badge, Stepper, System } from '../ui';
 import './desk.css';
@@ -100,7 +100,8 @@ export const DeskPage = () => {
 
   useEffect(() => {
     const controller = new AbortController();
-    deskPayments(controller.signal).then(items => setMethods({ status: 'ready', items })).catch(() => { if (!controller.signal.aborted) setMethods({ status: 'failed' }); });
+    // The most used way of paying comes first. How often each is used is only for the order: without it, the college's own order stands.
+    Promise.all([deskPayments(controller.signal), recentPaymentUse(controller.signal)]).then(([items, use]) => setMethods({ status: 'ready', items: byUse(items, use) })).catch(() => { if (!controller.signal.aborted) setMethods({ status: 'failed' }); });
     return () => controller.abort();
   }, []);
 
@@ -270,15 +271,16 @@ export const DeskPage = () => {
                 {methods.status === 'ready' && methods.items.map(method => (
                   <label key={method.id} className="desk-choice">
                     <input type="radio" name={group} value={String(method.id)} checked={how === String(method.id)} onChange={() => setHow(String(method.id))} />
-                    <span><strong>{method.name}</strong><span className="quiet">Already taken at the desk. This records it.</span></span>
+                    <span><strong>{method.name}</strong></span>
                   </label>
                 ))}
-                <label className="desk-choice">
+                <label className="desk-choice desk-choice-later">
                   <input type="radio" name={group} value={LATER} checked={how === LATER} onChange={() => setHow(LATER)} />
                   <span><strong>Pay later</strong><span className="quiet">Enrol now and leave the invoice owing.</span></span>
                 </label>
               </fieldset>
             )}
+            {!free && methods.status === 'ready' && methods.items.length > 0 && <p className="muted desk-pay-note">Choose how the payment was taken at the desk. This records it; it does not take the money.</p>}
             {!free && isCash(chosen?.name) && (
               <div className="desk-cash">
                 <label htmlFor={`${group}-handed`}>Cash handed over</label>
