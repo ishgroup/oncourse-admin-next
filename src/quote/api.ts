@@ -2,7 +2,7 @@ import { apiRequest } from '../api/http';
 import { buildSearch } from '../lists/rules';
 
 export interface QuotePerson { id: number; name: string; email: string | null }
-export interface QuoteClass { id: number; name: string; code: string; starts: string | null; fee: number | null; placesLeft: number | null }
+export interface QuoteClass { id: number; name: string; code: string; starts: string | null; fee: number | null; placesLeft: number | null; /** The class's course, for its waiting list. */ courseId: number | null; /** Whether that course keeps a waiting list. */ waitingList: boolean }
 export interface QuoteLine { contactId: number; classId: number; fee: number; discount: number; tax: number; total: number }
 export interface Quote { lines: QuoteLine[]; total: number }
 export interface DiscountOffer { id: number; name: string }
@@ -17,8 +17,8 @@ const number = (value: string | null | undefined): number | null => value === nu
 
 const PERSON_COLUMNS = 'firstName,lastName,email';
 const toPerson = (row: PlainAnswer['rows'][number]): QuotePerson => ({ id: Number(row.id), name: [row.values[0], row.values[1]].filter(Boolean).join(' ') || 'No name', email: row.values[2] ?? null });
-const CLASS_COLUMNS = 'course.name,uniqueCode,startDateTime,feeIncGst,placesLeft';
-const toClass = (row: PlainAnswer['rows'][number]): QuoteClass => ({ id: Number(row.id), name: row.values[0] ?? 'Class', code: row.values[1] ?? '', starts: row.values[2] ?? null, fee: number(row.values[3]), placesLeft: number(row.values[4]) });
+const CLASS_COLUMNS = 'course.name,uniqueCode,startDateTime,feeIncGst,placesLeft,course.id,course.allowWaitingLists';
+const toClass = (row: PlainAnswer['rows'][number]): QuoteClass => ({ id: Number(row.id), name: row.values[0] ?? 'Class', code: row.values[1] ?? '', starts: row.values[2] ?? null, fee: number(row.values[3]), placesLeft: number(row.values[4]), courseId: number(row.values[5]), waitingList: row.values[6] === 'true' });
 
 /** People matching what was typed, by name or email. What was typed is quoted, so it can only ever be searched for. */
 export const findPeople = async (typed: string, signal?: AbortSignal): Promise<QuotePerson[]> => {

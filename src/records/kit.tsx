@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { FullLink } from '../shell/FullLink';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { ApiError } from '../api/http';
 import { getList, type ListResponse } from '../api/list';
@@ -69,7 +70,7 @@ export const RecordLink = ({ entity, id, children }: { entity: string; id: numbe
   const state = useLinkState();
   if (!list || id === null || id === undefined) return <>{children}</>;
   const to = recordAddress(list, String(id));
-  return list.recordHere ? <Link to={to} state={state}>{children}</Link> : <a href={to}>{children}</a>;
+  return list.recordHere ? <FullLink to={to} state={state}>{children}</FullLink> : <a href={to}>{children}</a>;
 };
 
 /**
