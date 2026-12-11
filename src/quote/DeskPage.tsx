@@ -7,9 +7,10 @@ import { areaByKey } from '../registry';
 import { useSession } from '../session/SessionContext';
 import { Band } from '../shell/Band';
 import { FullLink } from '../shell/FullLink';
+import { DeskWaiting } from './DeskWaiting';
 import { deskPayments, findClasses, findPeople, lineKey, saveEnrolment, suggestClasses, type DeskPayment, type QuoteClass, type QuotePerson, type Saved } from './api';
 import { DiscountChoice, Finder, useCart } from './QuotePage';
-import { canOpenStage, cashChange, DESK_STAGES, firstStage, isCash, nextStage, type DeskStage } from './deskRules';
+import { canOpenStage, cashChange, DESK_STAGES, firstStage, isCash, isFull, nextStage, type DeskStage } from './deskRules';
 import { placesLeft } from '../status/status';
 import { Badge, Stepper, System } from '../ui';
 import './desk.css';
@@ -80,6 +81,8 @@ export const DeskPage = () => {
   const [step, setStep] = useState<Step>({ at: 'building' });
   const [stage, setStage] = useState<DeskStage>('student');
   const [handed, setHanded] = useState('');
+  // A full class picked in the search: it is never added to the enrolment, only offered the waiting list.
+  const [full, setFull] = useState<QuoteClass>();
   // What this desk has enrolled since the screen was opened. Kept on this screen only; the enrolments list has them all.
   const [log, setLog] = useState<Logged[]>([]);
   // Until the person moves between steps themselves, the desk follows what the address chose (a person and class
@@ -106,12 +109,14 @@ export const DeskPage = () => {
   const classOf = (id: number) => classes.find(item => item.id === id);
   const total = priced.status === 'priced' ? priced.quote.total : 0;
   const chosen = methods.status === 'ready' ? methods.items.find(method => String(method.id) === how) : undefined;
-  const canPay = priced.status === 'priced' && applied !== undefined && (how === LATER || chosen !== undefined);
+  // A class can fill between being chosen and being paid for, or arrive full from a link: it is never enrolled into here.
+  const fullChosen = classes.filter(item => isFull(item.placesLeft));
+  const canPay = fullChosen.length === 0 && priced.status === 'priced' && applied !== undefined && (how === LATER || chosen !== undefined);
   const payer = people[0];
   const action = !canPay ? 'Enrol' : how === LATER || total === 0 ? 'Enrol, to pay later' : `Enrol and record ${formatMoney(total)} by ${chosen?.name ?? ''}`;
   const free = priced.status === 'priced' && total === 0;
 
-  const startAgain = () => { reset(); setHow(''); setHanded(''); setEmailStudents(true); setEmailInvoice(true); setStep({ at: 'building' }); moved.current = true; setStage('student'); };
+  const startAgain = () => { reset(); setFull(undefined); setHow(''); setHanded(''); setEmailStudents(true); setEmailInvoice(true); setStep({ at: 'building' }); moved.current = true; setStage('student'); };
   const chosenCount = { people: people.length, classes: classes.length };
   const change = isCash(chosen?.name) && how !== LATER ? cashChange(total, handed) : undefined;
 
@@ -210,15 +215,18 @@ export const DeskPage = () => {
               ))}
             </ul>
           )}
-          {!locked && <Finder<QuoteClass> key={classes.length} label={classes.length === 0 ? 'Find the class' : 'Add another class'} hint="Course name, course code or class code" suggest={suggestClasses} suggestTitle="Starting soon, with places left" find={findClasses} has={item => classes.some(other => other.id === item.id)} onAdd={item => setClasses(current => [...current, item])}
-            row={item => <><strong>{item.name}</strong> <span className="quiet">{item.code}</span><br /><span className="quiet">Starts <When value={item.starts} /><Places left={item.placesLeft} /></span></>} />}
-          <p className="desk-next"><button type="button" className="oc-btn" onClick={() => go('student')}>Back</button> <button type="button" className="oc-btn oc-btn--primary" disabled={!canOpenStage('payment', chosenCount)} onClick={() => go(nextStage('classes') ?? 'payment')}>Next: payment</button></p>
+          {!locked && <Finder<QuoteClass> key={classes.length} label={classes.length === 0 ? 'Find the class' : 'Add another class'} hint="Course name, course code or class code" suggest={suggestClasses} suggestTitle="Starting soon, with places left" find={findClasses} has={item => classes.some(other => other.id === item.id)} onAdd={item => { if (isFull(item.placesLeft)) setFull(item); else { setFull(undefined); setClasses(current => [...current, item]); } }} addLabel={item => isFull(item.placesLeft) ? item.waitingList ? 'Waiting list' : 'Full' : undefined}
+            row={item => <span className={isFull(item.placesLeft) ? 'desk-full' : undefined}><strong>{item.name}</strong> <span className="quiet">{item.code}</span><br /><span className="quiet">Starts <When value={item.starts} /><Places left={item.placesLeft} /></span></span>} />}
+          {!locked && full && <DeskWaiting key={full.id} item={full} people={people} onClose={() => setFull(undefined)} />}
+          {fullChosen.length > 0 && <p className="banner" role="alert">{listed(fullChosen.map(item => item.name))} {fullChosen.length === 1 ? 'is' : 'are'} now full and cannot be enrolled into. Remove {fullChosen.length === 1 ? 'it' : 'them'} to go on.</p>}
+          <p className="desk-next"><button type="button" className="oc-btn" onClick={() => go('student')}>Back</button> <button type="button" className="oc-btn oc-btn--primary" disabled={!canOpenStage('payment', chosenCount) || fullChosen.length > 0} onClick={() => go(nextStage('classes') ?? 'payment')}>Next: payment</button></p>
         </section>
         )}
 
         {stage === 'payment' && (
         <section className="oc-section desk-step" aria-labelledby="desk-price">
           <h2 id="desk-price">The price</h2>
+          {fullChosen.length > 0 && <p className="banner" role="alert">{listed(fullChosen.map(item => item.name))} {fullChosen.length === 1 ? 'is' : 'are'} full and cannot be enrolled into here. Go back and remove {fullChosen.length === 1 ? 'it' : 'them'}.</p>}
           {priced.status === 'empty' && <p className="muted">Choose a person and a class to see the price.</p>}
           {priced.status === 'pricing' && <p className="muted" role="status">Working out the price…</p>}
           {priced.status === 'failed' && <p className="banner" role="alert">The price could not be worked out. Your role may not include enrolling, or onCourse could not be reached.</p>}

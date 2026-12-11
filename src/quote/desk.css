@@ -23,3 +23,10 @@
 .desk-kit .desk-next { padding: 0; }
 .desk-kit .desk-summary { padding: 0; position: static; }
 .desk-kit .desk-foot { font-size: 13px; }
+
+/* A full class in the search: shown, but quieter, and offered the waiting list instead of the enrolment. */
+.desk-full { color: var(--muted); }
+.desk-full strong { font-weight: 500; }
+.desk-waiting { margin-top: var(--space-3); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--bg); }
+.desk-waiting p { margin: 0 0 var(--space-2); }
+.desk-waiting .desk-actions { margin: var(--space-3) 0 0; }

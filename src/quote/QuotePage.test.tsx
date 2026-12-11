@@ -9,7 +9,7 @@ import { quoteModel } from './api';
 afterEach(() => { vi.unstubAllGlobals(); });
 
 const peoplePath = (text: string) => `/list/plain?entity=Contact&columns=firstName,lastName,email&search=${encodeURIComponent(text)}&pageSize=8`;
-const classPath = (text: string) => `/list/plain?entity=CourseClass&columns=course.name,uniqueCode,startDateTime,feeIncGst,placesLeft&search=${encodeURIComponent(text)}&pageSize=8`;
+const classPath = (text: string) => `/list/plain?entity=CourseClass&columns=course.name,uniqueCode,startDateTime,feeIncGst,placesLeft,course.id,course.allowWaitingLists&search=${encodeURIComponent(text)}&pageSize=8`;
 const sam = { id: '70', values: ['Sam', 'Lee', 'sam@example.test'] };
 const kim = { id: '71', values: ['Kim', 'Tran', null] };
 const barista = { id: '200', values: ['Barista Basics', 'BAR-3', '2027-02-08T07:00:00.000Z', '165.00', '3'] };
