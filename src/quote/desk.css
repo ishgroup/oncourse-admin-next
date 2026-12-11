@@ -38,3 +38,9 @@
 .desk-kit .desk-choice:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
 .desk-kit .desk-choice-later { grid-column: 1 / -1; }
 .desk-pay-note { margin: 0 0 var(--space-3); }
+
+/* Adding someone new at the desk: three fields in a row, then anyone who may already be them. */
+.desk-new-person { margin-top: var(--space-3); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--bg); }
+.desk-new-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-3); }
+.desk-new-likely { margin-top: var(--space-3); }
+.desk-new-person .desk-actions { margin: var(--space-3) 0 var(--space-2); }

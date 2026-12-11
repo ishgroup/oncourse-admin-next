@@ -36,7 +36,6 @@ describe('the front desk app', () => {
   it('opens every other screen in the full client, not inside this app', async () => {
     open();
     await screen.findByRole('heading', { level: 1, name: 'Front desk' });
-    expect(screen.getByRole('link', { name: 'Add them' }).getAttribute('href')).toBe('/next/people/new');
     expect(screen.getByRole('link', { name: 'Price an enrolment' }).getAttribute('href')).toBe('/next/quote');
   });
   it('has no other screen: any other address shows the front desk', async () => {
@@ -56,7 +55,6 @@ describe('the front desk screen inside the full client', () => {
     fakeServer();
     render(<MemoryRouter initialEntries={['/desk']}><App /></MemoryRouter>);
     await screen.findByRole('heading', { level: 1, name: 'Front desk' });
-    expect(screen.getByRole('link', { name: 'Add them' }).getAttribute('href')).toBe('/people/new');
     expect(screen.getByRole('link', { name: 'Price an enrolment' }).getAttribute('href')).toBe('/quote');
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeTruthy();
   });
