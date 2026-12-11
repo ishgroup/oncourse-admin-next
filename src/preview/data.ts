@@ -400,6 +400,7 @@ const gets: NonNullable<FakeServer['gets']> = {
   ...Object.fromEntries(SCRIPTS.map(script => [`/list/entity/script/${script.id}`, script])),
   // What the server itself lists as most recently run: only scripts with a run on record.
   '/tag/list?entityName=Contact': CONTACT_TAGS,
+  '/preference?search=college.name': [{ uniqueKey: 'college.name', valueString: 'Riverbend Community College' }],
   '/filter?entity=Contact': SAVED_CONTACT_FILTERS,
   '/list/entity/script/statistic': SCRIPTS.filter(script => script.lastRun.length > 0).map(script => ({ id: script.id, name: script.name, lastRuns: script.lastRun })),
   '/role': [{ id: 200, name: 'Financial Manager', rights: {} }, { id: 201, name: 'Enrolment Officer', rights: {} }, { id: 202, name: 'Course Manager', rights: {} }],

@@ -9,6 +9,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { App } from '../App';
+import { DeskApp } from '../desk/DeskApp';
 import { fakeAnswers } from '../fake-server';
 import { PREVIEW_SERVER } from './data';
 
@@ -34,6 +35,8 @@ document.addEventListener('click', event => {
 // ?at=/list/classes opens the preview on that screen, so one screen can be linked to or photographed.
 const at = new URLSearchParams(window.location.search).get('at');
 const start = at?.startsWith('/') ? at : '/';
+// ?app=desk shows the front desk app in place of the full client, on the same invented data.
+const desk = new URLSearchParams(window.location.search).get('app') === 'desk';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing root element');
@@ -42,7 +45,7 @@ createRoot(root).render(
   <StrictMode>
     <p className="preview-note" role="status">{note}</p>
     <MemoryRouter initialEntries={[start]}>
-      <App />
+      {desk ? <DeskApp /> : <App />}
     </MemoryRouter>
   </StrictMode>
 );

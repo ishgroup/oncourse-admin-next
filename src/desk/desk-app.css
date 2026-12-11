@@ -1,0 +1,10 @@
+/* The front desk app's own frame: one bar across the top, then the desk screen. Tokens only. */
+.desk-app { min-height: 100%; display: grid; grid-template-rows: auto 1fr; background: var(--bg); }
+.desk-app-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); min-height: var(--size-topbar); padding: var(--space-2) var(--space-6); background: var(--surface); border-bottom: 1px solid var(--line); }
+.desk-app-brand { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-family: var(--font-heading); font-weight: 700; font-size: 17px; color: var(--ink); }
+.desk-app-name { font-weight: 500; color: var(--muted); }
+.desk-app-who { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.desk-app-user { margin: 0; font-size: 14px; color: var(--muted); }
+.desk-app-who .oc-btn { min-height: 44px; text-decoration: none; }
+.desk-app-note { margin: var(--space-3) var(--space-6) 0; }
+.desk-app-main { min-width: 0; }

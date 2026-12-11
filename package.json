@@ -7,9 +7,10 @@
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && vite build -c vite.desk.config.ts",
+    "build:desk": "tsc --noEmit && vite build -c vite.desk.config.ts",
     "preview:build": "tsc --noEmit && vite build -c vite.preview.config.ts",
-    "check": "node scripts/tokens.mjs --check && npm run typecheck && npm run test && vite build",
+    "check": "node scripts/tokens.mjs --check && npm run typecheck && npm run test && vite build && vite build -c vite.desk.config.ts",
     "tokens": "node scripts/tokens.mjs"
   },
   "dependencies": {

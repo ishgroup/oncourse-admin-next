@@ -9,9 +9,12 @@ const environment = (globalThis as { process?: { env?: Record<string, string | u
 const said = (name: string) => (environment[name] ?? '').trim().slice(0, 120);
 const BUILD = { number: said('BUILD_NUMBER'), commit: said('BUILD_COMMIT'), time: said('BUILD_TIME'), by: said('BUILD_BY'), change: said('BUILD_CHANGE') };
 
+// Shared with the front desk app's build, so both say which build they are in the same way.
+export const BUILD_DEFINE = { __BUILD__: JSON.stringify(BUILD) };
+
 export default defineConfig({
   base: BASE_PATH,
-  define: { __BUILD__: JSON.stringify(BUILD) },
+  define: BUILD_DEFINE,
   plugins: [react()],
   test: {
     environment: 'jsdom',

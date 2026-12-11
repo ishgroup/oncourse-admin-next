@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { ApiError } from '../api/http';
 import { formatMoney } from '../lists/rules';
 import { RecordLink, When } from '../records/kit';
 import { areaByKey } from '../registry';
 import { useSession } from '../session/SessionContext';
 import { Band } from '../shell/Band';
+import { FullLink } from '../shell/FullLink';
 import { deskPayments, findClasses, findPeople, lineKey, saveEnrolment, suggestClasses, type DeskPayment, type QuoteClass, type QuotePerson, type Saved } from './api';
 import { DiscountChoice, Finder, useCart } from './QuotePage';
 import { canOpenStage, cashChange, DESK_STAGES, firstStage, isCash, nextStage, type DeskStage } from './deskRules';
@@ -59,7 +60,7 @@ const DeskLog = ({ log }: { log: readonly Logged[] }) => log.length === 0 ? null
         <li key={entry.at}><span className="desk-log-time">{time.format(new Date(entry.at)).replace(' ', '')}</span><span><strong>{listed(entry.people)}</strong> in {listed(entry.classes)}, {formatMoney(entry.total)}{entry.paidBy ? ` by ${entry.paidBy}` : entry.total === 0 ? '' : ', to pay later'}</span></li>
       ))}
     </ul>
-    <p className="oc-sub desk-log-foot">On this screen since it was opened. <Link to="/list/enrolments">All enrolments</Link></p>
+    <p className="oc-sub desk-log-foot">On this screen since it was opened. <FullLink to="/list/enrolments">All enrolments</FullLink></p>
   </section>
 );
 
@@ -191,7 +192,7 @@ export const DeskPage = () => {
           )}
           {!locked && <Finder<QuotePerson> key={people.length} label={people.length === 0 ? 'Find the person' : 'Add another person'} hint="First name, last name or email" find={findPeople} has={item => people.some(person => person.id === item.id)} onAdd={item => setPeople(current => [...current, item])}
             row={item => <><strong>{item.name}</strong> {item.email && <span className="quiet">{item.email}</span>}</>} />}
-          {!locked && <p className="muted">Someone new? <Link to="/people/new">Add them</Link>, then enrol them from there.</p>}
+          {!locked && <p className="muted">Someone new? <FullLink to="/people/new">Add them</FullLink>, then enrol them from there.</p>}
           <p className="desk-next"><button type="button" className="oc-btn oc-btn--primary" disabled={!canOpenStage('classes', chosenCount)} onClick={() => go(nextStage('student') ?? 'classes')}>Next: classes</button></p>
         </section>
         )}
@@ -325,7 +326,7 @@ export const DeskPage = () => {
           <DeskLog log={log} />
         </div>
         </div>
-        <p className="oc-sub desk-foot">Nothing is saved until you confirm at the end. For a quote without enrolling, use <Link to="/quote">Price an enrolment</Link>; for a card payment, <a href="/checkout">Checkout in existing onCourse</a>.</p>
+        <p className="oc-sub desk-foot">Nothing is saved until you confirm at the end. For a quote without enrolling, use <FullLink to="/quote">Price an enrolment</FullLink>; for a card payment, <a href="/checkout">Checkout in existing onCourse</a>.</p>
       </System>
     </>
   );
