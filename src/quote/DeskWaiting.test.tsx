@@ -51,7 +51,7 @@ describe('a full class at the front desk', () => {
     const panel = within(screen.getByRole('group', { name: 'Pottery is full' }));
     expect(panel.getByText(/It cannot be enrolled into here/)).toBeTruthy();
     expect(panel.getByText(/Sam Lee can go on the waiting list/)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Next: payment' })).toHaveProperty('disabled', true);
+    expect(screen.getByRole('button', { name: 'Continue to payment' })).toHaveProperty('disabled', true);
     expect(posts(calls)).toHaveLength(0);
   });
   it('adds the person to the course\'s waiting list in one save, and says so', async () => {
