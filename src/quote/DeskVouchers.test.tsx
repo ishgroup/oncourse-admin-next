@@ -107,7 +107,7 @@ describe('a gift voucher at the front desk', () => {
     expect((await within(step).findByRole('status')).textContent).toBe('Gift voucher pays $50.00. $115.00 left to pay.');
     expect(within(step).getByText(/\$0\.00 stays on the voucher/)).toBeTruthy();
     await userEvent.click(await within(step).findByRole('radio', { name: /Cash/ }));
-    await userEvent.click(within(step).getByRole('button', { name: 'Enrol and record $115.00 by Cash' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cash received · $115.00' }));
     const check = within(step).getByRole('group', { name: 'Check before you confirm' });
     expect(within(check).getAllByRole('listitem').map(item => item.textContent).slice(1, 4)).toEqual([
       'An invoice for $165.00 will be created, made out to Sam Lee.',
@@ -128,7 +128,7 @@ describe('a gift voucher at the front desk', () => {
     expect((await within(step).findByRole('status')).textContent).toBe('Gift voucher pays the whole $165.00. Nothing else to pay.');
     expect(within(step).getByText(/\$35\.00 stays on the voucher/)).toBeTruthy();
     expect(within(step).queryByRole('radio')).toBeNull();
-    await userEvent.click(within(step).getByRole('button', { name: 'Enrol, paid by gift voucher' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Enrol, paid by gift voucher' }));
     await userEvent.click(within(step).getByRole('button', { name: 'Confirm' }));
     await screen.findByRole('region', { name: 'Enrolled' });
     expect(saves(calls)[0]).toMatchObject({ redeemedVouchers: { 10: 165 }, paymentMethodId: null, payNow: 0, payForThisInvoice: 165 });
@@ -138,7 +138,7 @@ describe('a gift voucher at the front desk', () => {
     const step = await pay();
     await apply(step, 'GIFT50');
     await userEvent.click(await within(step).findByRole('radio', { name: /Pay later/ }));
-    await userEvent.click(within(step).getByRole('button', { name: 'Enrol, to pay later' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Enrol and invoice|^Enrol, nothing to pay/ }));
     expect(within(step).getByText('No payment will be recorded. $115.00 will be owing.')).toBeTruthy();
     await userEvent.click(within(step).getByRole('button', { name: 'Confirm' }));
     await screen.findByRole('region', { name: 'Enrolled' });
@@ -151,7 +151,7 @@ describe('a gift voucher at the front desk', () => {
     await userEvent.click(await within(step).findByRole('button', { name: /^Remove/ }));
     expect(within(step).queryByRole('status')).toBeNull();
     await userEvent.click(await within(step).findByRole('radio', { name: /Cash/ }));
-    await userEvent.click(within(step).getByRole('button', { name: 'Enrol and record $165.00 by Cash' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cash received · $165.00' }));
     await userEvent.click(within(step).getByRole('button', { name: 'Confirm' }));
     await screen.findByRole('region', { name: 'Enrolled' });
     expect(saves(calls)[0]).toMatchObject({ redeemedVouchers: {}, paymentMethodId: 1, payNow: 165, payForThisInvoice: 165 });

@@ -52,7 +52,7 @@ describe('adding someone new at the front desk', () => {
     expect(await screen.findByText('Ana Reyes', { selector: '.quote-chosen strong' })).toBeTruthy();
     expect(adds(calls).map(call => call.body)).toEqual([newPersonBody(ana)]);
     expect(screen.queryByRole('form', { name: 'Add a new person' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Next: classes' })).toHaveProperty('disabled', false);
+    expect(screen.getByRole('button', { name: 'Continue to classes' })).toHaveProperty('disabled', false);
   });
   it('shows anyone who may already be them first, and choosing one adds nobody', async () => {
     const calls = open([{ id: '88', values: ['Ana', 'Reyes', 'ana@example.test', '0400 111 222', 'Morwell'] }]);

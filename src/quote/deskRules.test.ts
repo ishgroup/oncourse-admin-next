@@ -32,3 +32,30 @@ describe('cash at the desk', () => {
     expect(cashChange(10, '')).toBeUndefined();
   });
 });
+
+describe('the summary card', () => {
+  it('prices a class as onCourse priced it once there is a price, for everyone enrolling in it', async () => {
+    const { classPrice } = await import('./deskRules');
+    const lines = [{ classId: 200, total: 165 }, { classId: 200, total: 148.5 }, { classId: 300, total: 90 }];
+    expect(classPrice({ id: 200, fee: 165 }, 2, lines)).toBe(313.5);
+    expect(classPrice({ id: 300, fee: 100 }, 2, lines)).toBe(90);
+  });
+  it('uses the listed fee for each person before there is a price, and no figure when there is no fee', async () => {
+    const { classPrice } = await import('./deskRules');
+    expect(classPrice({ id: 200, fee: 165 }, 0, undefined)).toBe(165);
+    expect(classPrice({ id: 200, fee: 165 }, 2, undefined)).toBe(330);
+    expect(classPrice({ id: 200, fee: 0.1 }, 3, [])).toBe(0.3);
+    expect(classPrice({ id: 200, fee: null }, 1, undefined)).toBeUndefined();
+  });
+  it('labels the main button with what pressing it does', async () => {
+    const { mainLabel } = await import('./deskRules');
+    expect(mainLabel('student', { kind: 'undecided' })).toBe('Continue to classes');
+    expect(mainLabel('classes', { kind: 'undecided' })).toBe('Continue to payment');
+    expect(mainLabel('payment', { kind: 'undecided' })).toBe('Enrol');
+    expect(mainLabel('payment', { kind: 'free' })).toBe('Enrol, nothing to pay');
+    expect(mainLabel('payment', { kind: 'voucher' })).toBe('Enrol, paid by gift voucher');
+    expect(mainLabel('payment', { kind: 'later', amount: '$950.00' })).toBe('Enrol and invoice $950.00');
+    expect(mainLabel('payment', { kind: 'paid', amount: '$165.00', by: 'Cash' })).toBe('Cash received · $165.00');
+    expect(mainLabel('payment', { kind: 'paid', amount: '$165.00', by: 'EFTPOS terminal' })).toBe('EFTPOS terminal · $165.00');
+  });
+});

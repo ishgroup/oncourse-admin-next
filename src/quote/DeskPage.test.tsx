@@ -44,7 +44,7 @@ describe('the front desk', () => {
     const calls = open();
     const step = await pay();
     await userEvent.click(await within(step).findByRole('radio', { name: /EFTPOS terminal/ }));
-    await userEvent.click(within(step).getByRole('button', { name: 'Enrol and record $165.00 by EFTPOS terminal' }));
+    await userEvent.click(screen.getByRole('button', { name: 'EFTPOS terminal · $165.00' }));
     const check = within(step).getByRole('group', { name: 'Check before you confirm' });
     expect(within(check).getAllByRole('listitem').map(item => item.textContent)).toEqual([
       'Sam Lee will be enrolled in Barista Basics.',
@@ -62,7 +62,7 @@ describe('the front desk', () => {
     const calls = open();
     const step = await pay();
     await userEvent.click(await within(step).findByRole('radio', { name: /Cash/ }));
-    await userEvent.click(within(step).getByRole('button', { name: 'Enrol and record $165.00 by Cash' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cash received · $165.00' }));
     await userEvent.click(within(step).getByRole('button', { name: 'Confirm' }));
     const done = await screen.findByRole('region', { name: 'Enrolled' });
     expect(saves(calls).map(call => call.body)).toEqual([{
@@ -79,7 +79,7 @@ describe('the front desk', () => {
     const calls = open();
     const step = await pay();
     await userEvent.click(await within(step).findByRole('radio', { name: /Cash/ }));
-    await userEvent.click(within(step).getByRole('button', { name: /Enrol and record/ }));
+    await userEvent.click(screen.getByRole('button', { name: / · \$/ }));
     await userEvent.click(within(step).getByRole('button', { name: 'Confirm' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Enrol another student' }));
     expect(await screen.findByLabelText('Find the person')).toBeTruthy();
@@ -95,7 +95,7 @@ describe('the front desk', () => {
     await userEvent.click(within(step).getByRole('radio', { name: /Pay later/ }));
     await userEvent.click(within(step).getByRole('checkbox', { name: 'A confirmation to each student' }));
     await userEvent.click(within(step).getByRole('checkbox', { name: 'The invoice to Sam Lee' }));
-    await userEvent.click(within(step).getByRole('button', { name: 'Enrol, to pay later' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Enrol and invoice|^Enrol, nothing to pay/ }));
     expect(within(step).getByRole('group', { name: 'Check before you confirm' }).textContent).toContain('No payment will be recorded. $165.00 will be owing.No emails will be sent.');
     await userEvent.click(within(step).getByRole('button', { name: 'Confirm' }));
     const done = await screen.findByRole('region', { name: 'Enrolled' });
@@ -117,7 +117,7 @@ describe('the front desk', () => {
     await waitFor(() => expect(screen.getByText('One invoice, made out to Sam Lee.')).toBeTruthy());
     const step = await pay();
     await userEvent.click(await within(step).findByRole('radio', { name: /Cash/ }));
-    await userEvent.click(within(step).getByRole('button', { name: 'Enrol and record $330.00 by Cash' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cash received · $330.00' }));
     await userEvent.click(within(step).getByRole('button', { name: 'Confirm' }));
     await screen.findByRole('region', { name: 'Enrolled' });
     const body = saves(calls)[0]?.body as { payerId: number; payNow: number; contactNodes: { contactId: number }[] };
@@ -128,7 +128,7 @@ describe('the front desk', () => {
     open({ saveRefused: 'No places available for class BAR-3' });
     const step = await pay();
     await userEvent.click(within(step).getByRole('radio', { name: /Pay later/ }));
-    await userEvent.click(within(step).getByRole('button', { name: 'Enrol, to pay later' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Enrol and invoice|^Enrol, nothing to pay/ }));
     await userEvent.click(within(step).getByRole('button', { name: 'Confirm' }));
     const alert = await within(step).findByRole('alert');
     expect(alert.textContent).toContain('Nothing was saved.');
@@ -139,7 +139,7 @@ describe('the front desk', () => {
     const calls = open({ saveFails: true });
     const step = await pay();
     await userEvent.click(await within(step).findByRole('radio', { name: /Cash/ }));
-    await userEvent.click(within(step).getByRole('button', { name: /Enrol and record/ }));
+    await userEvent.click(screen.getByRole('button', { name: / · \$/ }));
     await userEvent.click(within(step).getByRole('button', { name: 'Confirm' }));
     const alert = await within(step).findByRole('alert');
     expect(alert.textContent).toContain('We could not confirm whether this was saved.');
@@ -153,7 +153,7 @@ describe('the front desk', () => {
     expect(await screen.findByLabelText('Find the person')).toBeTruthy();
     const steps = screen.getByRole('navigation', { name: 'Front desk steps' });
     expect((within(steps).getByRole('button', { name: /Payment/ }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole('button', { name: 'Next: classes' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Continue to classes' }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByRole('region', { name: /How are they paying/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Enrol/ })).toBeNull();
   });
@@ -178,11 +178,52 @@ describe('the front desk', () => {
     const summary = within(screen.getByRole('complementary', { name: 'Summary' }));
     expect(summary.getByText('Sam Lee')).toBeTruthy();
     expect(summary.getByText('Barista Basics')).toBeTruthy();
-    expect(summary.getByText('$165.00')).toBeTruthy();
+    // The class's price and the total, both from onCourse's own pricing.
+    expect(summary.getAllByText('$165.00')).toHaveLength(2);
+    expect(summary.getByText('3 left').className).toBe('oc-badge oc-badge--warn');
     const steps = screen.getByRole('navigation', { name: 'Front desk steps' });
     expect(within(steps).getByRole('button', { name: /Payment/ }).getAttribute('aria-current')).toBe('step');
-    await userEvent.click(within(steps).getByRole('button', { name: /Classes/ }));
-    expect(screen.getByText('3 left').className).toBe('oc-badge oc-badge--warn');
+  });
+
+  it('carries the one main button in the summary, named for what it does, and hides it while the check is open', async () => {
+    const calls = open();
+    const step = await pay();
+    const summary = within(screen.getByRole('complementary', { name: 'Summary' }));
+    const main = () => summary.getByRole('button', { name: /^Enrol|received|·/ }) as HTMLButtonElement;
+    expect(main().textContent).toBe('Enrol');
+    expect(main().disabled).toBe(true);
+    expect(summary.getByText('Choose how they are paying first.')).toBeTruthy();
+    await userEvent.click(await within(step).findByRole('radio', { name: /Cash/ }));
+    expect(main().textContent).toBe('Cash received · $165.00');
+    await userEvent.click(within(step).getByRole('radio', { name: /Pay later/ }));
+    expect(main().textContent).toBe('Enrol and invoice $165.00');
+    await userEvent.click(main());
+    // Pressing it opens the check and saves nothing; while the check is open there is one way on, Confirm.
+    expect(saves(calls)).toHaveLength(0);
+    expect(within(step).getByRole('group', { name: 'Check before you confirm' })).toBeTruthy();
+    expect(summary.queryByRole('button', { name: /^Enrol/ })).toBeNull();
+    expect(summary.queryByRole('button', { name: 'Remove Barista Basics' })).toBeNull();
+  });
+
+  it('takes a class out from the summary, and Change goes back to the student', async () => {
+    open();
+    await pay();
+    const summary = within(screen.getByRole('complementary', { name: 'Summary' }));
+    await userEvent.click(summary.getByRole('button', { name: 'Change the student' }));
+    expect(await screen.findByRole('heading', { name: 'Who is enrolling?' })).toBeTruthy();
+    expect((summary.getByRole('button', { name: 'Continue to classes' }) as HTMLButtonElement).disabled).toBe(false);
+    await userEvent.click(summary.getByRole('button', { name: 'Remove Barista Basics' }));
+    expect(summary.getByText('No class selected yet')).toBeTruthy();
+    expect(summary.getByText('$0.00')).toBeTruthy();
+  });
+
+  it('shows the desk\'s day from the start, empty until the first enrolment', async () => {
+    open({}, '/desk');
+    await screen.findByLabelText('Find the person');
+    expect(screen.getByRole('region', { name: 'At the desk today' }).textContent).toContain('No enrolments at this desk yet');
+    const summary = within(screen.getByRole('complementary', { name: 'Summary' }));
+    expect((summary.getByRole('button', { name: 'Continue to classes' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(summary.getByText('Select a student first.')).toBeTruthy();
   });
 
   it('is closed, with the reason, to a role that does not include enrolling', async () => {

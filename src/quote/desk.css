@@ -1,19 +1,14 @@
 /* Front desk in the design system's shape: the steps across the top of the work card, the enrolment and the desk's
    day in a column beside it. Layout only; the parts are the design system's own. */
-.desk-kit { display: grid; gap: var(--space-3); padding: var(--space-6); max-width: 1240px; }
-.desk-kit .desk-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-4); align-items: start; }
+.desk-kit { display: grid; gap: var(--space-3); padding: var(--space-6); }
+.desk-kit .desk-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 400px); gap: var(--space-4); align-items: start; }
 @media (max-width: 980px) { .desk-kit .desk-layout { grid-template-columns: minmax(0, 1fr); } }
 .desk-kit .desk-main { overflow: hidden; }
 .desk-kit .desk-step { background: none; border: 0; border-radius: 0; padding: var(--space-5) var(--space-6); }
 .desk-kit .desk-step h2 { font-size: 24px; line-height: 28px; font-weight: 700; letter-spacing: -0.48px; margin: 0 0 4px; }
 .desk-kit .desk-step h2 .desk-number { display: none; }
 .desk-kit .desk-side { display: grid; gap: var(--space-4); position: sticky; top: calc(var(--size-topbar) + var(--space-4)); }
-.desk-card-title { margin: 0 0 var(--space-3); font-size: 15px; line-height: 20px; font-weight: 600; }
-.desk-summary-facts { display: grid; gap: 4px; margin: 0; }
-.desk-summary-facts dt { font-size: 12px; color: var(--muted); margin-top: 6px; }
-.desk-summary-facts dd { margin: 0; }
-.desk-summary-total { display: flex; align-items: baseline; justify-content: space-between; padding: var(--space-4) var(--space-5); font-weight: 600; }
-.desk-summary-total strong { font-size: 28px; line-height: 32px; letter-spacing: -0.56px; }
+.desk-card-title { margin: 0 0 var(--space-3); font-size: 17px; line-height: 24px; font-weight: 600; }
 .desk-kit .desk-log { padding: var(--space-5); margin: 0; }
 .desk-log-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .desk-log-rows li { display: flex; gap: var(--space-3); align-items: baseline; padding: 10px var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-lg); }
@@ -23,6 +18,7 @@
 .desk-kit .desk-next { padding: 0; }
 .desk-kit .desk-summary { padding: 0; position: static; }
 .desk-kit .desk-foot { font-size: 13px; }
+.desk-kit .desk-log-foot { font-size: 16px; }
 
 /* A full class in the search: shown, but quieter, and offered the waiting list instead of the enrolment. */
 .desk-full { color: var(--muted); }
@@ -71,3 +67,27 @@
 .desk-newrow:hover { border-color: var(--brand); background: var(--brand-soft); }
 .desk-newrow:focus-visible { outline: 3px solid var(--brand-soft); border-color: var(--brand); }
 @media (max-width: 560px) { .desk-kit .desk-picks .desk-pick { flex-wrap: wrap; } .desk-pick-who { flex: 1 1 0; min-width: 60%; } .desk-pick .oc-btn { width: 100%; justify-content: center; } }
+
+/* The summary card: who, each class with its price and a way to take it out, the total, and the one main button. */
+.desk-kit .desk-summary { font-size: 16px; }
+.desk-kit .desk-summary-label { margin: var(--space-3) 0 var(--space-1); font-size: 16px; font-weight: 500; color: var(--muted); }
+.desk-summary-none { margin: 0; font-size: 16px; }
+.desk-summary-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.desk-summary-name { display: block; }
+.desk-summary .oc-sub { font-size: 16px; }
+.desk-summary-change { min-height: 44px; padding: 0 var(--space-2); font-size: 16px; }
+.desk-summary-classes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.desk-summary-classes li { display: flex; align-items: center; gap: var(--space-2); }
+.desk-summary-class { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; }
+.desk-summary-price { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.desk-summary-remove { flex: none; width: 44px; height: 44px; margin-right: -12px; border: 0; border-radius: var(--radius-control); background: none; color: var(--muted); font: inherit; font-size: 16px; cursor: pointer; }
+.desk-summary-remove:hover { background: var(--bg); color: var(--ink); }
+.desk-summary-remove:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.desk-summary-note { margin: var(--space-2) 0 0; }
+.desk-summary-foot { padding: var(--space-4) var(--space-5) var(--space-5); border-top: 1px solid var(--line); display: grid; gap: var(--space-2); }
+.desk-summary-line { display: flex; justify-content: space-between; margin: 0; font-variant-numeric: tabular-nums; }
+.desk-summary-total { display: flex; align-items: baseline; justify-content: space-between; margin: 0; font-weight: 600; }
+.desk-summary-total strong { font-size: 28px; line-height: 32px; letter-spacing: -0.56px; font-variant-numeric: tabular-nums; }
+.desk-kit .desk-summary-main { width: 100%; min-height: 52px; justify-content: center; margin-top: var(--space-2); font-size: 17px; white-space: normal; }
+.desk-added { margin: 0 0 var(--space-3); font-size: 16px; }
+.desk-log-none { margin: 0; font-size: 16px; }

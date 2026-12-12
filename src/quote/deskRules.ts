@@ -162,3 +162,38 @@ export const enterPicks = <T,>(matches: readonly T[]): T | undefined => matches.
 /** Someone new needs a first and last name, and a mobile or an email, so the college can reach them. */
 export const reachProblem = (mobile: string, email: string): string | undefined =>
   mobile.trim() === '' && email.trim() === '' ? 'Enter a mobile or an email, so the college can reach them.' : undefined;
+
+/**
+ * What a class costs in the summary. Once onCourse has priced the enrolment it is what onCourse says, for everyone
+ * enrolling in it, discounts included. Before that it is the class's listed fee for each person. Undefined when the
+ * class has no listed fee and there is no price yet: the summary then shows no figure rather than a guess.
+ */
+export const classPrice = (item: { id: number; fee: number | null }, people: number, lines: readonly { classId: number; total: number }[] | undefined): number | undefined => {
+  const own = lines?.filter(line => line.classId === item.id) ?? [];
+  if (own.length > 0) return own.reduce((sum, line) => sum + Math.round(line.total * 100), 0) / 100;
+  return item.fee === null ? undefined : Math.round(item.fee * 100) * Math.max(people, 1) / 100;
+};
+
+/** How the payment step will finish, for the label on the main button. */
+export type DeskOutcome =
+  | { kind: 'undecided' }
+  | { kind: 'free' }
+  | { kind: 'voucher' }
+  | { kind: 'later'; amount: string }
+  | { kind: 'paid'; amount: string; by: string };
+
+/**
+ * The main button says what pressing it does, as the design system's Front desk pattern asks: "Continue to
+ * payment", "Cash received · $165.00", "Enrol and invoice $165.00".
+ */
+export const mainLabel = (stage: DeskStage, outcome: DeskOutcome): string => {
+  if (stage === 'student') return 'Continue to classes';
+  if (stage === 'classes') return 'Continue to payment';
+  switch (outcome.kind) {
+    case 'undecided': return 'Enrol';
+    case 'free': return 'Enrol, nothing to pay';
+    case 'voucher': return 'Enrol, paid by gift voucher';
+    case 'later': return `Enrol and invoice ${outcome.amount}`;
+    case 'paid': return isCash(outcome.by) ? `Cash received · ${outcome.amount}` : `${outcome.by} · ${outcome.amount}`;
+  }
+};
