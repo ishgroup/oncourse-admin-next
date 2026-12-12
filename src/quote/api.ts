@@ -1,6 +1,6 @@
 import { apiRequest } from '../api/http';
 import { buildSearch } from '../lists/rules';
-import { payAmounts, type DeskVoucher } from './deskRules';
+import { payAmounts, personSearch, type DeskPerson, type DeskVoucher } from './deskRules';
 
 export interface QuotePerson { id: number; name: string; email: string | null }
 export interface QuoteClass { id: number; name: string; code: string; starts: string | null; fee: number | null; placesLeft: number | null; /** The class's course, for its waiting list. */ courseId: number | null; /** Whether that course keeps a waiting list. */ waitingList: boolean }
@@ -25,6 +25,28 @@ const toClass = (row: PlainAnswer['rows'][number]): QuoteClass => ({ id: Number(
 export const findPeople = async (typed: string, signal?: AbortSignal): Promise<QuotePerson[]> => {
   const search = buildSearch(typed, ['firstName', 'lastName', 'email']);
   return search ? (await plain('Contact', PERSON_COLUMNS, `(${search}) and isCompany is false`, signal)).rows.map(toPerson) : [];
+};
+
+/**
+ * People for the front desk's search: by name, email or mobile, with the contact details that tell two people of
+ * one name apart. What was typed is quoted, so it can only ever be searched for.
+ */
+export const findDeskPeople = async (typed: string, signal?: AbortSignal): Promise<DeskPerson[]> => {
+  const search = personSearch(typed);
+  if (!search) return [];
+  const rows = (await plain('Contact', 'firstName,lastName,email,mobilePhone', `(${search}) and isCompany is false`, signal)).rows;
+  const people: DeskPerson[] = rows.map(row => ({ id: Number(row.id), name: [row.values[0], row.values[1]].filter(Boolean).join(' ') || 'No name', email: row.values[2] ?? null, mobile: row.values[3] ?? null }));
+  if (people.length === 0) return people;
+  // What each person found still owes, in one request. A label only: if the role may not see invoices, or the
+  // request fails, the people are shown without it.
+  try {
+    const answer = await apiRequest<PlainAnswer>(`/list/plain?entity=Invoice&columns=contact.id,amountOwing&search=${encodeURIComponent(`contact.id in (${people.map(person => person.id).join(',')}) and amountOwing > 0`)}&pageSize=200`, { signal });
+    const owing = new Map<number, number>();
+    for (const row of answer.rows) { const id = number(row.values[0]); const amount = number(row.values[1]); if (id !== null && amount !== null) owing.set(id, (owing.get(id) ?? 0) + Math.round(amount * 100)); }
+    return people.map(person => ({ ...person, owing: (owing.get(person.id) ?? 0) / 100 }));
+  } catch {
+    return people;
+  }
 };
 
 /** Classes that can still be enrolled in: not cancelled and not yet finished. */

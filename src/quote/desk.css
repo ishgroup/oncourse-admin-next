@@ -53,3 +53,21 @@
 .desk-voucher-list { margin: 0 0 var(--space-3); display: grid; gap: var(--space-2); }
 .desk-voucher-list li { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-control); }
 .desk-due { margin: 0 0 var(--space-4); font-size: 17px; }
+
+/* The student step, to the design system's Front desk pattern: one large search, people as rows, Select. */
+.desk-people { margin-top: var(--space-3); }
+.desk-bigsearch { width: 100%; min-height: 56px; padding: 0 var(--space-4); border: 1.5px solid var(--line); border-radius: var(--radius-control); background: var(--surface); font: inherit; font-size: 18px; color: var(--ink); }
+.desk-bigsearch:focus-visible { outline: 3px solid var(--brand-soft); border-color: var(--brand); }
+.desk-search-hint { margin: var(--space-2) 0 var(--space-3); color: var(--muted); font-size: 16px; }
+.desk-empty { font-size: 16px; }
+.desk-picks { display: grid; gap: var(--space-2); margin: 0 0 var(--space-3); }
+.desk-kit .desk-picks .desk-pick { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); }
+.desk-avatar { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--brand); color: var(--on-brand); font-weight: 600; font-size: 13px; }
+.desk-pick-who { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; }
+.desk-pick-who strong { font-size: 17px; }
+.desk-pick-how { color: var(--muted); font-size: 16px; overflow-wrap: anywhere; }
+.desk-pick .oc-btn { flex: none; min-height: 44px; }
+.desk-newrow { display: block; width: 100%; min-height: 52px; padding: 0 var(--space-4); border: 1.5px dashed var(--line); border-radius: var(--radius-control); background: none; color: var(--ink); font: inherit; font-size: 16px; text-align: left; cursor: pointer; }
+.desk-newrow:hover { border-color: var(--brand); background: var(--brand-soft); }
+.desk-newrow:focus-visible { outline: 3px solid var(--brand-soft); border-color: var(--brand); }
+@media (max-width: 560px) { .desk-kit .desk-picks .desk-pick { flex-wrap: wrap; } .desk-pick-who { flex: 1 1 0; min-width: 60%; } .desk-pick .oc-btn { width: 100%; justify-content: center; } }

@@ -3,6 +3,7 @@ import { ApiError } from '../api/http';
 import { addPerson, BLANK_PERSON, findLikely, newPersonProblems, type Likely, type NewPerson } from '../people/api';
 import { FullLink } from '../shell/FullLink';
 import type { QuotePerson } from './api';
+import { reachProblem } from './deskRules';
 
 type Step =
   | { at: 'form' }
@@ -14,7 +15,7 @@ type Step =
   | { at: 'unknown' };
 
 /**
- * Adds someone new at the front desk with a name and a mobile number, then hands them to the enrolment.
+ * Adds someone new at the front desk with a name and a mobile or an email, then hands them to the enrolment.
  * It uses the full client's own rules, duplicate check and save (src/people/api.ts): nothing is stated about the
  * person beyond what was typed. Anyone who may already be in onCourse is shown first, to be chosen instead.
  */
@@ -24,15 +25,17 @@ export const DeskNewPerson = ({ onPerson, onClose }: { onPerson: (person: QuoteP
   const [form, setForm] = useState<NewPerson>(BLANK_PERSON);
   const [checked, setChecked] = useState(false);
   const [step, setStep] = useState<Step>({ at: 'form' });
-  const problems = newPersonProblems(form, today);
+  // The full form needs only a name. The desk also needs a way to reach them (the design system's rule for a walk-in).
+  const reach = reachProblem(form.mobile, form.email);
+  const problems = { ...newPersonProblems(form, today), ...(reach ? { mobile: reach } : {}) };
   const name = `${form.firstName.trim()} ${form.lastName.trim()}`.trim();
   const busy = step.at === 'checking' || step.at === 'saving';
-  const set = (key: 'firstName' | 'lastName' | 'mobile', value: string) => { setForm(current => ({ ...current, [key]: value })); if (step.at !== 'form') setStep({ at: 'form' }); };
+  const set = (key: 'firstName' | 'lastName' | 'mobile' | 'email', value: string) => { setForm(current => ({ ...current, [key]: value })); if (step.at !== 'form') setStep({ at: 'form' }); };
 
   const save = () => {
     setStep({ at: 'saving' });
     addPerson(form).then(
-      id => onPerson({ id, name, email: null }),
+      id => onPerson({ id, name, email: form.email.trim() || null }),
       (error: unknown) => {
         // A refusal is certain: nothing was saved. Anything else may have been saved before the answer was lost.
         if (error instanceof ApiError && (error.failure === 'rejected' || error.failure === 'forbidden')) setStep({ at: 'refused', reason: error.failure === 'forbidden' ? 'Your role does not include adding people.' : error.detail ?? 'onCourse did not say why.' });
@@ -49,7 +52,7 @@ export const DeskNewPerson = ({ onPerson, onClose }: { onPerson: (person: QuoteP
     findLikely(form).then(likely => { if (likely.length === 0) save(); else setStep({ at: 'review', likely }); }, () => setStep({ at: 'review', likely: null }));
   };
 
-  const field = (key: 'firstName' | 'lastName' | 'mobile', label: string, more: { type?: string; complete: string; optional?: boolean }) => {
+  const field = (key: 'firstName' | 'lastName' | 'mobile' | 'email', label: string, more: { type?: string; complete: string; optional?: boolean }) => {
     const problem = checked ? problems[key] : undefined;
     return (
       <div className="oc-field">
@@ -66,7 +69,8 @@ export const DeskNewPerson = ({ onPerson, onClose }: { onPerson: (person: QuoteP
       <div className="desk-new-fields">
         {field('firstName', 'First name', { complete: 'off' })}
         {field('lastName', 'Last name', { complete: 'off' })}
-        {field('mobile', 'Mobile', { type: 'tel', complete: 'off', optional: true })}
+        {field('mobile', 'Mobile', { type: 'tel', complete: 'off' })}
+        {field('email', 'Email', { type: 'email', complete: 'off' })}
       </div>
       {step.at === 'review' && (
         <div className="desk-new-likely" role="group" aria-label="Already in onCourse?">
@@ -95,7 +99,7 @@ export const DeskNewPerson = ({ onPerson, onClose }: { onPerson: (person: QuoteP
           : step.at !== 'unknown' && <button type="submit" className="oc-btn oc-btn--primary" disabled={busy}>{step.at === 'checking' ? 'Checking…' : step.at === 'saving' ? 'Adding…' : 'Add and choose'}</button>}
         <button type="button" className="oc-btn" disabled={busy} onClick={onClose}>{step.at === 'unknown' ? 'Close' : 'Cancel'}</button>
       </p>
-      <p className="muted">Need an email, address or date of birth as well? Use <FullLink to="/people/new">the full form</FullLink>.</p>
+      <p className="muted">Need an address or date of birth as well? Use <FullLink to="/people/new">the full form</FullLink>.</p>
     </form>
   );
 };

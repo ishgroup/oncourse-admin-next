@@ -11,7 +11,6 @@ afterEach(() => { vi.unstubAllGlobals(); });
 const peoplePath = (text: string) => `/list/plain?entity=Contact&columns=firstName,lastName,email&search=${encodeURIComponent(text)}&pageSize=8`;
 const classPath = (text: string) => `/list/plain?entity=CourseClass&columns=course.name,uniqueCode,startDateTime,feeIncGst,placesLeft,course.id,course.allowWaitingLists&search=${encodeURIComponent(text)}&pageSize=8`;
 const sam = { id: '70', values: ['Sam', 'Lee', 'sam@example.test'] };
-const kim = { id: '71', values: ['Kim', 'Tran', null] };
 const barista = { id: '200', values: ['Barista Basics', 'BAR-3', '2027-02-08T07:00:00.000Z', '165.00', '3'] };
 // As the service lists them: the college's own kinds are 'Other', 'Cheque' or 'Credit card'; the system's have no id.
 const types = [
@@ -24,7 +23,7 @@ const types = [
 ];
 const gets = {
   [peoplePath('id == 70')]: { rows: [sam] },
-  [peoplePath('(firstName ~ "kim" or lastName ~ "kim" or email ~ "kim") and isCompany is false')]: { rows: [kim] },
+  [`/list/plain?entity=Contact&columns=firstName,lastName,email,mobilePhone&search=${encodeURIComponent('(firstName ~ "kim" or lastName ~ "kim" or email ~ "kim" or mobilePhone ~ "kim") and isCompany is false')}&pageSize=8`]: { rows: [{ id: '71', values: ['Kim', 'Tran', null, '0400555209'] }] },
   [classPath('id == 200')]: { rows: [barista] },
   '/preference/payment/type': types
 };
@@ -112,8 +111,8 @@ describe('the front desk', () => {
     const steps = screen.getByRole('navigation', { name: 'Front desk steps' });
     await userEvent.click(within(steps).getByRole('button', { name: /Student/ }));
     const box = screen.getByLabelText('Add another person');
-    await userEvent.type(box, 'kim{Enter}');
-    await userEvent.click(await screen.findByRole('button', { name: 'Add' }));
+    await userEvent.type(box, 'kim');
+    await userEvent.click(await screen.findByRole('button', { name: /^Select/ }));
     await userEvent.click(within(steps).getByRole('button', { name: /Payment/ }));
     await waitFor(() => expect(screen.getByText('One invoice, made out to Sam Lee.')).toBeTruthy());
     const step = await pay();

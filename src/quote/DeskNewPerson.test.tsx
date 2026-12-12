@@ -19,19 +19,31 @@ const open = (rows: object[] | 'fail' = [], more: object = {}) => {
 };
 const adds = (calls: Call[]) => calls.filter(call => call.url === '/a/v1/list/entity/contact' && call.method === 'POST');
 const fill = async () => {
-  await userEvent.click(await screen.findByRole('button', { name: 'Add a new person' }));
+  await userEvent.click(await screen.findByRole('button', { name: '+ New walk-in student' }));
   const form = within(screen.getByRole('form', { name: 'Add a new person' }));
   await userEvent.type(form.getByLabelText('First name'), 'Ana');
   await userEvent.type(form.getByLabelText('Last name'), 'Reyes');
-  await userEvent.type(form.getByLabelText(/^Mobile/), '0400 111 222');
+  await userEvent.type(form.getByLabelText('Mobile'), '0400 111 222');
   return form;
 };
 
 describe('adding someone new at the front desk', () => {
-  it('asks for a name and a mobile only', async () => {
+  it('asks for a name, a mobile and an email, and nothing else', async () => {
     open();
     const form = await fill();
-    expect(form.getAllByRole('textbox').map(input => input.getAttribute('id')?.split('-').pop())).toEqual(['firstName', 'lastName', 'mobile']);
+    expect(form.getAllByRole('textbox').map(input => input.getAttribute('id')?.split('-').pop())).toEqual(['firstName', 'lastName', 'mobile', 'email']);
+  });
+  it('needs a mobile or an email, so the college can reach them', async () => {
+    const calls = open();
+    await userEvent.click(await screen.findByRole('button', { name: '+ New walk-in student' }));
+    const form = within(screen.getByRole('form', { name: 'Add a new person' }));
+    await userEvent.type(form.getByLabelText('First name'), 'Ana');
+    await userEvent.type(form.getByLabelText('Last name'), 'Reyes');
+    await userEvent.click(form.getByRole('button', { name: 'Add and choose' }));
+    expect(form.getByText('Enter a mobile or an email, so the college can reach them.')).toBeTruthy();
+    expect(adds(calls)).toHaveLength(0);
+    await userEvent.type(form.getByLabelText('Email'), 'ana@example.test');
+    expect(form.queryByText('Enter a mobile or an email, so the college can reach them.')).toBeNull();
   });
   it('adds them in one press when nobody like them is in onCourse, and chooses them for the enrolment', async () => {
     const calls = open();
@@ -87,7 +99,7 @@ describe('adding someone new at the front desk', () => {
   });
   it('will not add a person with no name', async () => {
     const calls = open();
-    await userEvent.click(await screen.findByRole('button', { name: 'Add a new person' }));
+    await userEvent.click(await screen.findByRole('button', { name: '+ New walk-in student' }));
     const form = within(screen.getByRole('form', { name: 'Add a new person' }));
     await userEvent.click(form.getByRole('button', { name: 'Add and choose' }));
     expect(form.getByText('Enter a first name.')).toBeTruthy();
@@ -97,10 +109,10 @@ describe('adding someone new at the front desk', () => {
 });
 
 describe('the same form in the front desk app', () => {
-  it('sends anyone who needs more than a name and mobile to the full form in the full client', async () => {
+  it('sends anyone who needs more than that to the full form in the full client', async () => {
     fakeServer({ gets: { '/preference/payment/type': [] } });
     render(<MemoryRouter><DeskApp /></MemoryRouter>);
-    await userEvent.click(await screen.findByRole('button', { name: 'Add a new person' }));
+    await userEvent.click(await screen.findByRole('button', { name: '+ New walk-in student' }));
     expect(screen.getByRole('link', { name: 'the full form' }).getAttribute('href')).toBe('/next/people/new');
   });
 });

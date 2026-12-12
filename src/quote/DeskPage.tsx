@@ -8,9 +8,10 @@ import { useSession } from '../session/SessionContext';
 import { Band } from '../shell/Band';
 import { FullLink } from '../shell/FullLink';
 import { DeskNewPerson } from './DeskNewPerson';
+import { DeskPeople } from './DeskPeople';
 import { DeskVouchers } from './DeskVouchers';
 import { DeskWaiting } from './DeskWaiting';
-import { deskPayments, recentPaymentUse, findClasses, findPeople, lineKey, saveEnrolment, suggestClasses, type DeskPayment, type QuoteClass, type QuotePerson, type Saved } from './api';
+import { deskPayments, recentPaymentUse, findClasses, lineKey, saveEnrolment, suggestClasses, type DeskPayment, type QuoteClass, type Saved } from './api';
 import { DiscountChoice, Finder, useCart } from './QuotePage';
 import { canOpenStage, cashChange, DESK_STAGES, firstStage, applyVouchers, byUse, isCash, isFull, type DeskVoucher, nextStage, type DeskStage } from './deskRules';
 import { placesLeft } from '../status/status';
@@ -209,9 +210,8 @@ export const DeskPage = () => {
               ))}
             </ul>
           )}
-          {!locked && <Finder<QuotePerson> key={people.length} label={people.length === 0 ? 'Find the person' : 'Add another person'} hint="First name, last name or email" find={findPeople} has={item => people.some(person => person.id === item.id)} onAdd={item => setPeople(current => [...current, item])}
-            row={item => <><strong>{item.name}</strong> {item.email && <span className="quiet">{item.email}</span>}</>} />}
-          {!locked && !adding && <p className="muted">Not here? <button type="button" className="link-button" onClick={() => setAdding(true)}>Add a new person</button></p>}
+          {!locked && <DeskPeople key={people.length} label={people.length === 0 ? 'Find the person' : 'Add another person'} has={id => people.some(person => person.id === id)} onSelect={person => setPeople(current => [...current, { id: person.id, name: person.name, email: person.email }])} />}
+          {!locked && !adding && <button type="button" className="desk-newrow" onClick={() => setAdding(true)}>+ New walk-in student</button>}
           {!locked && adding && <DeskNewPerson onClose={() => setAdding(false)} onPerson={person => { setAdding(false); setPeople(current => current.some(item => item.id === person.id) ? current : [...current, person]); }} />}
           <p className="desk-next"><button type="button" className="oc-btn oc-btn--primary" disabled={!canOpenStage('classes', chosenCount)} onClick={() => go(nextStage('student') ?? 'classes')}>Next: classes</button></p>
         </section>
