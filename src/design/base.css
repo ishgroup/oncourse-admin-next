@@ -473,6 +473,8 @@ a { color: var(--primary-on-tint); }
   @starting-style { .peek, .saved-note, .banner-done { opacity: 0; } }
 }
 .preview-note { margin: 0; padding: 6px 16px; background: #1f2440; color: #fff; font-size: 13px; text-align: center; }
+.preview-switch { margin: 0; padding: 0 16px 6px; background: #1f2440; text-align: center; }
+.preview-switch button { border: 0; background: none; color: #fff; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; min-height: 36px; }
 
 /* Front desk: one column, larger type, big targets. Read standing up, used with someone waiting. */
 .desk { max-width: 760px; font-size: 17px; }

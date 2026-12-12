@@ -44,6 +44,11 @@ if (!root) throw new Error('Missing root element');
 createRoot(root).render(
   <StrictMode>
     <p className="preview-note" role="status">{note}</p>
+    <p className="preview-switch">
+      <button type="button" onClick={() => { const next = new URLSearchParams(window.location.search); if (desk) next.delete('app'); else next.set('app', 'desk'); next.delete('at'); window.location.search = next.toString(); }}>
+        {desk ? 'Showing the front desk app. Show the full client' : 'Showing the full client. Show the front desk app'}
+      </button>
+    </p>
     <MemoryRouter initialEntries={[start]}>
       {desk ? <DeskApp /> : <App />}
     </MemoryRouter>

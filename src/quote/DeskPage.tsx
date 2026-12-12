@@ -7,6 +7,7 @@ import { areaByKey } from '../registry';
 import { useSession } from '../session/SessionContext';
 import { Band } from '../shell/Band';
 import { FullLink } from '../shell/FullLink';
+import { DeskNewPerson } from './DeskNewPerson';
 import { DeskWaiting } from './DeskWaiting';
 import { deskPayments, recentPaymentUse, findClasses, findPeople, lineKey, saveEnrolment, suggestClasses, type DeskPayment, type QuoteClass, type QuotePerson, type Saved } from './api';
 import { DiscountChoice, Finder, useCart } from './QuotePage';
@@ -83,6 +84,8 @@ export const DeskPage = () => {
   const [handed, setHanded] = useState('');
   // A full class picked in the search: it is never added to the enrolment, only offered the waiting list.
   const [full, setFull] = useState<QuoteClass>();
+  // Adding someone new, in place, when the search does not find them.
+  const [adding, setAdding] = useState(false);
   // What this desk has enrolled since the screen was opened. Kept on this screen only; the enrolments list has them all.
   const [log, setLog] = useState<Logged[]>([]);
   // Until the person moves between steps themselves, the desk follows what the address chose (a person and class
@@ -117,7 +120,7 @@ export const DeskPage = () => {
   const action = !canPay ? 'Enrol' : how === LATER || total === 0 ? 'Enrol, to pay later' : `Enrol and record ${formatMoney(total)} by ${chosen?.name ?? ''}`;
   const free = priced.status === 'priced' && total === 0;
 
-  const startAgain = () => { reset(); setFull(undefined); setHow(''); setHanded(''); setEmailStudents(true); setEmailInvoice(true); setStep({ at: 'building' }); moved.current = true; setStage('student'); };
+  const startAgain = () => { reset(); setFull(undefined); setAdding(false); setHow(''); setHanded(''); setEmailStudents(true); setEmailInvoice(true); setStep({ at: 'building' }); moved.current = true; setStage('student'); };
   const chosenCount = { people: people.length, classes: classes.length };
   const change = isCash(chosen?.name) && how !== LATER ? cashChange(total, handed) : undefined;
 
@@ -198,7 +201,8 @@ export const DeskPage = () => {
           )}
           {!locked && <Finder<QuotePerson> key={people.length} label={people.length === 0 ? 'Find the person' : 'Add another person'} hint="First name, last name or email" find={findPeople} has={item => people.some(person => person.id === item.id)} onAdd={item => setPeople(current => [...current, item])}
             row={item => <><strong>{item.name}</strong> {item.email && <span className="quiet">{item.email}</span>}</>} />}
-          {!locked && <p className="muted">Someone new? <FullLink to="/people/new">Add them</FullLink>, then enrol them from there.</p>}
+          {!locked && !adding && <p className="muted">Not here? <button type="button" className="link-button" onClick={() => setAdding(true)}>Add a new person</button></p>}
+          {!locked && adding && <DeskNewPerson onClose={() => setAdding(false)} onPerson={person => { setAdding(false); setPeople(current => current.some(item => item.id === person.id) ? current : [...current, person]); }} />}
           <p className="desk-next"><button type="button" className="oc-btn oc-btn--primary" disabled={!canOpenStage('classes', chosenCount)} onClick={() => go(nextStage('student') ?? 'classes')}>Next: classes</button></p>
         </section>
         )}
