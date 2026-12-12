@@ -64,7 +64,7 @@ describe('more record pages', () => {
     const calls = server();
     open('/list/sites/4');
     expect(await screen.findByRole('heading', { level: 1, name: 'Morwell campus' })).toBeTruthy();
-    expect(await text('Where')).toContain('1 High St, Morwell VIC 3840, Australia');
+    expect(await text('The site')).toContain('1 High St, Morwell VIC 3840, Australia');
     expect(await text('Size')).toContain('16 seats in 2 rooms');
     expect(within(screen.getByRole('region', { name: 'Rooms' })).getByRole('link', { name: 'Kitchen 2' }).getAttribute('href')).toBe('/list/rooms/5');
     const classes = await screen.findByRole('region', { name: 'Classes held here' });
