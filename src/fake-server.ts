@@ -9,6 +9,8 @@ export interface FakeServer {
   user?: { firstName: string; lastName: string };
   /** Record types the user may not list. */
   denied?: readonly string[];
+  /** Things the user may not do, as the permission check is asked: 'POST /preference', 'GET /user'. */
+  deniedAsks?: readonly string[];
   /** Records held, by record type. Each is served through the list path in the real server's shape. */
   records?: Record<string, FakeList>;
   /** Number of calls, from the first, that fail to connect before the server starts answering. */
@@ -85,7 +87,7 @@ const json = (body: unknown, status = 200) =>
  * Stands in for the onCourse server: in tests, and in the clickable preview. Returns the function to answer
  * requests with, and the list of calls made.
  */
-export const fakeAnswers = ({ session: startsAs = 'in', signIn, user, denied = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false, readOnly = [], gets = {}, sessions = [], fees = {}, refusals = {}, getsStartingWith = {}, offers = {}, uncounted = [], saveFails = false, rollFails = false, notes = {}, notesTrouble, contactTrouble, plainSearch, saveRefused, users, userTrouble, putTrouble = {}, waitingTrouble }: FakeServer = {}) => {
+export const fakeAnswers = ({ session: startsAs = 'in', signIn, user, denied = [], deniedAsks = [], records = {}, failFirst = 0, stallAccess = false, classes = {}, single = {}, refuseLayout = false, readOnly = [], gets = {}, sessions = [], fees = {}, refusals = {}, getsStartingWith = {}, offers = {}, uncounted = [], saveFails = false, rollFails = false, notes = {}, notesTrouble, contactTrouble, plainSearch, saveRefused, users, userTrouble, putTrouble = {}, waitingTrouble }: FakeServer = {}) => {
   const staff = [...(users ?? [])];
   let session = startsAs;
   let accessAsked = 0;
@@ -128,6 +130,7 @@ export const fakeAnswers = ({ session: startsAs = 'in', signIn, user, denied = [
     if (url === '/a/v1/access' && method === 'POST') {
       accessAsked++;
       if (stallAccess && accessAsked > 1) return new Promise<Response>(() => { /* never answers */ });
+      if (deniedAsks.includes(`${(body as { method?: string }).method ?? ''} ${(body?.path ?? '').replace('/a/v1', '')}`)) return json({ hasAccess: false, cause: '' });
       if ((body?.path ?? '').includes('/checkout/')) return json({ hasAccess: !readOnly.includes('Enrolment') && !denied.includes('Enrolment'), cause: '' });
       if ((body?.path ?? '').includes('/courseClass/duplicate')) return json({ hasAccess: !readOnly.includes('CourseClass') && !denied.includes('CourseClass'), cause: '' });
       if (/\/list\/entity\/waitingList$/.test(body?.path ?? '') && (body as { method?: string }).method === 'POST') return json({ hasAccess: !readOnly.includes('WaitingList'), cause: '' });

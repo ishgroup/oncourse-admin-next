@@ -34,3 +34,23 @@ describe('function registry', () => {
     expect(searchFunctions('zzz')).toEqual([]);
   });
 });
+
+describe('access rules for functions that are not lists', () => {
+  it('names only functions that exist, and never one that already has a list rule for the same thing asked twice', async () => {
+    const { FUNCTION_ACCESS, LIST_ENTITY } = await import('./functions.access');
+    const { FUNCTIONS } = await import('./index');
+    const keys = new Set(FUNCTIONS.map(entry => entry.key));
+    for (const key of Object.keys(FUNCTION_ACCESS)) expect(keys.has(key), key).toBe(true);
+    for (const key of Object.keys(FUNCTION_ACCESS)) expect(key in LIST_ENTITY, key).toBe(false);
+  });
+  it('leaves without a rule only what needs no permission, or is decided elsewhere', async () => {
+    const { FUNCTION_ACCESS, LIST_ENTITY } = await import('./functions.access');
+    const { FUNCTIONS } = await import('./index');
+    const open = FUNCTIONS.filter(entry => !(entry.key in LIST_ENTITY) && !(entry.key in FUNCTION_ACCESS)).map(entry => entry.key).sort();
+    expect(open).toEqual(['batchPaymentIn', 'changeMyPassword', 'documentation', 'quickEnrol', 'releaseNotes', 'sendSupportRequest']);
+  });
+  it('asks with paths that carry no API root, since the check adds it', async () => {
+    const { FUNCTION_ACCESS } = await import('./functions.access');
+    for (const ask of Object.values(FUNCTION_ACCESS)) { expect(ask.path.startsWith('/')).toBe(true); expect(ask.path.startsWith('/a/')).toBe(false); }
+  });
+});

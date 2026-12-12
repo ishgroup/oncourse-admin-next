@@ -104,7 +104,7 @@ describe('wayfinding', () => {
     expect(screen.getByRole('link', { name: 'Use the existing onCourse sign-in page' }).getAttribute('href')).toBe('/login');
   });
 
-  describe('for a front-line role, which may enrol and may not see the accounts', () => {
+  describe('for a front-line role, which may enrol and may not see the banking', () => {
     const titles = () => [...screen.getByRole('navigation', { name: 'Main' }).querySelectorAll('a')].map(link => link.textContent);
 
     it('opens on the front desk, and the menu leaves out what the role may not open', async () => {
@@ -118,7 +118,7 @@ describe('wayfinding', () => {
     });
 
     it('still reaches the dashboard when it is chosen from the menu', async () => {
-      fakeServer({ denied: ['Account'] });
+      fakeServer({ denied: ['Banking'] });
       renderAt('/');
       await screen.findByRole('heading', { level: 1, name: 'Front desk' });
       await userEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Dashboard' }));
@@ -126,7 +126,7 @@ describe('wayfinding', () => {
     });
 
     it('leaves out a list the role may not open', async () => {
-      fakeServer({ denied: ['Account', 'Enrolment'] });
+      fakeServer({ denied: ['Banking', 'Enrolment'] });
       renderAt('/areas');
       await screen.findByRole('heading', { level: 1, name: 'All areas' });
       // Without Enrolment the role cannot enrol either, so it is not a front-line role and keeps the full menu.
