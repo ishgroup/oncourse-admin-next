@@ -44,3 +44,12 @@
 .desk-new-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-3); }
 .desk-new-likely { margin-top: var(--space-3); }
 .desk-new-person .desk-actions { margin: var(--space-3) 0 var(--space-2); }
+
+/* Gift vouchers in the payment step: the code and Apply on one line, then what each voucher pays. */
+.desk-vouchers { margin: 0 0 var(--space-4); }
+.desk-voucher-form label { display: block; margin-bottom: var(--space-1); font-weight: 600; }
+.desk-voucher-row { display: flex; gap: var(--space-2); max-width: 420px; }
+.desk-voucher-row .oc-input { flex: 1 1 auto; min-width: 0; }
+.desk-voucher-list { margin: 0 0 var(--space-3); display: grid; gap: var(--space-2); }
+.desk-voucher-list li { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-control); }
+.desk-due { margin: 0 0 var(--space-4); font-size: 17px; }

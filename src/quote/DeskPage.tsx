@@ -8,10 +8,11 @@ import { useSession } from '../session/SessionContext';
 import { Band } from '../shell/Band';
 import { FullLink } from '../shell/FullLink';
 import { DeskNewPerson } from './DeskNewPerson';
+import { DeskVouchers } from './DeskVouchers';
 import { DeskWaiting } from './DeskWaiting';
 import { deskPayments, recentPaymentUse, findClasses, findPeople, lineKey, saveEnrolment, suggestClasses, type DeskPayment, type QuoteClass, type QuotePerson, type Saved } from './api';
 import { DiscountChoice, Finder, useCart } from './QuotePage';
-import { canOpenStage, cashChange, DESK_STAGES, firstStage, byUse, isCash, isFull, nextStage, type DeskStage } from './deskRules';
+import { canOpenStage, cashChange, DESK_STAGES, firstStage, applyVouchers, byUse, isCash, isFull, type DeskVoucher, nextStage, type DeskStage } from './deskRules';
 import { placesLeft } from '../status/status';
 import { Badge, Stepper, System } from '../ui';
 import './desk.css';
@@ -30,7 +31,7 @@ interface Logged { people: string[]; classes: string[]; total: number; paidBy: s
 /** Places left as a badge: Full is bad, three or fewer a warning. */
 const Places = ({ left }: { left: number | null }) => { const shown = placesLeft(left); return shown ? <> <Badge kind={shown.kind}>{shown.label}</Badge></> : null; };
 
-interface Summary { people: string[]; classes: string[]; total: number; paidBy: string | null; emailStudents: boolean; emailInvoice: boolean }
+interface Summary { people: string[]; classes: string[]; total: number; paidBy: string | null; /** Money recorded by the way of paying. */ paid: number; /** Paid by gift voucher. */ byVoucher: number; emailStudents: boolean; emailInvoice: boolean }
 
 const LATER = 'later';
 
@@ -86,6 +87,8 @@ export const DeskPage = () => {
   const [full, setFull] = useState<QuoteClass>();
   // Adding someone new, in place, when the search does not find them.
   const [adding, setAdding] = useState(false);
+  // Gift vouchers applied to this enrolment. What each pays is worked out from the total, so it follows the price.
+  const [vouchers, setVouchers] = useState<DeskVoucher[]>([]);
   // What this desk has enrolled since the screen was opened. Kept on this screen only; the enrolments list has them all.
   const [log, setLog] = useState<Logged[]>([]);
   // Until the person moves between steps themselves, the desk follows what the address chose (a person and class
@@ -115,20 +118,27 @@ export const DeskPage = () => {
   const chosen = methods.status === 'ready' ? methods.items.find(method => String(method.id) === how) : undefined;
   // A class can fill between being chosen and being paid for, or arrive full from a link: it is never enrolled into here.
   const fullChosen = classes.filter(item => isFull(item.placesLeft));
-  const canPay = fullChosen.length === 0 && priced.status === 'priced' && applied !== undefined && (how === LATER || chosen !== undefined);
+  const cover = applyVouchers(total, vouchers);
+  // What is left to pay in money once the vouchers have paid their part. Nothing left means no way of paying is needed.
+  const due = cover.left;
+  const byVoucher = total > 0 && due === 0;
+  // The ways to pay are only asked for when there is money left to take.
+  const needsPay = priced.status === 'priced' && total > 0 && !byVoucher;
+  const canPay = fullChosen.length === 0 && priced.status === 'priced' && applied !== undefined && (byVoucher || how === LATER || chosen !== undefined);
   const payer = people[0];
-  const action = !canPay ? 'Enrol' : how === LATER || total === 0 ? 'Enrol, to pay later' : `Enrol and record ${formatMoney(total)} by ${chosen?.name ?? ''}`;
+  const action = !canPay ? 'Enrol' : byVoucher ? 'Enrol, paid by gift voucher' : how === LATER || total === 0 ? 'Enrol, to pay later' : `Enrol and record ${formatMoney(due)} by ${chosen?.name ?? ''}`;
   const free = priced.status === 'priced' && total === 0;
 
-  const startAgain = () => { reset(); setFull(undefined); setAdding(false); setHow(''); setHanded(''); setEmailStudents(true); setEmailInvoice(true); setStep({ at: 'building' }); moved.current = true; setStage('student'); };
+  const startAgain = () => { reset(); setFull(undefined); setAdding(false); setVouchers([]); setHow(''); setHanded(''); setEmailStudents(true); setEmailInvoice(true); setStep({ at: 'building' }); moved.current = true; setStage('student'); };
   const chosenCount = { people: people.length, classes: classes.length };
-  const change = isCash(chosen?.name) && how !== LATER ? cashChange(total, handed) : undefined;
+  const change = isCash(chosen?.name) && how !== LATER && !byVoucher ? cashChange(due, handed) : undefined;
 
   const save = () => {
     if (!canPay || priced.status !== 'priced' || !applied || step.at === 'saving') return;
-    const summary: Summary = { people: people.map(person => person.name), classes: classes.map(item => item.name), total, paidBy: how === LATER || total === 0 ? null : chosen?.name ?? null, emailStudents, emailInvoice };
+    const paying = how === LATER || due === 0 ? undefined : chosen;
+    const summary: Summary = { people: people.map(person => person.name), classes: classes.map(item => item.name), total, paidBy: paying?.name ?? null, paid: paying ? due : 0, byVoucher: cover.covered, emailStudents, emailInvoice };
     setStep({ at: 'saving' });
-    saveEnrolment(people.map(person => person.id), classes.map(item => item.id), applied, { paymentId: how === LATER || total === 0 ? null : chosen?.id ?? null, amount: total, emailStudents, emailInvoice }).then(
+    saveEnrolment(people.map(person => person.id), classes.map(item => item.id), applied, { paymentId: paying?.id ?? null, amount: total, vouchers: cover.applied, emailStudents, emailInvoice }).then(
       saved => { setStep({ at: 'done', saved, summary }); setLog(current => [{ people: summary.people, classes: summary.classes, total: summary.total, paidBy: summary.paidBy, at: new Date().toISOString() }, ...current]); },
       (error: unknown) => {
         // A refusal is certain: nothing was saved. Anything else may have been saved before the answer was lost.
@@ -162,7 +172,7 @@ export const DeskPage = () => {
               <dt>Invoice</dt>
               <dd>{saved.invoiceId !== null ? <RecordLink entity="AbstractInvoice" id={saved.invoiceId}>{saved.invoiceNumber !== null ? `Invoice ${saved.invoiceNumber}` : 'Open the invoice'}</RecordLink> : 'Created'} for {formatMoney(summary.total)}</dd>
               <dt>Payment</dt>
-              <dd>{summary.paidBy ? `${formatMoney(summary.total)} recorded by ${summary.paidBy}` : summary.total === 0 ? 'Nothing to pay' : `Not paid yet. ${formatMoney(saved.owing)} is owing.`}</dd>
+              <dd>{[summary.byVoucher > 0 && `${formatMoney(summary.byVoucher)} paid by gift voucher`, summary.paidBy && `${formatMoney(summary.paid)} recorded by ${summary.paidBy}`].filter(Boolean).join(', and ') || (summary.total === 0 ? 'Nothing to pay' : '')}{!summary.paidBy && summary.total > 0 && saved.owing > 0 && `${summary.byVoucher > 0 ? '. ' : ''}${summary.byVoucher > 0 ? `${formatMoney(saved.owing)} is still owing.` : `Not paid yet. ${formatMoney(saved.owing)} is owing.`}`}</dd>
               <dt>Emails</dt>
               <dd>{[summary.emailStudents && 'a confirmation to each student', summary.emailInvoice && 'the invoice to the payer'].filter(Boolean).join(' and ') || 'None sent'}{(summary.emailStudents || summary.emailInvoice) && ', sent by onCourse shortly'}</dd>
             </dl>
@@ -267,9 +277,11 @@ export const DeskPage = () => {
         {stage === 'payment' && priced.status === 'priced' && (
           <section className="oc-section desk-step" aria-labelledby="desk-pay">
             <h2 id="desk-pay">{free ? 'Confirm' : 'How are they paying?'}</h2>
-            {!free && methods.status === 'loading' && <p className="muted" role="status">Loading the ways to pay…</p>}
-            {!free && methods.status === 'failed' && <p className="banner" role="alert">The ways to pay could not be read. You can still enrol now and take payment later.</p>}
-            {!free && (
+            {!free && <DeskVouchers payerId={payer?.id} vouchers={vouchers} applied={cover.applied} locked={locked} onAdd={voucher => setVouchers(current => [...current, voucher])} onRemove={id => setVouchers(current => current.filter(item => item.id !== id))} />}
+            {!free && cover.covered > 0 && <p className="desk-due" role="status">{byVoucher ? <>Gift voucher pays the whole <strong>{formatMoney(total)}</strong>. Nothing else to pay.</> : <>Gift voucher pays {formatMoney(cover.covered)}. <strong>{formatMoney(due)}</strong> left to pay.</>}</p>}
+            {needsPay && methods.status === 'loading' && <p className="muted" role="status">Loading the ways to pay…</p>}
+            {needsPay && methods.status === 'failed' && <p className="banner" role="alert">The ways to pay could not be read. You can still enrol now and take payment later.</p>}
+            {needsPay && (
               <fieldset className="desk-pay" disabled={locked}>
                 <legend className="visually-hidden">How are they paying?</legend>
                 {methods.status === 'ready' && methods.items.map(method => (
@@ -284,8 +296,8 @@ export const DeskPage = () => {
                 </label>
               </fieldset>
             )}
-            {!free && methods.status === 'ready' && methods.items.length > 0 && <p className="muted desk-pay-note">Choose how the payment was taken at the desk. This records it; it does not take the money.</p>}
-            {!free && isCash(chosen?.name) && (
+            {needsPay && methods.status === 'ready' && methods.items.length > 0 && <p className="muted desk-pay-note">Choose how the payment was taken at the desk. This records it; it does not take the money.</p>}
+            {needsPay && isCash(chosen?.name) && (
               <div className="desk-cash">
                 <label htmlFor={`${group}-handed`}>Cash handed over</label>
                 <input id={`${group}-handed`} inputMode="decimal" value={handed} disabled={locked} onChange={event => setHanded(event.target.value)} aria-describedby={`${group}-change`} />
@@ -294,7 +306,7 @@ export const DeskPage = () => {
                 </p>
               </div>
             )}
-            {!free && <p className="muted">Paying by card through onCourse is not on this screen yet. Use <a href="/checkout">Checkout in existing onCourse</a> for that.</p>}
+            {needsPay && <p className="muted">Paying by card through onCourse is not on this screen yet. Use <a href="/checkout">Checkout in existing onCourse</a> for that.</p>}
             <fieldset className="desk-emails" disabled={locked}>
               <legend>Emails onCourse will send</legend>
               <label><input type="checkbox" checked={emailStudents} onChange={event => setEmailStudents(event.target.checked)} /> A confirmation to each student</label>
@@ -309,7 +321,8 @@ export const DeskPage = () => {
                 <ul>
                   <li>{listed(people.map(person => person.name))} will be enrolled in {listed(classes.map(item => item.name))}.</li>
                   <li>An invoice for {formatMoney(total)} will be created{payer ? `, made out to ${payer.name}` : ''}.</li>
-                  <li>{free ? 'There is nothing to pay.' : how === LATER ? `No payment will be recorded. ${formatMoney(total)} will be owing.` : `A payment of ${formatMoney(total)} by ${chosen?.name ?? ''} will be recorded as received today.`}</li>
+                  {cover.covered > 0 && <li>{formatMoney(cover.covered)} will be taken from {vouchers.filter(voucher => cover.applied[voucher.id]).length === 1 ? `gift voucher ${vouchers.find(voucher => cover.applied[voucher.id])?.code ?? ''}` : 'the gift vouchers'}. This cannot be undone here.</li>}
+                  <li>{free ? 'There is nothing to pay.' : byVoucher ? 'Nothing else is to be paid.' : how === LATER ? `No payment will be recorded. ${formatMoney(due)} will be owing.` : `A payment of ${formatMoney(due)} by ${chosen?.name ?? ''} will be recorded as received today.`}</li>
                   <li>{emailStudents || emailInvoice ? `onCourse will email ${[emailStudents && 'a confirmation to each student', emailInvoice && 'the invoice to the payer'].filter(Boolean).join(' and ')}.` : 'No emails will be sent.'}</li>
                 </ul>
                 <p className="desk-actions">
