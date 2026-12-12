@@ -51,6 +51,45 @@ describe('sign-in and permissions', () => {
     expect(screen.queryByRole('option')).toBeNull();
   });
 
+  it('hides settings, automation and security from a role the server would refuse there', async () => {
+    fakeServer({ deniedAsks: ['POST /preference', 'GET /user', 'POST /list/entity/script', 'POST /tag', 'POST /integration', 'GET /export/avetmiss8'] });
+    renderAt('/area/setup');
+    await screen.findByRole('heading', { level: 1, name: 'Setup' });
+    const titles = () => [...screen.getByRole('main').querySelectorAll('a.function-link')].map(link => link.textContent ?? '');
+    await waitFor(() => expect(titles().some(title => title.startsWith('Preferences'))).toBe(false));
+    for (const gone of ['Security', 'Automation', 'Scripts', 'Tags', 'Checklists', 'Integrations']) expect(titles().some(title => title.startsWith(gone))).toBe(false);
+    // What the server did not refuse stays, and so does what needs no permission.
+    expect(titles().some(title => title.startsWith('Custom fields'))).toBe(true);
+    expect(titles().some(title => title.startsWith('Change my password'))).toBe(true);
+
+    const user = userEvent.setup();
+    await user.keyboard('{Control>}k{/Control}');
+    await user.type(screen.getByRole('combobox'), 'security');
+    expect(screen.queryByRole('option', { name: /Security/ })).toBeNull();
+  });
+
+  it('never starts one person from the answers remembered for another', async () => {
+    // Someone restricted used this screen, then another person signed in through the existing client, which
+    // does not clear what this client remembered. The remaining answers never arrive, so only memory could hide.
+    const kept = (who: string) => sessionStorage.setItem('oncourse-next.listAccess.v2', JSON.stringify({ who, access: { PaymentOut: false } }));
+    const titles = () => [...screen.getByRole('main').querySelectorAll('a.function-link')].map(link => link.textContent ?? '');
+
+    fakeServer({ user: { firstName: 'Ada', lastName: 'Admin' }, stallAccess: true });
+    kept('Fran Desk');
+    const first = renderAt('/area/finance');
+    await screen.findByRole('heading', { level: 1, name: 'Finance' });
+    expect(titles().some(title => title.startsWith('Payments Out'))).toBe(true);
+    first.unmount();
+
+    // The same person coming back does start from their own answers.
+    fakeServer({ user: { firstName: 'Ada', lastName: 'Admin' }, stallAccess: true });
+    kept('Ada Admin');
+    renderAt('/area/finance');
+    await screen.findByRole('heading', { level: 1, name: 'Finance' });
+    expect(titles().some(title => title.startsWith('Payments Out'))).toBe(false);
+    sessionStorage.clear();
+  });
+
   it('keeps functions with no record type behind them, such as Preferences', async () => {
     fakeServer({ denied: ['Course', 'CourseClass', 'Contact'] });
     renderAt('/area/setup');

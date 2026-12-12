@@ -1,11 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { checkAccess, checkListAccess, listPathFor } from '../api/access';
+import { checkAccess, checkAsks, checkListAccess, listPathFor } from '../api/access';
 import { API_ROOT } from '../api/http';
 import { withRetry } from '../api/retry';
 import { ApiError, SIGNED_OUT_EVENT } from '../api/http';
 import { getCurrentUser, type CurrentUser } from '../api/session';
 import { signOut } from './signIn';
-import { LIST_ENTITY } from '../registry/functions.access';
+import { askKey, FUNCTION_ACCESS, LIST_ENTITY } from '../registry/functions.access';
 import type { FunctionEntry } from '../registry';
 
 export type SessionState =
@@ -25,7 +25,7 @@ interface SessionValue {
   /** Whether the server says this person may enrol. Undefined until it has answered. */
   canEnrol: boolean | undefined;
   /**
-   * True for a front-line role: it may enrol and may not see the accounts. Such a person lands on the front
+   * True for a front-line role: it may enrol and may not see the banking. Such a person lands on the front
    * desk and gets a short menu. It only shapes the menu; the server decides what they may actually do.
    */
   deskFirst: boolean;
@@ -36,19 +36,23 @@ const ENROL = 'checkout:save';
 
 // Which lists the server last said this person may open. Kept for the browser session only, to avoid a blank
 // wait on every page load. It affects what the menu shows, never what the server allows.
-const ACCESS_KEY = 'oncourse-next.listAccess.v1';
+// They are kept with the name of the person they were given for. Someone else signing in on the same screen (through
+// the existing client, say, which does not clear them) must never start from the last person's answers.
+const ACCESS_KEY = 'oncourse-next.listAccess.v2';
 
-const recallAccess = (): Record<string, boolean> => {
+const recallAccess = (who: string): Record<string, boolean> => {
   try {
     const parsed: unknown = JSON.parse(sessionStorage.getItem(ACCESS_KEY) ?? '{}');
     if (typeof parsed !== 'object' || parsed === null) return {};
-    return Object.fromEntries(Object.entries(parsed).filter((pair): pair is [string, boolean] => typeof pair[1] === 'boolean'));
+    const { who: keptFor, access } = parsed as { who?: unknown; access?: unknown };
+    if (keptFor !== who || typeof access !== 'object' || access === null) return {};
+    return Object.fromEntries(Object.entries(access).filter((pair): pair is [string, boolean] => typeof pair[1] === 'boolean'));
   } catch {
     return {};
   }
 };
-const rememberAccess = (access: Readonly<Record<string, boolean>>): void => {
-  try { sessionStorage.setItem(ACCESS_KEY, JSON.stringify(access)); } catch { /* storage may be unavailable; the client works without it */ }
+const rememberAccess = (who: string, access: Readonly<Record<string, boolean>>): void => {
+  try { sessionStorage.setItem(ACCESS_KEY, JSON.stringify({ who, access })); } catch { /* storage may be unavailable; the client works without it */ }
 };
 const forgetAccess = (): void => {
   try { sessionStorage.removeItem(ACCESS_KEY); } catch { /* as above */ }
@@ -74,18 +78,20 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
           withRetry(() => getCurrentUser(controller.signal)).catch(() => ({ firstName: '', lastName: '' }))
         ]);
         // Answers remembered from earlier in this browser session fill in until the fresh ones arrive.
-        const remembered = { ...recallAccess(), [first]: firstAllowed };
+        const who = `${user.firstName} ${user.lastName}`;
+        const remembered = { ...recallAccess(who), [first]: firstAllowed };
         setState({ status: 'signed-in', user, listAccess: remembered });
 
         // The remaining answers only decide which menu entries to hide, and the server judges every real
         // request anyway, so they are fetched without holding the screen back.
-        const [rest, enrol] = await Promise.all([
+        const [rest, asked, enrol] = await Promise.all([
           checkListAccess(entities.slice(1), controller.signal),
+          checkAsks(Object.values(FUNCTION_ACCESS).map(ask => ({ key: askKey(ask), ...ask })), controller.signal),
           withRetry(() => checkAccess(`${API_ROOT}/checkout/submitPayment`, 'POST', controller.signal)).catch(error => { if (error instanceof ApiError && error.failure === 'signed-out') throw error; return undefined; })
         ]);
         if (controller.signal.aborted) return;
-        const listAccess = { ...remembered, ...rest, ...(enrol === undefined ? {} : { [ENROL]: enrol }) };
-        rememberAccess(listAccess);
+        const listAccess = { ...remembered, ...rest, ...asked, ...(enrol === undefined ? {} : { [ENROL]: enrol }) };
+        rememberAccess(who, listAccess);
         setState({ status: 'signed-in', user, listAccess });
       } catch (error) {
         if (controller.signal.aborted) return;
@@ -123,10 +129,12 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
     canOpen: entry => {
       if (state.status !== 'signed-in') return false;
       const entity = LIST_ENTITY[entry.key];
-      return entity === undefined || state.listAccess[entity] !== false;
+      if (entity !== undefined && state.listAccess[entity] === false) return false;
+      const ask = FUNCTION_ACCESS[entry.key];
+      return ask === undefined || state.listAccess[askKey(ask)] !== false;
     },
     canEnrol: state.status === 'signed-in' ? state.listAccess[ENROL] : undefined,
-    deskFirst: state.status === 'signed-in' && state.listAccess[ENROL] === true && state.listAccess.Account === false
+    deskFirst: state.status === 'signed-in' && state.listAccess[ENROL] === true && state.listAccess.Banking === false
   }), [state, retry, leave]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
