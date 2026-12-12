@@ -1,3 +1,4 @@
+import { buildSearch } from '../lists/rules';
 /**
  * The front desk as four steps, in the design system's shape (Patterns.md, Front desk): Student, Classes,
  * Payment, Done. These rules decide where the person can go; the screen only shows it.
@@ -124,3 +125,40 @@ export const payAmounts = (total: number, covered: number, paymentId: number | n
   if (paymentId === null || left <= 0) return { paymentMethodId: null, payNow: 0, payForThisInvoice: covered };
   return { paymentMethodId: paymentId, payNow: left, payForThisInvoice: total };
 };
+
+/** A person as the desk's search shows them. `owing` is undefined when it is not known (the role may not see invoices). */
+export interface DeskPerson { id: number; name: string; email: string | null; mobile: string | null; owing?: number }
+
+/** Up to two initials for the round badge beside a name. */
+export const initialsOf = (name: string): string =>
+  name.trim().split(/\s+/).filter(Boolean).map(part => part[0]?.toUpperCase() ?? '').filter(letter => /[A-Z]/.test(letter)).slice(0, 2).join('') || '?';
+
+/**
+ * What was typed in the person search, ready to look up. A phone number is searched without its spaces, dashes or
+ * brackets, because onCourse stores mobiles as digits only. Anything else is searched as typed.
+ */
+export const personSearchText = (typed: string): string => {
+  const trimmed = typed.trim();
+  return /^\+?[\d\s()-]+$/.test(trimmed) ? trimmed.replace(/[\s()-]/g, '') : trimmed;
+};
+
+const quoted = (text: string): string => `"${text.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+
+/**
+ * The search for a person at the desk: first name, last name, email or mobile, and a full name typed as two words
+ * ("Sam Lee") as first name and last name together. Undefined when nothing was typed. What was typed is quoted.
+ */
+export const personSearch = (typed: string): string | undefined => {
+  const text = personSearchText(typed);
+  const any = buildSearch(text, ['firstName', 'lastName', 'email', 'mobilePhone']);
+  if (!any) return undefined;
+  const words = text.split(/\s+/);
+  return words.length >= 2 ? `${any} or (firstName ~ ${quoted(words[0] ?? '')} and lastName ~ ${quoted(words.slice(1).join(' '))})` : any;
+};
+
+/** Pressing Enter picks a person only when there is exactly one match. With two people of one name it must be a click. */
+export const enterPicks = <T,>(matches: readonly T[]): T | undefined => matches.length === 1 ? matches[0] : undefined;
+
+/** Someone new needs a first and last name, and a mobile or an email, so the college can reach them. */
+export const reachProblem = (mobile: string, email: string): string | undefined =>
+  mobile.trim() === '' && email.trim() === '' ? 'Enter a mobile or an email, so the college can reach them.' : undefined;
