@@ -8,7 +8,7 @@ import { suggestClasses, SUGGESTED } from './api';
 afterEach(() => { vi.unstubAllGlobals(); });
 
 const SUGGEST = 'isCancelled is false and isActive is true and startDateTime >= today';
-const suggestPath = `/list/plain?entity=CourseClass&columns=course.name,uniqueCode,startDateTime,feeIncGst,placesLeft&search=${encodeURIComponent(SUGGEST)}&pageSize=12&sortings=startDateTime&ascending=true`;
+const suggestPath = `/list/plain?entity=CourseClass&columns=course.name,uniqueCode,startDateTime,feeIncGst,placesLeft,course.id,course.allowWaitingLists&search=${encodeURIComponent(SUGGEST)}&pageSize=12&sortings=startDateTime&ascending=true`;
 const row = (id: number, name: string, code: string, left: string | null) => ({ id: String(id), values: [name, code, '2027-02-08T07:00:00.000Z', '165.00', left] });
 const rows = [row(200, 'Barista Basics', 'BAR-3', '3'), row(201, 'First Aid', 'FA-14', '0'), row(202, 'Excel Essentials', 'EXC-2', null), row(203, 'Sourdough', 'SD-1', '5')];
 const gets = { [suggestPath]: { rows }, '/preference/payment/type': [] };

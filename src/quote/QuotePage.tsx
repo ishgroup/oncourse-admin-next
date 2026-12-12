@@ -16,7 +16,7 @@ export type Priced = { status: 'empty' } | { status: 'pricing' } | { status: 'pr
  * With `suggest`, clicking into the empty box offers a short list to pick from, under `suggestTitle`, so a search
  * need not start from a blank box. People are never suggested: a counter screen should not list names unasked.
  */
-export const Finder = <T extends { id: number }>({ label, hint, find, has, onAdd, row, suggest, suggestTitle }: { label: string; hint: string; find: (typed: string) => Promise<T[]>; has: (item: T) => boolean; onAdd: (item: T) => void; row: (item: T) => ReactNode; suggest?: () => Promise<T[]>; suggestTitle?: string }) => {
+export const Finder = <T extends { id: number }>({ label, hint, find, has, onAdd, row, suggest, suggestTitle, addLabel }: { label: string; hint: string; find: (typed: string) => Promise<T[]>; has: (item: T) => boolean; onAdd: (item: T) => void; /** What the button beside a result says, when it is not a plain Add. */ addLabel?: (item: T) => string | undefined; row: (item: T) => ReactNode; suggest?: () => Promise<T[]>; suggestTitle?: string }) => {
   const [typed, setTyped] = useState('');
   const [found, setFound] = useState<Found<T>>({ status: 'idle' });
   const [offered, setOffered] = useState<T[]>();
@@ -59,7 +59,7 @@ export const Finder = <T extends { id: number }>({ label, hint, find, has, onAdd
             {offered.map(item => (
               <li key={item.id}>
                 <span>{row(item)}</span>
-                {has(item) ? <span className="quiet">Added</span> : <button type="button" className="button button-quiet" onClick={() => onAdd(item)}>Add</button>}
+                {has(item) ? <span className="quiet">Added</span> : <button type="button" className="button button-quiet" onClick={() => onAdd(item)}>{addLabel?.(item) ?? 'Add'}</button>}
               </li>
             ))}
           </ul>
@@ -74,7 +74,7 @@ export const Finder = <T extends { id: number }>({ label, hint, find, has, onAdd
           {found.items.map(item => (
             <li key={item.id}>
               <span>{row(item)}</span>
-              {has(item) ? <span className="quiet">Added</span> : <button type="button" className="button button-quiet" onClick={() => onAdd(item)}>Add</button>}
+              {has(item) ? <span className="quiet">Added</span> : <button type="button" className="button button-quiet" onClick={() => onAdd(item)}>{addLabel?.(item) ?? 'Add'}</button>}
             </li>
           ))}
         </ul>

@@ -65,11 +65,12 @@ const classList: FakeList = {
   columns: [
     text('Course', 'course.name'), text('Code', 'uniqueCode', { sortable: false }), text('Starts', 'startDateTime', { type: 'Datetime' }), text('Ends', 'endDateTime', { type: 'Datetime' }),
     text('Sessions', 'sessionsCount', { sortable: false }), text('Fee', 'feeIncGst', { type: 'Money', sortable: false }), text('Tutors', 'tutorsAbridged', { sortable: false }), text('Site', 'room.site.name'),
-    text('Enrolments', 'validEnrolmentCount', { sortable: false }), text('Vacancies', 'placesLeft', { sortable: false }), text('Cancelled', 'isCancelled', { type: 'Boolean', visible: false, system: true })
+    text('Enrolments', 'validEnrolmentCount', { sortable: false }), text('Vacancies', 'placesLeft', { sortable: false }), text('Cancelled', 'isCancelled', { type: 'Boolean', visible: false, system: true }),
+    text('Course id', 'course.id', { visible: false, system: true }), text('Waiting lists', 'course.allowWaitingLists', { type: 'Boolean', visible: false, system: true })
   ],
   rows: CLASSES.map(item => ({
     id: String(item.id),
-    values: [item.course.name, uniqueCode(item), at(item.start, 18), classEnd(item), String(item.weeks), String(item.course.fee), item.tutor.name, roomSite(item.room), String(item.students), String(item.max - item.students), String(Boolean(item.cancelled))],
+    values: [item.course.name, uniqueCode(item), at(item.start, 18), classEnd(item), String(item.weeks), String(item.course.fee), item.tutor.name, roomSite(item.room), String(item.students), String(item.max - item.students), String(Boolean(item.cancelled)), String(item.course.id), 'true'],
     refs: { 'course.id': String(item.course.id), 'room.id': String(item.room.id), 'room.site.id': String(item.room.siteId) },
     more: { maximumPlaces: String(item.max), minimumPlaces: String(Math.ceil(item.max / 2)), isShownOnWeb: String(!item.cancelled) }
   }))
@@ -406,6 +407,7 @@ const gets: NonNullable<FakeServer['gets']> = {
   '/tag/list?entityName=Contact': CONTACT_TAGS,
   '/tag/list?entityName=Course': COURSE_TAGS,
   '/tag/list?entityName=CourseClass': COURSE_TAGS,
+  '/preference?search=college.name': [{ uniqueKey: 'college.name', valueString: 'Riverbend Community College' }],
   '/filter?entity=Contact': SAVED_CONTACT_FILTERS,
   '/list/entity/script/statistic': SCRIPTS.filter(script => script.lastRun.length > 0).map(script => ({ id: script.id, name: script.name, lastRuns: script.lastRun })),
   '/role': [{ id: 200, name: 'Financial Manager', rights: {} }, { id: 201, name: 'Enrolment Officer', rights: {} }, { id: 202, name: 'Course Manager', rights: {} }],
@@ -480,7 +482,7 @@ Object.assign(gets, {
 
 // Pricing an enrolment. The preview answers any search with a few people and classes, since it cannot filter.
 const quotePeople = { rows: PEOPLE.slice(0, 5).map(person => ({ id: String(person.id), values: [person.name.split(' ')[0] ?? '', person.name.split(' ').slice(1).join(' '), null] })) };
-const quoteClasses = { rows: future.slice(0, 5).map(item => ({ id: String(item.id), values: [item.course.name, uniqueCode(item), at(item.start, 18), String(item.course.fee), String(Math.max(0, item.max - item.students))] })) };
+const quoteClasses = { rows: future.slice(0, 5).map(item => ({ id: String(item.id), values: [item.course.name, uniqueCode(item), at(item.start, 18), String(item.course.fee), String(Math.max(0, item.max - item.students)), String(item.course.id), 'true'] })) };
 const fees = Object.fromEntries(CLASSES.map(item => [String(item.id), item.course.fee]));
 const refusals = Object.fromEntries(CLASSES.filter(item => item.students >= item.max).map(item => [String(item.id), `No places available for class ${uniqueCode(item)}`]));
 
@@ -501,4 +503,4 @@ Object.assign(single.message ?? {}, Object.fromEntries([
 Object.assign(single.outcome ?? {}, { '4999': { id: 4999, contactId: PEOPLE[2]!.id, enrolmentId: null, studentName: PEOPLE[2]!.name, moduleId: null, moduleCode: 'HLTAID011', moduleName: 'Provide First Aid', startDateOverridden: false, endDateOverridden: false, actualStartDate: null, actualEndDate: null, hoursAttended: 0, printed: false, startDate: '2026-03-02', endDate: '2026-03-02', reportableHours: 18, deliveryMode: 'Not applicable (RPL or credit transfer)', fundingSource: 'Domestic full fee paying student', status: 'Credit transfer (60)', isPriorLearning: true, hasCertificate: false } });
 
 export const PREVIEW_SERVER: FakeServer = { session: 'in', signIn: { password: '*' }, plainSearch,
-  user: { firstName: 'Alex', lastName: 'Nguyen' }, records, classes, single, gets, users, sessions, fees, refusals, offers: Object.fromEntries(CLASSES.slice(0, 4).map(item => [String(item.id), [{ id: 1, name: 'Early bird', percent: 0.1 }, { id: 2, name: 'Concession', percent: 0.1667 }]])), getsStartingWith: { '/list/plain?entity=Contact&columns=firstName,lastName,email': quotePeople, '/list/plain?entity=CourseClass&columns=course.name,uniqueCode,startDateTime,feeIncGst,placesLeft': quoteClasses } };
+  user: { firstName: 'Alex', lastName: 'Nguyen' }, records, classes, single, gets, users, sessions, fees, refusals, offers: Object.fromEntries(CLASSES.slice(0, 4).map(item => [String(item.id), [{ id: 1, name: 'Early bird', percent: 0.1 }, { id: 2, name: 'Concession', percent: 0.1667 }]])), getsStartingWith: { '/list/plain?entity=Contact&columns=firstName,lastName,email&': quotePeople, '/list/plain?entity=CourseClass&columns=course.name,uniqueCode,startDateTime,feeIncGst,placesLeft': quoteClasses } };

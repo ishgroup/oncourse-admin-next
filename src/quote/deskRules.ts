@@ -36,3 +36,24 @@ export const cashChange = (total: number, handed: string): { change: number } | 
 /** Where the desk opens: the first step that still needs something, so a person and class sent from a record go straight to payment. */
 export const firstStage = (chosen: { people: number; classes: number }): DeskStage =>
   chosen.people === 0 ? 'student' : chosen.classes === 0 ? 'classes' : 'payment';
+
+/** A class with no places left. A class that does not count places is never full. */
+export const isFull = (placesLeft: number | null): boolean => placesLeft !== null && placesLeft <= 0;
+
+/**
+ * What the desk can do about a full class. It never enrols into one. Where the course keeps a waiting list and
+ * someone is chosen, it offers one entry: in the first person's name, for as many places as people chosen.
+ */
+export const waitingOffer = (item: { courseId: number | null; waitingList: boolean }, people: readonly { id: number; name: string }[]): { offer: true; contactId: number; name: string; places: number; courseId: number } | { offer: false; why: string } => {
+  if (!item.waitingList || item.courseId === null) return { offer: false, why: 'This course does not keep a waiting list.' };
+  const first = people[0];
+  if (!first) return { offer: false, why: 'Choose the person first, then come back to this class.' };
+  return { offer: true, contactId: first.id, name: first.name, places: people.length, courseId: item.courseId };
+};
+
+/**
+ * The ways to pay, most used first. Ties, and anything never used, keep the order the college set them up in.
+ * With no record of use the order is the college's own.
+ */
+export const byUse = <T extends { id: number }>(methods: readonly T[], use: Readonly<Record<number, number>>): T[] =>
+  methods.map((method, index) => ({ method, index })).sort((a, b) => (use[b.method.id] ?? 0) - (use[a.method.id] ?? 0) || a.index - b.index).map(item => item.method);

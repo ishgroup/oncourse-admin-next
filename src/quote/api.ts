@@ -2,7 +2,7 @@ import { apiRequest } from '../api/http';
 import { buildSearch } from '../lists/rules';
 
 export interface QuotePerson { id: number; name: string; email: string | null }
-export interface QuoteClass { id: number; name: string; code: string; starts: string | null; fee: number | null; placesLeft: number | null }
+export interface QuoteClass { id: number; name: string; code: string; starts: string | null; fee: number | null; placesLeft: number | null; /** The class's course, for its waiting list. */ courseId: number | null; /** Whether that course keeps a waiting list. */ waitingList: boolean }
 export interface QuoteLine { contactId: number; classId: number; fee: number; discount: number; tax: number; total: number }
 export interface Quote { lines: QuoteLine[]; total: number }
 export interface DiscountOffer { id: number; name: string }
@@ -17,8 +17,8 @@ const number = (value: string | null | undefined): number | null => value === nu
 
 const PERSON_COLUMNS = 'firstName,lastName,email';
 const toPerson = (row: PlainAnswer['rows'][number]): QuotePerson => ({ id: Number(row.id), name: [row.values[0], row.values[1]].filter(Boolean).join(' ') || 'No name', email: row.values[2] ?? null });
-const CLASS_COLUMNS = 'course.name,uniqueCode,startDateTime,feeIncGst,placesLeft';
-const toClass = (row: PlainAnswer['rows'][number]): QuoteClass => ({ id: Number(row.id), name: row.values[0] ?? 'Class', code: row.values[1] ?? '', starts: row.values[2] ?? null, fee: number(row.values[3]), placesLeft: number(row.values[4]) });
+const CLASS_COLUMNS = 'course.name,uniqueCode,startDateTime,feeIncGst,placesLeft,course.id,course.allowWaitingLists';
+const toClass = (row: PlainAnswer['rows'][number]): QuoteClass => ({ id: Number(row.id), name: row.values[0] ?? 'Class', code: row.values[1] ?? '', starts: row.values[2] ?? null, fee: number(row.values[3]), placesLeft: number(row.values[4]), courseId: number(row.values[5]), waitingList: row.values[6] === 'true' });
 
 /** People matching what was typed, by name or email. What was typed is quoted, so it can only ever be searched for. */
 export const findPeople = async (typed: string, signal?: AbortSignal): Promise<QuotePerson[]> => {
@@ -102,6 +102,22 @@ export interface DeskPayment { id: number; name: string; kind: string }
 export const deskPayments = async (signal?: AbortSignal): Promise<DeskPayment[]> => {
   const answer = await apiRequest<{ id: number | null; name: string | null; type: string | null; active: boolean | null; systemType: boolean | null }[]>('/preference/payment/type', { signal });
   return (Array.isArray(answer) ? answer : []).flatMap(type => typeof type.id === 'number' && type.active === true && type.systemType !== true && type.name && (type.type ?? '').toLowerCase() !== 'credit card' ? [{ id: type.id, name: type.name, kind: type.type ?? '' }] : []);
+};
+
+/**
+ * How often each way of paying was used in the college's most recent payments, by its id. Only for putting the
+ * most used first: if it cannot be read (a desk role may not list payments), the answer is empty and the
+ * college's own order stands.
+ */
+export const recentPaymentUse = async (signal?: AbortSignal): Promise<Record<number, number>> => {
+  try {
+    const answer = await apiRequest<PlainAnswer>('/list/plain?entity=PaymentIn&columns=paymentMethod.id&pageSize=200&sortings=createdOn&ascending=false', { signal });
+    const use: Record<number, number> = {};
+    for (const row of answer.rows) { const id = number(row.values[0]); if (id !== null) use[id] = (use[id] ?? 0) + 1; }
+    return use;
+  } catch {
+    return {};
+  }
 };
 
 export interface Saving { paymentId: number | null; amount: number; emailStudents: boolean; emailInvoice: boolean }
