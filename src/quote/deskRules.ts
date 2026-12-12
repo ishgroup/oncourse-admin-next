@@ -57,3 +57,70 @@ export const waitingOffer = (item: { courseId: number | null; waitingList: boole
  */
 export const byUse = <T extends { id: number }>(methods: readonly T[], use: Readonly<Record<number, number>>): T[] =>
   methods.map((method, index) => ({ method, index })).sort((a, b) => (use[b.method.id] ?? 0) - (use[a.method.id] ?? 0) || a.index - b.index).map(item => item.method);
+
+/** A gift voucher as the desk needs it. `remaining` is the money still on it. */
+export interface DeskVoucher {
+  id: number;
+  name: string;
+  code: string;
+  remaining: number;
+  expires: string | null;
+  status: string;
+  /** Set when the voucher may only be used by one person. */
+  forContactId: number | null;
+  /** A voucher that pays for a number of enrolments in particular courses, not an amount of money. */
+  perCourse: boolean;
+}
+
+/** A voucher code as typed: letters, digits and dashes only, so it can never be read as part of a search. */
+export const tidyVoucherCode = (typed: string): string | undefined => {
+  const code = typed.trim().replace(/\s+/g, '');
+  return /^[A-Za-z0-9-]{3,40}$/.test(code) ? code : undefined;
+};
+
+/**
+ * Why a voucher cannot be used here, or undefined when it can. The first four are the existing checkout's own
+ * checks and wording. The desk redeems vouchers that hold money; one that pays for enrolments in particular
+ * courses is worked out differently and stays on the existing screen.
+ */
+export const voucherProblem = (voucher: DeskVoucher | undefined, payerId: number | undefined, already: readonly number[]): string | undefined => {
+  if (!voucher || !['Redeemed', 'Expired', 'Active'].includes(voucher.status)) return 'The code you have entered was incorrect or not available.';
+  if (voucher.status === 'Redeemed') return 'The voucher code you have entered has already been redeemed.';
+  if (voucher.status === 'Expired') return 'The voucher code you have entered has expired and cannot be used.';
+  if (already.includes(voucher.id)) return 'This code was already added.';
+  if (voucher.perCourse) return 'This voucher pays for enrolments in particular courses, not an amount of money. Redeem it in Checkout in existing onCourse.';
+  if (voucher.remaining <= 0) return 'This voucher has no money left on it.';
+  if (voucher.forContactId !== null && voucher.forContactId !== payerId) return 'This voucher can only be used by the person it belongs to. It can pay when they are the first person chosen.';
+  return undefined;
+};
+
+const cents = (amount: number): number => Math.round(amount * 100);
+
+/**
+ * What each voucher pays towards the total, in the order they were added: each pays as much as it holds until
+ * nothing is left to pay. This is the existing checkout's rule for vouchers that hold money. Worked in cents.
+ */
+export const applyVouchers = (total: number, vouchers: readonly { id: number; remaining: number }[]): { applied: Record<number, number>; covered: number; left: number } => {
+  let left = Math.max(0, cents(total));
+  const applied: Record<number, number> = {};
+  for (const voucher of vouchers) {
+    const pays = Math.min(left, Math.max(0, cents(voucher.remaining)));
+    if (pays > 0) applied[voucher.id] = pays / 100;
+    left -= pays;
+  }
+  const covered = Math.max(0, cents(total)) - left;
+  return { applied, covered: covered / 100, left: left / 100 };
+};
+
+/**
+ * The three amounts the checkout service is sent, as the existing client sends them:
+ * - payNow: the money recorded by the chosen way of paying, after vouchers;
+ * - payForThisInvoice: what is paid towards this invoice in all, vouchers included (the server takes the voucher
+ *   part off again to find the money part, and refuses if the two do not agree);
+ * - paymentMethodId: none when nothing is left to pay in money, or when paying later.
+ */
+export const payAmounts = (total: number, covered: number, paymentId: number | null): { paymentMethodId: number | null; payNow: number; payForThisInvoice: number } => {
+  const left = (cents(total) - cents(covered)) / 100;
+  if (paymentId === null || left <= 0) return { paymentMethodId: null, payNow: 0, payForThisInvoice: covered };
+  return { paymentMethodId: paymentId, payNow: left, payForThisInvoice: total };
+};

@@ -1,5 +1,6 @@
 import { apiRequest } from '../api/http';
 import { buildSearch } from '../lists/rules';
+import { payAmounts, type DeskVoucher } from './deskRules';
 
 export interface QuotePerson { id: number; name: string; email: string | null }
 export interface QuoteClass { id: number; name: string; code: string; starts: string | null; fee: number | null; placesLeft: number | null; /** The class's course, for its waiting list. */ courseId: number | null; /** Whether that course keeps a waiting list. */ waitingList: boolean }
@@ -120,20 +121,36 @@ export const recentPaymentUse = async (signal?: AbortSignal): Promise<Record<num
   }
 };
 
-export interface Saving { paymentId: number | null; amount: number; emailStudents: boolean; emailInvoice: boolean }
+const VOUCHER_COLUMNS = 'product.name,code,expiryDate,redemptionValue,product.maxCoursesRedemption,redeemableBy.id,status';
+
+/**
+ * The gift voucher with this code, or undefined when there is none. The same look-up the existing checkout makes.
+ * The code must already be tidy (tidyVoucherCode): it goes into the search as typed.
+ */
+export const findVoucher = async (code: string, signal?: AbortSignal): Promise<DeskVoucher | undefined> => {
+  const answer = await apiRequest<PlainAnswer>(`/list/plain?entity=Voucher&columns=${VOUCHER_COLUMNS}&search=${encodeURIComponent(`code is "${code}"`)}&pageSize=2`, { signal });
+  const row = answer.rows[0];
+  if (!row) return undefined;
+  return {
+    id: Number(row.id), name: row.values[0] ?? 'Voucher', code: row.values[1] ?? code, expires: row.values[2] ?? null, remaining: number(row.values[3]) ?? 0,
+    perCourse: number(row.values[4]) !== null, forContactId: number(row.values[5]), status: row.values[6] ?? ''
+  };
+};
+
+export interface Saving { paymentId: number | null; /** The invoice total. */ amount: number; /** What each gift voucher pays, by voucher id. Empty when none is used. */ vouchers?: Record<number, number>; emailStudents: boolean; emailInvoice: boolean }
 export interface Saved { invoiceId: number | null; invoiceNumber: number | null; owing: number; paymentId: number | null }
 
 /**
  * The cart as it is saved: the same cart that was priced, now with how it is paid. Paying later sends no payment
  * method and nothing to pay now. Paying now always pays the whole invoice; part payments stay on the existing screen.
+ * A gift voucher pays its part first and the chosen way of paying records the rest (payAmounts).
  */
 export const saveModel = (people: readonly number[], classes: readonly number[], discounts: AppliedDiscounts, saving: Saving) => ({
   ...quoteModel(people, classes, discounts),
   contactNodes: quoteModel(people, classes, discounts).contactNodes.map(node => ({ ...node, sendConfirmation: saving.emailStudents })),
   sendInvoice: saving.emailInvoice,
-  paymentMethodId: saving.paymentId,
-  payNow: saving.paymentId === null ? 0 : saving.amount,
-  payForThisInvoice: saving.paymentId === null ? 0 : saving.amount
+  redeemedVouchers: saving.vouchers ?? {},
+  ...payAmounts(saving.amount, Object.values(saving.vouchers ?? {}).reduce((sum, amount) => sum + Math.round(amount * 100), 0) / 100, saving.paymentId)
 });
 
 /**

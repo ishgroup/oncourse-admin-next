@@ -402,6 +402,11 @@ const gets: NonNullable<FakeServer['gets']> = {
   // What the server itself lists as most recently run: only scripts with a run on record.
   '/tag/list?entityName=Contact': CONTACT_TAGS,
   '/preference?search=college.name': [{ uniqueKey: 'college.name', valueString: 'Riverbend Community College' }],
+  // Two gift vouchers to try at the front desk: GIFT50 holds $50.00 and GIFT200 holds $200.00.
+  ...Object.fromEntries([['GIFT50', '50.00', '901'], ['GIFT200', '200.00', '902']].map(([code, value, id]) => [
+    `/list/plain?entity=Voucher&columns=product.name,code,expiryDate,redemptionValue,product.maxCoursesRedemption,redeemableBy.id,status&search=${encodeURIComponent(`code is "${code}"`)}&pageSize=2`,
+    { rows: [{ id, values: ['Gift voucher', code, '2027-12-01', value, null, null, 'Active'] }] }
+  ])),
   '/filter?entity=Contact': SAVED_CONTACT_FILTERS,
   '/list/entity/script/statistic': SCRIPTS.filter(script => script.lastRun.length > 0).map(script => ({ id: script.id, name: script.name, lastRuns: script.lastRun })),
   '/role': [{ id: 200, name: 'Financial Manager', rights: {} }, { id: 201, name: 'Enrolment Officer', rights: {} }, { id: 202, name: 'Course Manager', rights: {} }],
