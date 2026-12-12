@@ -1,4 +1,8 @@
 import { tidyNote } from '../lists/rules';
+import { EditFields } from '../save/EditFields';
+import { saveWhole, wholePath, type Whole } from '../save/save';
+import { useMayChange } from '../save/useMayChange';
+import { LEAD_FIELDS, leadWarning } from './leadEdit';
 import { useState } from 'react';
 import {
   getArticleProduct, getAssessment, getCertificate, getDiscount, getFaculty, getLead, getMembershipProduct, getPayslip, getPriorLearning, getSubmission,
@@ -161,9 +165,10 @@ export const SubmissionRecordPage = () => (
   </RecordFrame>
 );
 
-export const LeadRecordPage = () => (
-  <RecordFrame<LeadRecord> noun="lead" load={getLead} title={record => record.contactName ?? 'Lead'}>
-    {value => (
+const LeadBody = ({ value, replace }: { value: LeadRecord; replace: (next: LeadRecord) => void }) => {
+  const path = wholePath('lead', value.id);
+  const may = useMayChange(path);
+  return (
       <>
         <div className="record-head">
           <Standing items={[{ label: value.status ?? 'No status', tone: /open/i.test(value.status ?? '') ? 'warn' : 'off' }]} />
@@ -176,12 +181,14 @@ export const LeadRecordPage = () => (
               <Fact label="Estimated value">{value.estimatedValue === null ? null : formatMoney(value.estimatedValue)}</Fact>
             </dl>
           </Section>
-          <Section title="Follow-up">
+          <EditFields title="Follow-up" what="the lead" role="changing leads" record={value as unknown as Whole} fields={LEAD_FIELDS} may={may}
+            confirm={() => leadWarning(value)} confirmLabel="Save and assign to me"
+            save={(shown, changes) => saveWhole(path, shown, changes)} onSaved={now => replace(now as unknown as LeadRecord)}>
             <dl className="facts">
               <Fact label="Next action"><When value={value.nextActionOn} /></Fact>
               <Fact label="Assigned to">{value.assignTo}</Fact>
             </dl>
-          </Section>
+          </EditFields>
         </div>
         <Section title="Interested in" count={value.relatedSellables.length}>
           {value.relatedSellables.length === 0 ? <p className="muted">No course or product is recorded against this lead.</p> : (
@@ -192,7 +199,12 @@ export const LeadRecordPage = () => (
         </Section>
         {tidyNote(value.studentNotes) && <Section title="What they asked for"><p className="note">{tidyNote(value.studentNotes)}</p></Section>}
       </>
-    )}
+  );
+};
+
+export const LeadRecordPage = () => (
+  <RecordFrame<LeadRecord> noun="lead" load={getLead} title={record => record.contactName ?? 'Lead'}>
+    {(value, _id, replace) => <LeadBody value={value} replace={replace} />}
   </RecordFrame>
 );
 
