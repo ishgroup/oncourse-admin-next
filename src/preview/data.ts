@@ -101,6 +101,10 @@ const paymentList: FakeList = {
 };
 
 // Invented tags for contacts, as a college might set them up: two groups, each with a colour per tag.
+const COURSE_TAGS = [
+  { id: 300, name: 'Study mode', type: 'Tag', requirements: [{ type: 'Course', mandatory: false, limitToOneTag: true }, { type: 'CourseClass', mandatory: false, limitToOneTag: true }], childTags: [{ id: 301, name: 'On campus' }, { id: 302, name: 'Online' }, { id: 303, name: 'Workplace' }] },
+  { id: 310, name: 'Department', type: 'Tag', requirements: [{ type: 'Course', mandatory: false, limitToOneTag: false }, { type: 'CourseClass', mandatory: false, limitToOneTag: false }], childTags: [{ id: 311, name: 'Hospitality', childTags: [{ id: 312, name: 'Coffee' }] }, { id: 313, name: 'Community services' }, { id: 314, name: 'Business' }, { id: 315, name: 'Leisure' }] }
+];
 const CONTACT_TAGS = [
   { id: 900, name: 'Funding', type: 'Tag', color: null, childTags: [
     { id: 901, name: 'Skills First', type: 'Tag', color: '1f6fa8', childTags: [] },
@@ -213,7 +217,7 @@ const single: NonNullable<FakeServer['single']> = {
   course: Object.fromEntries(COURSES.map(course => {
     const own = CLASSES.filter(item => item.course === course);
     return [String(course.id), {
-      id: course.id, name: course.name, code: course.code, status: 'Enabled and visible online', enrolmentType: course.byApplication ? 'Enrolment by application' : 'Open enrolment', allowWaitingLists: true,
+      id: course.id, tags: [301, course.vet ? 313 : 315], name: course.name, code: course.code, status: 'Enabled and visible online', enrolmentType: course.byApplication ? 'Enrolment by application' : 'Open enrolment', allowWaitingLists: true,
       isVET: course.vet, isTraineeship: false, qualNationalCode: null, qualTitle: null, qualLevel: null, fieldOfEducation: null, reportableHours: course.hours,
       currentClassesCount: 0, futureClasseCount: own.filter(item => !held(item) && !item.cancelled).length, selfPacedclassesCount: 0, unscheduledClasseCount: 0, passedClasseCount: own.filter(held).length,
       cancelledClassesCount: own.filter(item => item.cancelled).length, hybridClassesCount: 0, studentWaitingListCount: WAITING.filter(item => item.course === course).length,
@@ -401,6 +405,8 @@ const gets: NonNullable<FakeServer['gets']> = {
   ...Object.fromEntries(SCRIPTS.map(script => [`/list/entity/script/${script.id}`, script])),
   // What the server itself lists as most recently run: only scripts with a run on record.
   '/tag/list?entityName=Contact': CONTACT_TAGS,
+  '/tag/list?entityName=Course': COURSE_TAGS,
+  '/tag/list?entityName=CourseClass': COURSE_TAGS,
   '/preference?search=college.name': [{ uniqueKey: 'college.name', valueString: 'Riverbend Community College' }],
   // Two gift vouchers to try at the front desk: GIFT50 holds $50.00 and GIFT200 holds $200.00.
   ...Object.fromEntries([['GIFT50', '50.00', '901'], ['GIFT200', '200.00', '902']].map(([code, value, id]) => [

@@ -9,6 +9,8 @@ export interface Tag {
   color?: string | null;
   type?: string | null;
   childTags?: Tag[] | null;
+  /** On a group only: the record types it applies to, and the rule for each. */
+  requirements?: { type?: string | null; mandatory?: boolean | null; limitToOneTag?: boolean | null }[] | null;
 }
 
 /** One saved (custom) filter as the filter service gives it. */

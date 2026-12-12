@@ -11,3 +11,13 @@
 .edit-actions .edit-hint { margin: 0 0 0 var(--space-2); }
 .edit-sub { margin: var(--space-3) 0 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .add-waiting-who { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+
+/* Tags on a record: shown by group, and chosen from each group's own list. */
+.tag-shown dd { margin: 0; }
+.tag-shown .oc-chips { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.tag-form { display: grid; gap: var(--space-4); }
+.tag-group { margin: 0; padding: 0; border: 0; min-width: 0; }
+.tag-group legend { padding: 0; margin-bottom: var(--space-2); font-weight: 600; }
+.tag-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0 var(--space-3); max-height: 264px; overflow-y: auto; }
+.tag-option { display: flex; align-items: center; gap: var(--space-2); min-height: 36px; font-weight: 400; cursor: pointer; }
+@media (pointer: coarse) { .tag-option { min-height: 44px; } }
