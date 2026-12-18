@@ -422,6 +422,21 @@ a { color: var(--primary-on-tint); }
 .sign-in-check { display: flex; gap: 10px; align-items: flex-start; }
 .sign-in-check input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
 .sign-in-foot { margin: 0; font-size: 14px; }
+/* Sign-in says whose onCourse it is: the college's logo or initials and its name, on a quiet tinted page. */
+.sign-in-page { grid-template-rows: 1fr auto auto 1.4fr; background: var(--primary-tint); }
+.sign-in-page .gate-card { grid-row: 2; padding: var(--space-8) var(--space-6) var(--space-6); border-radius: var(--radius-lg); box-shadow: var(--shadow-pop); }
+.sign-in-page .gate-card h1 { font-size: 24px; line-height: 30px; }
+.sign-in-college { display: grid; justify-items: center; gap: var(--space-3); margin-bottom: var(--space-2); text-align: center; }
+.sign-in-logo { max-width: 200px; max-height: 88px; object-fit: contain; }
+.sign-in-mark { display: grid; place-items: center; width: 64px; height: 64px; border-radius: var(--radius-lg); background: var(--primary); color: var(--surface); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+.sign-in-college-name { margin: 0; font-size: 20px; line-height: 26px; font-weight: 600; color: var(--ink); text-wrap: balance; }
+.sign-in-page .sign-in-button { width: 100%; justify-content: center; font-size: 17px; font-weight: 600; }
+.sign-in-help { font-size: 15px; }
+.sign-in-help summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--primary); cursor: pointer; }
+.sign-in-help summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--radius-control); }
+.sign-in-help p { margin: 0 0 var(--space-2); color: var(--muted); }
+.sign-in-product { grid-row: 3; margin: var(--space-5) 0 0; font-size: 15px; font-weight: 600; color: var(--muted); letter-spacing: -0.01em; }
+@media (max-width: 480px) { .sign-in-page { padding: var(--space-3); } .sign-in-page .gate-card { padding: var(--space-6) var(--space-4) var(--space-4); } }
 .build-label { display: grid; gap: 1px; margin: 12px 0 0; padding: 10px 12px 0; border-top: 1px solid var(--line); font-size: 12.5px; line-height: 1.35; color: var(--muted); }
 .build-label strong { color: var(--ink); font-weight: 600; }
 .sign-out { border: 0; background: none; width: 100%; text-align: left; font: inherit; cursor: pointer; }
@@ -473,6 +488,7 @@ a { color: var(--primary-on-tint); }
   @starting-style { .peek, .saved-note, .banner-done { opacity: 0; } }
 }
 .preview-note { margin: 0; padding: 6px 16px; background: #1f2440; color: #fff; font-size: 13px; text-align: center; }
+.preview-full { min-height: 100vh; display: grid; }
 .preview-switch { margin: 0; padding: 0 16px 6px; background: #1f2440; text-align: center; }
 .preview-switch button { border: 0; background: none; color: #fff; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; min-height: 36px; }
 
