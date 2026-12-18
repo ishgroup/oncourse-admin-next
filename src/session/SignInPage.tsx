@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { initialsFor, loadBrand, type Brand } from '../brand';
 import { signIn, type Attempt, type Outcome } from './signIn';
 
 type Step = { at: 'details' } | Exclude<Outcome, { step: 'in' } | { step: 'refused' } | { step: 'unreachable' }>;
@@ -8,7 +9,15 @@ type Step = { at: 'details' } | Exclude<Outcome, { step: 'in' } | { step: 'refus
  * app, taking over from another session, and accepting the licence. Changing a password and setting up two-step
  * sign-in are left to the existing sign-in page, which this page sends people to with a reason.
  */
-export const SignInPage = ({ ended, onSignedIn }: { ended: boolean; onSignedIn: () => void }) => {
+export const SignInPage = ({ ended, onSignedIn, brand: fixed }: { ended: boolean; onSignedIn: () => void; brand?: Brand }) => {
+  // Whose onCourse this is. It arrives a moment after the page, so the card keeps its shape while it does.
+  const [brand, setBrand] = useState<Brand | undefined>(fixed);
+  useEffect(() => {
+    if (fixed) return;
+    const controller = new AbortController();
+    void loadBrand(undefined, controller.signal).then(found => { if (!controller.signal.aborted) setBrand(found); });
+    return () => controller.abort();
+  }, [fixed]);
   const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
@@ -55,11 +64,17 @@ export const SignInPage = ({ ended, onSignedIn }: { ended: boolean; onSignedIn: 
 
   const alert = problem && <p className="banner" role="alert">{problem}</p>;
   const other = <p className="sign-in-foot"><a href="/login">Use the existing onCourse sign-in page</a></p>;
+  const base = import.meta.env.BASE_URL;
 
   return (
-    <div className="gate">
+    <div className="gate sign-in-page">
       <div className="card gate-card sign-in">
-        <div className="brand" style={{ padding: 0 }}>onCourse</div>
+        <div className="sign-in-college">
+          {brand?.logo
+            ? <img className="sign-in-logo" src={`${base.endsWith('/') ? base : `${base}/`}${brand.logo}`} alt="" />
+            : <span className="sign-in-mark" aria-hidden="true">{brand ? initialsFor(brand.name) : 'oC'}</span>}
+          <p className="sign-in-college-name">{brand?.name ?? 'onCourse'}</p>
+        </div>
 
         {'at' in step && (
           <>
@@ -77,8 +92,11 @@ export const SignInPage = ({ ended, onSignedIn }: { ended: boolean; onSignedIn: 
               </div>
               <button type="submit" className="button sign-in-button" disabled={busy}>{busy ? 'Signing in' : 'Sign in'}</button>
             </form>
-            <p className="sign-in-foot muted">Forgotten your password? Ask whoever manages onCourse at your college to reset it.</p>
-            {other}
+            <details className="sign-in-help">
+              <summary>Can't sign in?</summary>
+              <p>Forgotten your password? Ask whoever manages onCourse at {brand?.name ?? 'your college'} to reset it. They can also send you a new invitation.</p>
+              {other}
+            </details>
           </>
         )}
 
@@ -148,6 +166,7 @@ export const SignInPage = ({ ended, onSignedIn }: { ended: boolean; onSignedIn: 
           </>
         )}
       </div>
+      {brand && <p className="sign-in-product">onCourse</p>}
     </div>
   );
 };

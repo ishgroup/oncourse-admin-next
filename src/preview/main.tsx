@@ -10,6 +10,7 @@ import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { App } from '../App';
 import { DeskApp } from '../desk/DeskApp';
+import { SignInPage } from '../session/SignInPage';
 import { fakeAnswers } from '../fake-server';
 import { PREVIEW_SERVER } from './data';
 
@@ -38,6 +39,8 @@ const start = at?.startsWith('/') ? at : '/';
 // ?app=desk shows the front desk app in place of the full client, on the same invented data.
 const desk = new URLSearchParams(window.location.search).get('app') === 'desk';
 
+// ?view=signin shows the sign-in page as an invented college would see it.
+const signInView = new URLSearchParams(window.location.search).get('view') === 'signin';
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing root element');
 
@@ -49,8 +52,10 @@ createRoot(root).render(
         {desk ? 'Showing the front desk app. Show the full client' : 'Showing the full client. Show the front desk app'}
       </button>
     </p>
-    <MemoryRouter initialEntries={[start]}>
-      {desk ? <DeskApp /> : <App />}
-    </MemoryRouter>
+    {signInView
+      ? <div className="preview-full"><SignInPage ended={false} onSignedIn={() => undefined} brand={{ name: 'Riverbend Community College' }} /></div>
+      : <MemoryRouter initialEntries={[start]}>
+          {desk ? <DeskApp /> : <App />}
+        </MemoryRouter>}
   </StrictMode>
 );
